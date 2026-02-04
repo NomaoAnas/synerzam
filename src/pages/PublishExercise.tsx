@@ -1,0 +1,572 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { useAuthStore } from '../store/authStore';
+import { useExerciseStore } from '../store/exerciseStore';
+import { appwriteService } from '../services/appwrite';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Button } from '../components/ui/button';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Label } from '../components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import { Switch } from '../components/ui/switch';
+import { Progress } from '../components/ui/progress';
+import { Alert, AlertDescription } from '../components/ui/alert';
+import { Separator } from '../components/ui/separator';
+import { toast } from 'sonner';
+import { ArrowLeft, Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Discipline, FileType } from '../types';
+
+const exerciseSchema = z.object({
+  title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
+  description: z.string().min(10, 'La description doit contenir au moins 10 caractères'),
+  discipline: z.string().min(1, 'Sélectionnez une discipline'),
+  typeFile: z.string().min(1, 'Sélectionnez un type de fichier'),
+  visibility: z.enum(['public', 'private']),
+  isDownloadable: z.boolean(),
+  invitationCode: z.string().optional(),
+  hasCorrection: z.boolean(),
+  correctionTitle: z.string().optional(),
+  correctionDescription: z.string().optional(),
+  correctionVisibility: z.enum(['public', 'private']).optional(),
+  correctionIsDownloadable: z.boolean().optional(),
+});
+
+type ExerciseFormData = z.infer<typeof exerciseSchema>;
+
+const disciplines: { value: Discipline; label: string }[] = [
+  { value: 'mathematique', label: 'Mathématique' },
+  { value: 'chimie', label: 'Chimie' },
+  { value: 'physique', label: 'Physique' },
+  { value: 'biologie', label: 'Biologie' },
+  { value: 'histoire', label: 'Histoire' },
+  { value: 'geographie', label: 'Géographie' },
+  { value: 'francais', label: 'Français' },
+  { value: 'anglais', label: 'Anglais' },
+  { value: 'philosophie', label: 'Philosophie' },
+  { value: 'informatique', label: 'Informatique' },
+  { value: 'autre', label: 'Autre' },
+];
+
+const fileTypes: { value: FileType; label: string }[] = [
+  { value: 'video', label: 'Vidéo' },
+  { value: 'pdf', label: 'PDF' },
+  { value: 'document', label: 'Document' },
+  { value: 'image', label: 'Image' },
+  { value: 'audio', label: 'Audio' },
+  { value: 'link', label: 'Lien externe' },
+];
+
+export default function PublishExercise() {
+  const navigate = useNavigate();
+  const { user } = useAuthStore();
+  const { createExercise, createCorrection } = useExerciseStore();
+  
+  const [exerciseFiles, setExerciseFiles] = useState<File[]>([]);
+  const [correctionFiles, setCorrectionFiles] = useState<File[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<{ [key: number]: number }>({});
+  const [isUploading, setIsUploading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<ExerciseFormData>({
+    resolver: zodResolver(exerciseSchema),
+    defaultValues: {
+      visibility: 'public',
+      isDownloadable: true,
+      hasCorrection: false,
+      correctionVisibility: 'public',
+      correctionIsDownloadable: true,
+    },
+  });
+
+  const visibility = watch('visibility');
+  const hasCorrection = watch('hasCorrection');
+  const correctionDiscipline = watch('discipline');
+
+  const handleExerciseFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newFiles = Array.from(e.target.files);
+      setExerciseFiles((prev) => [...prev, ...newFiles]);
+    }
+  };
+
+  const handleCorrectionFilesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      const newFiles = Array.from(e.target.files);
+      setCorrectionFiles((prev) => [...prev, ...newFiles]);
+    }
+  };
+
+  const removeExerciseFile = (index: number) => {
+    setExerciseFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const removeCorrectionFile = (index: number) => {
+    setCorrectionFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const generateInvitationCode = () => {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setValue('invitationCode', code);
+  };
+
+  const onSubmit = async (data: ExerciseFormData) => {
+    if (!user) {
+      toast.error('Vous devez être connecté');
+      return;
+    }
+
+    if (exerciseFiles.length === 0) {
+      toast.error('Veuillez ajouter au moins un fichier pour l\'exercice');
+      return;
+    }
+
+    if (data.hasCorrection && correctionFiles.length === 0) {
+      toast.error('Veuillez ajouter au moins un fichier pour la correction');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // Upload exercise files
+      setIsUploading(true);
+      const uploadedExerciseUrls: string[] = [];
+      
+      for (let i = 0; i < exerciseFiles.length; i++) {
+        const file = exerciseFiles[i];
+        const result = await appwriteService.uploadFile(file, (progress) => {
+          setUploadProgress((prev) => ({
+            ...prev,
+            [i]: Math.round((progress.chunksUploaded / progress.chunksTotal) * 100),
+          }));
+        });
+        uploadedExerciseUrls.push(result.fileUrl);
+      }
+
+      // Create exercise in Firebase
+      const exerciseData = {
+        title: data.title,
+        description: data.description,
+        visibility: data.visibility,
+        discipline: data.discipline as Discipline,
+        typeFile: data.typeFile as FileType,
+        mediaUrls: uploadedExerciseUrls,
+        isDownloadable: data.isDownloadable,
+        invitationCode: data.visibility === 'private' ? data.invitationCode : undefined,
+      };
+
+      const exerciseId = await createExercise(
+        exerciseData,
+        user.id,
+        `${user.firstName} ${user.lastName}`,
+        user.avatar
+      );
+
+      // Upload and create correction if applicable
+      if (data.hasCorrection && correctionFiles.length > 0) {
+        const uploadedCorrectionUrls: string[] = [];
+        
+        for (let i = 0; i < correctionFiles.length; i++) {
+          const file = correctionFiles[i];
+          const result = await appwriteService.uploadFile(file, (progress) => {
+            setUploadProgress((prev) => ({
+              ...prev,
+              [exerciseFiles.length + i]: Math.round((progress.chunksUploaded / progress.chunksTotal) * 100),
+            }));
+          });
+          uploadedCorrectionUrls.push(result.fileUrl);
+        }
+
+        const correctionData = {
+          title: data.correctionTitle || `Correction - ${data.title}`,
+          description: data.correctionDescription || 'Correction de l\'exercice',
+          visibility: data.correctionVisibility || 'public',
+          discipline: data.discipline as Discipline,
+          typeFile: data.typeFile as FileType,
+          mediaUrls: uploadedCorrectionUrls,
+          isDownloadable: data.correctionIsDownloadable || true,
+        };
+
+        await createCorrection(exerciseId, correctionData, user.id);
+      }
+
+      setIsUploading(false);
+      toast.success('Exercice publié avec succès!');
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Error publishing exercise:', error);
+      toast.error('Erreur lors de la publication de l\'exercice');
+    } finally {
+      setIsSubmitting(false);
+      setIsUploading(false);
+    }
+  };
+
+  return (
+    <div className="container mx-auto p-6 max-w-4xl">
+      <Button
+        variant="ghost"
+        onClick={() => navigate('/dashboard')}
+        className="mb-6"
+      >
+        <ArrowLeft className="h-4 w-4 mr-2" />
+        Retour au tableau de bord
+      </Button>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Publier un exercice</CardTitle>
+          <CardDescription>
+            Partagez des exercices avec vos étudiants, avec ou sans correction
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {/* Exercise Section */}
+            <div className="space-y-6">
+              <h3 className="text-lg font-semibold">Informations de l'exercice</h3>
+
+              {/* Title */}
+              <div className="space-y-2">
+                <Label htmlFor="title">Titre de l'exercice *</Label>
+                <Input
+                  id="title"
+                  {...register('title')}
+                  placeholder="Ex: Équations du second degré"
+                />
+                {errors.title && (
+                  <p className="text-sm text-destructive">{errors.title.message}</p>
+                )}
+              </div>
+
+              {/* Description */}
+              <div className="space-y-2">
+                <Label htmlFor="description">Description *</Label>
+                <Textarea
+                  id="description"
+                  {...register('description')}
+                  placeholder="Décrivez l'exercice..."
+                  rows={4}
+                />
+                {errors.description && (
+                  <p className="text-sm text-destructive">{errors.description.message}</p>
+                )}
+              </div>
+
+              {/* Discipline and File Type */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="discipline">Discipline *</Label>
+                  <Select onValueChange={(value) => setValue('discipline', value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sélectionner une discipline" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {disciplines.map((discipline) => (
+                        <SelectItem key={discipline.value} value={discipline.value}>
+                          {discipline.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.discipline && (
+                    <p className="text-sm text-destructive">{errors.discipline.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="typeFile">Type de fichier *</Label>
+                  <Select onValueChange={(value) => setValue('typeFile', value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sélectionner un type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {fileTypes.map((type) => (
+                        <SelectItem key={type.value} value={type.value}>
+                          {type.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.typeFile && (
+                    <p className="text-sm text-destructive">{errors.typeFile.message}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Exercise Files */}
+              <div className="space-y-2">
+                <Label>Fichiers de l'exercice *</Label>
+                <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                  <Input
+                    type="file"
+                    id="exerciseFiles"
+                    multiple
+                    onChange={handleExerciseFilesChange}
+                    className="hidden"
+                    accept="video/*,application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx"
+                  />
+                  <label htmlFor="exerciseFiles" className="cursor-pointer">
+                    <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">
+                      Cliquez pour ajouter des fichiers
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      PDF, Vidéo, Image, Audio, Documents
+                    </p>
+                  </label>
+                </div>
+
+                {exerciseFiles.length > 0 && (
+                  <div className="space-y-2 mt-4">
+                    {exerciseFiles.map((file, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between p-3 border rounded-lg"
+                      >
+                        <div className="flex items-center gap-2">
+                          {file.type.startsWith('video/') && <FileVideo className="h-4 w-4" />}
+                          {file.type.startsWith('image/') && <ImageIcon className="h-4 w-4" />}
+                          {file.type === 'application/pdf' && <FileText className="h-4 w-4" />}
+                          <span className="text-sm">{file.name}</span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeExerciseFile(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Visibility */}
+              <div className="space-y-4">
+                <Label>Visibilité</Label>
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={visibility === 'private'}
+                    onCheckedChange={(checked) =>
+                      setValue('visibility', checked ? 'private' : 'public')
+                    }
+                  />
+                  <Label className="font-normal">
+                    {visibility === 'private' ? 'Privé' : 'Public'}
+                  </Label>
+                </div>
+
+                {visibility === 'private' && (
+                  <div className="space-y-2">
+                    <Label htmlFor="invitationCode">Code d'invitation</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="invitationCode"
+                        {...register('invitationCode')}
+                        placeholder="Ex: ABC12345"
+                        className="flex-1"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={generateInvitationCode}
+                      >
+                        Générer
+                      </Button>
+                    </div>
+                    <Alert>
+                      <AlertDescription>
+                        Ce code sera nécessaire pour accéder à cet exercice privé
+                      </AlertDescription>
+                    </Alert>
+                  </div>
+                )}
+              </div>
+
+              {/* Downloadable */}
+              <div className="flex items-center space-x-2">
+                <Switch
+                  checked={watch('isDownloadable')}
+                  onCheckedChange={(checked) => setValue('isDownloadable', checked)}
+                />
+                <Label className="font-normal">
+                  Autoriser le téléchargement
+                </Label>
+              </div>
+            </div>
+
+            <Separator />
+
+            {/* Correction Section */}
+            <div className="space-y-6">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  checked={hasCorrection}
+                  onCheckedChange={(checked) => setValue('hasCorrection', checked)}
+                />
+                <Label className="text-lg font-semibold">
+                  Ajouter une correction
+                </Label>
+              </div>
+
+              {hasCorrection && (
+                <div className="space-y-6 pl-4 border-l-2">
+                  {/* Correction Title */}
+                  <div className="space-y-2">
+                    <Label htmlFor="correctionTitle">Titre de la correction (optionnel)</Label>
+                    <Input
+                      id="correctionTitle"
+                      {...register('correctionTitle')}
+                      placeholder="Laissez vide pour utiliser le titre par défaut"
+                    />
+                  </div>
+
+                  {/* Correction Description */}
+                  <div className="space-y-2">
+                    <Label htmlFor="correctionDescription">Description de la correction (optionnel)</Label>
+                    <Textarea
+                      id="correctionDescription"
+                      {...register('correctionDescription')}
+                      placeholder="Décrivez la correction..."
+                      rows={3}
+                    />
+                  </div>
+
+                  {/* Correction Files */}
+                  <div className="space-y-2">
+                    <Label>Fichiers de la correction *</Label>
+                    <div className="border-2 border-dashed rounded-lg p-6 text-center">
+                      <Input
+                        type="file"
+                        id="correctionFiles"
+                        multiple
+                        onChange={handleCorrectionFilesChange}
+                        className="hidden"
+                        accept="video/*,application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx"
+                      />
+                      <label htmlFor="correctionFiles" className="cursor-pointer">
+                        <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground">
+                          Cliquez pour ajouter des fichiers
+                        </p>
+                      </label>
+                    </div>
+
+                    {correctionFiles.length > 0 && (
+                      <div className="space-y-2 mt-4">
+                        {correctionFiles.map((file, index) => (
+                          <div
+                            key={index}
+                            className="flex items-center justify-between p-3 border rounded-lg"
+                          >
+                            <div className="flex items-center gap-2">
+                              {file.type.startsWith('video/') && <FileVideo className="h-4 w-4" />}
+                              {file.type.startsWith('image/') && <ImageIcon className="h-4 w-4" />}
+                              {file.type === 'application/pdf' && <FileText className="h-4 w-4" />}
+                              <span className="text-sm">{file.name}</span>
+                            </div>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeCorrectionFile(index)}
+                            >
+                              <X className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Correction Visibility */}
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      checked={watch('correctionVisibility') === 'private'}
+                      onCheckedChange={(checked) =>
+                        setValue('correctionVisibility', checked ? 'private' : 'public')
+                      }
+                    />
+                    <Label className="font-normal">
+                      Correction {watch('correctionVisibility') === 'private' ? 'privée' : 'publique'}
+                    </Label>
+                  </div>
+
+                  {/* Correction Downloadable */}
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      checked={watch('correctionIsDownloadable')}
+                      onCheckedChange={(checked) => setValue('correctionIsDownloadable', checked)}
+                    />
+                    <Label className="font-normal">
+                      Autoriser le téléchargement de la correction
+                    </Label>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Upload Progress */}
+            {isUploading && Object.keys(uploadProgress).length > 0 && (
+              <div className="space-y-2">
+                <Label>Téléchargement en cours...</Label>
+                {Object.entries(uploadProgress).map(([index, progress]) => (
+                  <div key={index} className="space-y-1">
+                    <div className="flex justify-between text-sm">
+                      <span>Fichier {parseInt(index) + 1}</span>
+                      <span>{progress}%</span>
+                    </div>
+                    <Progress value={progress} />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Submit Buttons */}
+            <div className="flex gap-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => navigate('/dashboard')}
+                className="flex-1"
+              >
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                disabled={isSubmitting || isUploading}
+                className="flex-1"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Publication...
+                  </>
+                ) : (
+                  'Publier l\'exercice'
+                )}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
