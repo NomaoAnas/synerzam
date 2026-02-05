@@ -218,3 +218,42 @@ export interface TestPassed {
   completedAt: string;
   isRestart: boolean;
 }
+
+// Comments
+export interface Comment {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  contentType: 'course' | 'exercise' | 'test';
+  contentId: string;
+  text: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+// Subscriptions
+export interface Subscription {
+  id: string;
+  subscriberId: string; // User who is subscribing
+  subscribedToId: string; // User being subscribed to
+  subscribedAt: string;
+}
+
+// Notifications
+export type NotificationType = 'new_course' | 'new_exercise' | 'new_test' | 'new_comment' | 'new_subscriber';
+
+export interface Notification {
+  id: string;
+  userId: string; // User who receives the notification
+  type: NotificationType;
+  title: string;
+  message: string;
+  contentType?: 'course' | 'exercise' | 'test';
+  contentId?: string;
+  fromUserId?: string;
+  fromUserName?: string;
+  fromUserAvatar?: string;
+  read: boolean;
+  createdAt: string;
+}

@@ -10,6 +10,8 @@ import { Progress } from '@/components/ui/progress';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { PageWrapper } from '@/components/layout/PageWrapper';
+import { CommentSection } from '@/components/CommentSection';
+import { SubscribeButton } from '@/components/SubscribeButton';
 import { useTestStore } from '@/store/testStore';
 import { useAuthStore } from '@/store/authStore';
 import { trackView } from '@/services/viewService';
@@ -376,6 +378,7 @@ const TestDetail = () => {
               )}
             </CardContent>
           </Card>
+          <CommentSection contentType="test" contentId={test.id} />
         </div>
 
         {/* Teacher Info */}
@@ -399,7 +402,7 @@ const TestDetail = () => {
               </Link>
 
               <div className="mt-6 pt-6 border-t">
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground mb-4">
                   Publié le{' '}
                   {new Date(test.createdAt).toLocaleDateString('fr-FR', {
                     day: 'numeric',
@@ -407,6 +410,12 @@ const TestDetail = () => {
                     year: 'numeric',
                   })}
                 </p>
+                
+                <SubscribeButton
+                  targetUserId={test.teacherId}
+                  targetUserName={test.teacherName}
+                  showCount={true}
+                />
               </div>
               
               {/* Bouton de signalement */}

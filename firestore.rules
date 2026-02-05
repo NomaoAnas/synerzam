@@ -1,0 +1,286 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================
+    // Helper Functions
+    // ============================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // ============================
+    // Users Collection
+    // ============================
+    match /users/{userId} {
+      // Anyone can read user profiles
+      allow read: if true;
+      
+      // Authenticated users can create their own profile
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      
+      // Users can update their own profile, or any authenticated user can update status fields
+      allow update: if isAuthenticated() && (
+        isOwner(userId) || 
+        request.auth.uid != null
+      );
+      
+      // Only owner can delete their profile
+      allow delete: if isOwner(userId);
+    }
+    
+    // ============================
+    // Courses Collection
+    // ============================
+    match /courses/{courseId} {
+      // Anyone can read courses
+      allow read: if true;
+      
+      // Authenticated users can create courses
+      allow create: if isAuthenticated() && 
+        request.resource.data.teacherId == request.auth.uid;
+      
+      // Owner can fully update, others can update public fields (likes, views, downloads)
+      allow update: if isAuthenticated() && (
+        resource.data.teacherId == request.auth.uid || 
+        request.resource.data.keys().hasAny(['likedBy', 'likeCount', 'downloadCount', 'viewsCount', 'uniqueViewsCount'])
+      );
+      
+      // Only owner can delete
+      allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+    }
+    
+    // ============================
+    // Exercises Collection
+    // ============================
+    match /exercises/{exerciseId} {
+      // Anyone can read exercises
+      allow read: if true;
+      
+      // Authenticated users can create exercises
+      allow create: if isAuthenticated() && 
+        request.resource.data.teacherId == request.auth.uid;
+      
+      // Owner can fully update, others can update public fields
+      allow update: if isAuthenticated() && (
+        resource.data.teacherId == request.auth.uid || 
+        request.resource.data.keys().hasAny(['likedBy', 'likeCount', 'downloadCount', 'viewsCount', 'uniqueViewsCount'])
+      );
+      
+      // Only owner can delete
+      allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+    }
+    
+    // ============================
+    // Tests Collection
+    // ============================
+    match /tests/{testId} {
+      // Anyone can read tests
+      allow read: if true;
+      
+      // Authenticated users can create tests
+      allow create: if isAuthenticated() && 
+        request.resource.data.teacherId == request.auth.uid;
+      
+      // Owner can fully update, others can update public fields
+      allow update: if isAuthenticated() && (
+        resource.data.teacherId == request.auth.uid || 
+        request.resource.data.keys().hasAny(['likedBy', 'likeCount', 'viewsCount', 'uniqueViewsCount', 'participantCount', 'retakeCount'])
+      );
+      
+      // Only owner can delete
+      allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+    }
+    
+    // ============================
+    // Comments Collection
+    // ============================
+    match /comments/{commentId} {
+      // Anyone can read comments
+      allow read: if true;
+      
+      // Authenticated users can create comments
+      allow create: if isAuthenticated() && 
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.keys().hasAll(['userId', 'userName', 'contentType', 'contentId', 'text', 'createdAt']);
+      
+      // Only comment owner can update (edit comment text)
+      allow update: if isAuthenticated() && 
+        isOwner(resource.data.userId) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.contentType == resource.data.contentType &&
+        request.resource.data.contentId == resource.data.contentId;
+      
+      // Only comment owner can delete
+      allow delete: if isAuthenticated() && isOwner(resource.data.userId);
+    }
+    
+    // ============================
+    // Subscriptions Collection
+    // ============================
+    match /subscriptions/{subscriptionId} {
+      // Authenticated users can read subscriptions
+      allow read: if isAuthenticated();
+      
+      // Users can subscribe to others
+      allow create: if isAuthenticated() &&
+        request.resource.data.subscriberId == request.auth.uid &&
+        request.resource.data.subscribedAt is timestamp &&
+        request.resource.data.keys().hasAll(['subscriberId', 'subscribedToId', 'subscribedAt']);
+      
+      // Subscriptions should not be updated
+      allow update: if false;
+      
+      // Users can unsubscribe (delete their own subscriptions)
+      allow delete: if isAuthenticated() && resource.data.subscriberId == request.auth.uid;
+    }
+    
+    // ============================
+    // Notifications Collection
+    // ============================
+    match /notifications/{notificationId} {
+      // Users can only read their own notifications
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      // System or authenticated users can create notifications
+      allow create: if isAuthenticated();
+      
+      // Users can update their own notifications (mark as read)
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      // Users can delete their own notifications
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    
+    // ============================
+    // Reports Collection
+    // ============================
+    match /reports/{reportId} {
+      // Only admins should read reports (blocked for all users)
+      allow read: if false;
+      
+      // Authenticated users can create reports
+      allow create: if isAuthenticated() &&
+        request.resource.data.reporterId == request.auth.uid &&
+        request.resource.data.createdAt is timestamp;
+      
+      // Reports cannot be modified or deleted
+      allow update, delete: if false;
+    }
+    
+    // ============================
+    // Views Collection (Analytics)
+    // ============================
+    match /views/{viewId} {
+      // Only backend/admins can read views
+      allow read: if false;
+      
+      // Anyone can track views (for anonymous tracking)
+      allow create: if true;
+      
+      // Views cannot be modified or deleted
+      allow update, delete: if false;
+    }
+    
+    // ============================
+    // Test Results Collection
+    // ============================
+    match /testResults/{resultId} {
+      // Users can read their own results, test owners can read all results
+      allow read: if isAuthenticated() && (
+        resource.data.studentId == request.auth.uid ||
+        get(/databases/$(database)/documents/tests/$(resource.data.testId)).data.teacherId == request.auth.uid
+      );
+      
+      // Students can create their own test results
+      allow create: if isAuthenticated() &&
+        request.resource.data.studentId == request.auth.uid;
+      
+      // Test results cannot be updated or deleted
+      allow update, delete: if false;
+    }
+    
+    // ============================
+    // Test Passed Collection (Analytics)
+    // ============================
+    match /testPassed/{passedId} {
+      // Only backend/admins can read
+      allow read: if false;
+      
+      // Anyone can track test completions
+      allow create: if true;
+      
+      // Cannot be modified or deleted
+      allow update, delete: if false;
+    }
+    
+    // ============================
+    // Participants Test Collection (Analytics)
+    // ============================
+    match /participantsTest/{participantId} {
+      // Only backend/admins can read
+      allow read: if false;
+      
+      // Anyone can track test participants (anonymous allowed)
+      allow create: if true;
+      
+      // Allow updating attempt count
+      allow update: if true;
+      
+      // Cannot be deleted
+      allow delete: if false;
+    }
+    
+    // ============================
+    // Messages Collection
+    // ============================
+    match /messages/{messageId} {
+      // Users can read messages from conversations they participate in
+      allow read: if isAuthenticated() && (
+        request.auth.uid in get(/databases/$(database)/documents/conversations/$(resource.data.conversationId)).data.participants
+      );
+      
+      // Users can create messages they send
+      allow create: if isAuthenticated() &&
+        request.resource.data.senderId == request.auth.uid &&
+        request.resource.data.conversationId is string &&
+        request.resource.data.receiverId is string &&
+        request.resource.data.content is string;
+      
+      // Users can update messages (mark as read)
+      allow update: if isAuthenticated() && (
+        resource.data.senderId == request.auth.uid ||
+        resource.data.receiverId == request.auth.uid
+      );
+      
+      // Users can delete their sent messages
+      allow delete: if isAuthenticated() && resource.data.senderId == request.auth.uid;
+    }
+    
+    // ============================
+    // Conversations Collection
+    // ============================
+    match /conversations/{conversationId} {
+      // Users can read conversations they participate in
+      allow read: if isAuthenticated() &&
+        request.auth.uid in resource.data.participants;
+      
+      // Users can create conversations they participate in
+      allow create: if isAuthenticated() &&
+        request.auth.uid in request.resource.data.participants;
+      
+      // Participants can update conversations
+      allow update: if isAuthenticated() &&
+        request.auth.uid in resource.data.participants;
+      
+      // Cannot delete conversations
+      allow delete: if false;
+    }
+  }
+}

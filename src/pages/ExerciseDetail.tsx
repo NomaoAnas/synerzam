@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
+import { CommentSection } from '@/components/CommentSection';
+import { SubscribeButton } from '@/components/SubscribeButton';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useAuthStore } from '@/store/authStore';
@@ -25,6 +27,7 @@ import {
   Calendar,
   CheckCircle,
   Flag,
+  Play,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -167,14 +170,16 @@ const ExerciseDetail = () => {
                     </TabsTrigger>
                   </TabsList>
                   <TabsContent value="exercise" className="mt-6 space-y-4">
-                    <MediaDisplay
-                      mediaItems={exercise.mediaItems}
-                      externalLinks={exercise.externalLinks}
-                      youtubeLinks={exercise.youtubeLinks}
-                      mediaUrls={exercise.mediaUrls}
-                      isDownloadable={exercise.isDownloadable}
-                      canAccess={canAccess}
-                    />
+                    {canAccess && (
+                      <MediaDisplay
+                        mediaItems={exercise.mediaItems}
+                        externalLinks={exercise.externalLinks}
+                        youtubeLinks={exercise.youtubeLinks}
+                        mediaUrls={exercise.mediaUrls}
+                        isDownloadable={exercise.isDownloadable}
+                        canAccess={canAccess}
+                      />
+                    )}
                   </TabsContent>
                   <TabsContent value="correction" className="mt-6">
                     {exercise.hasCorrection ? (
@@ -210,6 +215,7 @@ const ExerciseDetail = () => {
               )}
             </CardContent>
           </Card>
+          <CommentSection contentType="exercise" contentId={exercise.id} />
         </div>
 
         {/* Sidebar */}
@@ -237,6 +243,14 @@ const ExerciseDetail = () => {
                   Voir le profil
                 </Link>
               </Button>
+              
+              <div className="mt-3">
+                <SubscribeButton
+                  targetUserId={exercise.teacherId}
+                  targetUserName={exercise.teacherName}
+                  showCount={true}
+                />
+              </div>
             </CardContent>
           </Card>
 

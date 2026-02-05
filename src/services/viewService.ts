@@ -79,7 +79,7 @@ const getDeviceInfo = () => {
     osVersion: result.os.version || 'Unknown',
     device: result.device.model || 'Desktop',
     deviceType: result.device.type || 'desktop',
-    deviceVendor: result.device.vendor
+    deviceVendor: result.device.vendor || 'Unknown'
   };
 };
 

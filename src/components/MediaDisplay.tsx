@@ -3,6 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { MediaItem } from '@/types';
+import { VideoPlayer } from './VideoPlayer';
+import { FileViewerModal } from './FileViewerModal';
+import { useState } from 'react';
 
 interface MediaDisplayProps {
   mediaItems?: MediaItem[];
@@ -54,6 +57,8 @@ export function MediaDisplay({
   canAccess,
   onDownload 
 }: MediaDisplayProps) {
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const [currentFile, setCurrentFile] = useState<{ url: string; name: string; type: string } | null>(null);
   
   const allMediaItems: MediaItem[] = [];
 
@@ -114,7 +119,16 @@ export function MediaDisplay({
 
   const handleMediaClick = (item: MediaItem) => {
     if (!canAccess) return;
-    window.open(item.url, '_blank', 'noopener,noreferrer');
+    
+    // Pour les PDF et documents, ouvrir le viewer modal
+    if (item.type === 'pdf' || item.type === 'document') {
+      setCurrentFile({ url: item.url, name: item.name, type: item.type });
+      setViewerOpen(true);
+    } else if (item.sourceType === 'external_link') {
+      // Liens externes s'ouvrent dans un nouvel onglet
+      window.open(item.url, '_blank', 'noopener,noreferrer');
+    }
+    // Les vidéos et YouTube sont affichés directement, pas besoin de click handler
   };
 
   const handleDownloadClick = (item: MediaItem) => {
@@ -159,6 +173,45 @@ export function MediaDisplay({
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                       />
                     </div>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          }
+
+          // Affichage spécial pour les vidéos uploadées
+          if (item.type === 'video' && item.sourceType === 'upload') {
+            return (
+              <Card key={item.id} className="overflow-hidden">
+                <CardContent className="p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-purple-100 dark:bg-purple-950/30 rounded-lg">
+                        <Video className="h-5 w-5 text-purple-600" />
+                      </div>
+                      <div>
+                        <p className="font-medium">{item.name}</p>
+                        <Badge variant="secondary" className="mt-1">Vidéo</Badge>
+                      </div>
+                    </div>
+                    {isDownloadable && canAccess && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDownloadClick(item)}
+                      >
+                        <Download className="h-4 w-4 mr-2" />
+                        Télécharger
+                      </Button>
+                    )}
+                  </div>
+                  
+                  {canAccess && (
+                    <VideoPlayer
+                      src={item.url}
+                      title={item.name}
+                      className="aspect-video"
+                    />
                   )}
                 </CardContent>
               </Card>
@@ -223,6 +276,23 @@ export function MediaDisplay({
           );
         })}
       </div>
+
+      {/* File Viewer Modal */}
+      {currentFile && (
+        <FileViewerModal
+          open={viewerOpen}
+          onOpenChange={setViewerOpen}
+          fileUrl={currentFile.url}
+          fileName={currentFile.name}
+          fileType={currentFile.type}
+          isDownloadable={isDownloadable && canAccess}
+          onDownload={() => {
+            if (onDownload) {
+              onDownload(currentFile.url, currentFile.name);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

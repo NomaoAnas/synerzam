@@ -620,6 +620,77 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   </AlertDescription>
                 </Alert>
               )}
+
+              {/* Paramètres de visibilité et téléchargement */}
+              <div className="space-y-4 pt-6 border-t">
+                <div className="space-y-4">
+                  <Label>Visibilité</Label>
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      checked={visibility === 'private'}
+                      onCheckedChange={(checked) => setValue('visibility', checked ? 'private' : 'public')}
+                    />
+                    <Label className="font-normal">
+                      {visibility === 'private' ? 'Privé' : 'Public'}
+                    </Label>
+                  </div>
+
+                  {visibility === 'private' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="invitationCode">Code d'invitation</Label>
+                      <div className="flex gap-2">
+                        <Input
+                          id="invitationCode"
+                          {...register('invitationCode')}
+                          placeholder="Ex: ABC12345"
+                          className="flex-1"
+                        />
+                        <Button type="button" variant="outline" onClick={generateInvitationCode}>
+                          Générer
+                        </Button>
+                      </div>
+                      <Alert>
+                        <AlertDescription>
+                          Ce code sera nécessaire pour accéder à cet exercice privé
+                        </AlertDescription>
+                      </Alert>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    checked={watch('isDownloadable')}
+                    onCheckedChange={(checked) => setValue('isDownloadable', checked)}
+                  />
+                  <Label className="font-normal">Autoriser le téléchargement</Label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Étape 3: Upload en cours ou Correction */}
+          {currentStep === 3 && !hasCorrection && (
+            <div className="space-y-4">
+              <div className="text-center py-8">
+                <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
+                <p className="text-lg font-medium mb-2">Publication en cours...</p>
+                <p className="text-sm text-muted-foreground">Veuillez patienter pendant l'upload des fichiers</p>
+              </div>
+
+              {isUploading && Object.keys(uploadProgress).length > 0 && (
+                <div className="space-y-2">
+                  {Object.entries(uploadProgress).map(([index, progress]) => (
+                    <div key={index} className="space-y-1">
+                      <div className="flex justify-between text-sm">
+                        <span>Fichier {parseInt(index) + 1}</span>
+                        <span>{progress}%</span>
+                      </div>
+                      <Progress value={progress} />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -781,50 +852,13 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
             </div>
           )}
 
-          {/* Étape finale: Paramètres */}
-          {currentStep === (hasCorrection ? 4 : 3) && (
+          {/* Étape 4: Upload en cours (si correction activée) */}
+          {currentStep === 4 && hasCorrection && (
             <div className="space-y-4">
-              <div className="space-y-4">
-                <Label>Visibilité</Label>
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    checked={visibility === 'private'}
-                    onCheckedChange={(checked) => setValue('visibility', checked ? 'private' : 'public')}
-                  />
-                  <Label className="font-normal">
-                    {visibility === 'private' ? 'Privé' : 'Public'}
-                  </Label>
-                </div>
-
-                {visibility === 'private' && (
-                  <div className="space-y-2">
-                    <Label htmlFor="invitationCode">Code d'invitation</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="invitationCode"
-                        {...register('invitationCode')}
-                        placeholder="Ex: ABC12345"
-                        className="flex-1"
-                      />
-                      <Button type="button" variant="outline" onClick={generateInvitationCode}>
-                        Générer
-                      </Button>
-                    </div>
-                    <Alert>
-                      <AlertDescription>
-                        Ce code sera nécessaire pour accéder à cet exercice privé
-                      </AlertDescription>
-                    </Alert>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Switch
-                  checked={watch('isDownloadable')}
-                  onCheckedChange={(checked) => setValue('isDownloadable', checked)}
-                />
-                <Label className="font-normal">Autoriser le téléchargement</Label>
+              <div className="text-center py-8">
+                <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
+                <p className="text-lg font-medium mb-2">Publication en cours...</p>
+                <p className="text-sm text-muted-foreground">Veuillez patienter pendant l'upload des fichiers</p>
               </div>
 
               {isUploading && Object.keys(uploadProgress).length > 0 && (
@@ -845,7 +879,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
 
           {/* Navigation */}
           <div className="flex justify-between pt-4 border-t">
-            {currentStep > 1 && (
+            {currentStep > 1 && currentStep < (hasCorrection ? 4 : 3) && (
               <Button
                 type="button"
                 variant="outline"
@@ -857,24 +891,20 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
               </Button>
             )}
             
-            {currentStep < (hasCorrection ? 4 : 3) ? (
+            {currentStep < 2 ? (
               <Button
                 type="button"
                 onClick={() => setCurrentStep(currentStep + 1)}
-                disabled={
-                  (currentStep === 1 && !canGoToStep2()) ||
-                  (currentStep === 2 && !canGoToStep3()) ||
-                  (currentStep === 3 && hasCorrection && !canGoToStep4())
-                }
+                disabled={currentStep === 1 && !canGoToStep2()}
                 className="ml-auto bg-violet-600 hover:bg-violet-700"
               >
                 Suivant
                 <ChevronRight className="h-4 w-4 ml-2" />
               </Button>
-            ) : (
+            ) : currentStep === 2 && !hasCorrection ? (
               <Button
                 type="submit"
-                disabled={isSubmitting || isUploading}
+                disabled={isSubmitting || isUploading || !canGoToStep3()}
                 className="ml-auto bg-violet-600 hover:bg-violet-700"
               >
                 {isSubmitting ? (
@@ -886,7 +916,32 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   'Publier l\'exercice'
                 )}
               </Button>
-            )}
+            ) : currentStep === 2 && hasCorrection ? (
+              <Button
+                type="button"
+                onClick={() => setCurrentStep(3)}
+                disabled={!canGoToStep3()}
+                className="ml-auto bg-violet-600 hover:bg-violet-700"
+              >
+                Suivant (Correction)
+                <ChevronRight className="h-4 w-4 ml-2" />
+              </Button>
+            ) : currentStep === 3 && hasCorrection ? (
+              <Button
+                type="submit"
+                disabled={isSubmitting || isUploading || !canGoToStep4()}
+                className="ml-auto bg-violet-600 hover:bg-violet-700"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Publication...
+                  </>
+                ) : (
+                  'Publier l\'exercice'
+                )}
+              </Button>
+            ) : null}
           </div>
         </form>
       </DialogContent>

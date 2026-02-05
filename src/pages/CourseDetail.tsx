@@ -7,6 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
+import { CommentSection } from '@/components/CommentSection';
+import { SubscribeButton } from '@/components/SubscribeButton';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { useCourseStore } from '@/store/courseStore';
 import { useAuthStore } from '@/store/authStore';
@@ -159,7 +161,7 @@ const CourseDetail = () => {
     }
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     if (!course.isDownloadable) {
       toast.error('Le téléchargement n\'est pas autorisé pour ce cours');
       return;
@@ -178,12 +180,35 @@ const CourseDetail = () => {
     const urlToDownload = firstUploadedFile?.url || course.mediaUrls?.[0];
     
     if (urlToDownload) {
-      const link = document.createElement('a');
-      link.href = urlToDownload;
-      link.download = course.title || 'download';
-      link.target = '_blank';
-      link.click();
-      toast.success('Téléchargement en cours...');
+      try {
+        // Pour les vidéos, forcer le téléchargement
+        if (course.typeFile === 'video') {
+          const response = await fetch(urlToDownload);
+          const blob = await response.blob();
+          const blobUrl = window.URL.createObjectURL(blob);
+          
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = firstUploadedFile?.name || course.title || 'video';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          
+          // Libérer la mémoire
+          setTimeout(() => window.URL.revokeObjectURL(blobUrl), 100);
+        } else {
+          // Pour les autres fichiers, téléchargement normal
+          const link = document.createElement('a');
+          link.href = urlToDownload;
+          link.download = firstUploadedFile?.name || course.title || 'download';
+          link.target = '_blank';
+          link.click();
+        }
+        toast.success('Téléchargement en cours...');
+      } catch (error) {
+        console.error('Download error:', error);
+        toast.error('Erreur lors du téléchargement');
+      }
     }
   };
   
@@ -255,30 +280,25 @@ const CourseDetail = () => {
                 {course.title}
               </h1>
 
-              <p className="text-muted-foreground leading-relaxed">
+              <p className="text-muted-foreground leading-relaxed mb-6">
                 {course.description}
               </p>
 
-              <div className="mt-6 flex flex-wrap gap-3">
+              {/* Actions buttons */}
+              <div className="flex flex-wrap gap-3">
                 {canAccess ? (
                   <>
-                    {course.typeFile === 'link' ? (
+                    {course.typeFile === 'link' && (
                       <Button size="lg" className="gradient-primary" onClick={handleAccessContent}>
                         <ExternalLink className="h-4 w-4 mr-2" />
                         Ouvrir le lien
                       </Button>
-                    ) : course.typeFile === 'video' ? (
+                    )}
+                    {course.typeFile !== 'video' && course.typeFile !== 'link' && (
                       <Button size="lg" className="gradient-primary" onClick={handleAccessContent}>
-                        <Play className="h-4 w-4 mr-2" />
-                        Regarder la vidéo
+                        <ExternalLink className="h-4 w-4 mr-2" />
+                        Consulter
                       </Button>
-                    ) : (
-                      <>
-                        <Button size="lg" className="gradient-primary" onClick={handleAccessContent}>
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          Consulter
-                        </Button>
-                      </>
                     )}
                     {/* Bouton Like */}
                     <Button 
@@ -323,6 +343,9 @@ const CourseDetail = () => {
               </CardContent>
             </Card>
           )}
+
+          {/* Comment Section */}
+          <CommentSection contentType="course" contentId={course.id} />
         </div>
 
         {/* Sidebar */}
@@ -369,6 +392,14 @@ const CourseDetail = () => {
                       Voir le profil
                     </Link>
                   </Button>
+                  
+                  <div className="mt-3">
+                    <SubscribeButton
+                      targetUserId={course.teacherId}
+                      targetUserName={course.teacherName}
+                      showCount={true}
+                    />
+                  </div>
                 </>
               )}
             </CardContent>
