@@ -58,9 +58,10 @@ export const ContentFilters = ({
   const hasFilters = searchQuery || visibilityFilter !== 'all' || categoryFilter !== 'all';
 
   return (
-    <div className="flex items-center gap-3">
-      <form onSubmit={handleSearchSubmit} className="flex-1 flex gap-2">
-        <div className="relative flex-1 max-w-md">
+    <div className="space-y-3">
+      {/* Search Form */}
+      <form onSubmit={handleSearchSubmit} className="flex gap-2">
+        <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
@@ -75,37 +76,40 @@ export const ContentFilters = ({
         </Button>
       </form>
 
-      <Select value={categoryFilter} onValueChange={onCategoryChange}>
-        <SelectTrigger className="w-[160px]">
-          <SelectValue placeholder="Discipline" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Toutes disciplines</SelectItem>
-          {disciplines.map((discipline) => (
-            <SelectItem key={discipline} value={discipline}>
-              {discipline.charAt(0).toUpperCase() + discipline.slice(1)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {/* Filters Row */}
+      <div className="flex flex-col sm:flex-row gap-2">
+        <Select value={categoryFilter} onValueChange={onCategoryChange}>
+          <SelectTrigger className="w-full sm:w-[180px]">
+            <SelectValue placeholder="Discipline" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toutes disciplines</SelectItem>
+            {disciplines.map((discipline) => (
+              <SelectItem key={discipline} value={discipline}>
+                {discipline.charAt(0).toUpperCase() + discipline.slice(1)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      <Select value={visibilityFilter} onValueChange={onVisibilityChange}>
-        <SelectTrigger className="w-[140px]">
-          <SelectValue placeholder="Visibilité" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Toutes</SelectItem>
-          <SelectItem value="public">Publique</SelectItem>
-          <SelectItem value="private">Privée</SelectItem>
-        </SelectContent>
-      </Select>
+        <Select value={visibilityFilter} onValueChange={onVisibilityChange}>
+          <SelectTrigger className="w-full sm:w-[140px]">
+            <SelectValue placeholder="Visibilité" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Toutes</SelectItem>
+            <SelectItem value="public">Publique</SelectItem>
+            <SelectItem value="private">Privée</SelectItem>
+          </SelectContent>
+        </Select>
 
-      {hasFilters && (
-        <Button variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground">
-          <X className="h-4 w-4 mr-1" />
-          Effacer
-        </Button>
-      )}
+        {hasFilters && (
+          <Button variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground w-full sm:w-auto">
+            <X className="h-4 w-4 mr-1" />
+            Effacer
+          </Button>
+        )}
+      </div>
     </div>
   );
 };

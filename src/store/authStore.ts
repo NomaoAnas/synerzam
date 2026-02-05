@@ -71,7 +71,7 @@ export const useAuthStore = create<AuthState>((set) => ({
             gender: '',
             dateOfBirth: '',
             studyLevel: '',
-            role: 'student',
+            status: 'etudiant',
             createdAt: firebaseUser.metadata.creationTime || new Date().toISOString(),
           };
           
@@ -116,7 +116,7 @@ export const useAuthStore = create<AuthState>((set) => ({
           gender: '',
           dateOfBirth: '',
           studyLevel: '',
-          role: 'student',
+          status: 'etudiant',
           createdAt: userCredential.user.metadata.creationTime || new Date().toISOString(),
         };
       }
@@ -193,7 +193,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         gender: userData.gender || '',
         dateOfBirth: userData.dateOfBirth || '',
         studyLevel: userData.studyLevel || '',
-        role: userData.role || 'student',
+        status: userData.status || 'etudiant',
         createdAt: new Date().toISOString(),
       };
       
@@ -226,7 +226,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         gender: userData.gender || '',
         dateOfBirth: userData.dateOfBirth || '',
         studyLevel: userData.studyLevel || '',
-        role: userData.role || 'student',
+        status: userData.status || 'etudiant',
         createdAt: new Date().toISOString(),
       };
       

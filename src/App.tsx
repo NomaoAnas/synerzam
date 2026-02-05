@@ -28,6 +28,9 @@ import PublishTest from "./pages/PublishTest";
 import Messages from "./pages/Messages";
 import Settings from "./pages/Settings";
 import SearchResults from "./pages/SearchResults";
+import Contact from "./pages/Contact";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -125,6 +128,9 @@ const App = () => {
               <Route path="/register" element={<Register />} />
               <Route path="/profile/:id" element={<TeacherProfile />} />
               <Route path="/search" element={<SearchResults />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
               
               {/* Protected Routes - Require Authentication */}
               <Route element={<ProtectedRoute />}>

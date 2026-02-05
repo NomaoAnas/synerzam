@@ -9,6 +9,8 @@ import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { useExerciseStore } from '@/store/exerciseStore';
+import { useAuthStore } from '@/store/authStore';
+import { trackView } from '@/services/viewService';
 import {
   ArrowLeft,
   Download,
@@ -41,17 +43,27 @@ const contentTypeLabels = {
 
 const ExerciseDetail = () => {
   const { id } = useParams();
+  const { user } = useAuthStore();
   const { exercises, fetchPublicExercises } = useExerciseStore();
   const exercise = exercises.find((e) => e.id === id);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [hasAccess, setHasAccess] = useState(false);
+  const [hasViewed, setHasViewed] = useState(false);
 
   useEffect(() => {
     if (exercises.length === 0) {
       fetchPublicExercises();
     }
   }, [exercises.length, fetchPublicExercises]);
+
+  // Track view once per session
+  useEffect(() => {
+    if (exercise && !hasViewed && id) {
+      trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      setHasViewed(true);
+    }
+  }, [exercise, hasViewed, id, user]);
 
   if (!exercise) {
     return (

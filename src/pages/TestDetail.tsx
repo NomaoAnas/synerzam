@@ -12,7 +12,8 @@ import { ReportModal } from '@/components/modals/ReportModal';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { useTestStore } from '@/store/testStore';
 import { useAuthStore } from '@/store/authStore';
-import { trackTestCompletion } from '@/services/trackingService';
+import { trackView } from '@/services/viewService';
+import { trackTestParticipation } from '@/services/testParticipationService';
 import {
   ArrowLeft,
   Clock,
@@ -47,7 +48,16 @@ const TestDetail = () => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [timeLeft, setTimeLeft] = useState(0);
-  const [hasAttempted, setHasAttempted] = useState(false); // Track if user has attempted test before
+  const [hasAttempted, setHasAttempted] = useState(false);
+  const [hasViewed, setHasViewed] = useState(false);
+
+  // Track view once per session
+  useEffect(() => {
+    if (test && !hasViewed && id) {
+      trackView('test', id, test.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      setHasViewed(true);
+    }
+  }, [test, hasViewed, id, user]);
 
   // Timer countdown
   useEffect(() => {
@@ -108,12 +118,9 @@ const TestDetail = () => {
       return;
     }
     
-    // Track participant count and restart count
-    if (!hasAttempted) {
-      incrementParticipantCount(test.id);
-      setHasAttempted(true);
-    } else {
-      incrementRestartCount(test.id);
+    // Track test participation with session, IP, location, device info
+    if (id && test) {
+      trackTestParticipation(id, test.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
     }
     
     setAnswers(new Array(test.questions.length).fill(null));
@@ -127,23 +134,7 @@ const TestDetail = () => {
     setAnswers(newAnswers);
   };
 
-  const finishTest = async () => {
-    const score = calculateScore();
-    
-    // Track test completion with session data
-    try {
-      await trackTestCompletion(
-        test.id,
-        user?.id,
-        score,
-        totalPoints,
-        answers.map(a => a ?? -1), // Replace null with -1 for unanswered
-        hasAttempted // isRestart flag
-      );
-    } catch (error) {
-      console.error('Error tracking test completion:', error);
-    }
-    
+  const finishTest = () => {
     setTestFinished(true);
   };
 

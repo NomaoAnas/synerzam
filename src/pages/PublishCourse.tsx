@@ -16,7 +16,7 @@ import { Switch } from '../components/ui/switch';
 import { Progress } from '../components/ui/progress';
 import { Alert, AlertDescription } from '../components/ui/alert';
 import { toast } from 'sonner';
-import { ArrowLeft, Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { ArrowLeft, Upload, X, FileVideo, FileText, Loader2 } from 'lucide-react';
 import { Discipline, FileType } from '../types';
 
 const courseSchema = z.object({
@@ -49,7 +49,6 @@ const fileTypes: { value: FileType; label: string }[] = [
   { value: 'video', label: 'Vidéo' },
   { value: 'pdf', label: 'PDF' },
   { value: 'document', label: 'Document' },
-  { value: 'image', label: 'Image' },
   { value: 'audio', label: 'Audio' },
   { value: 'link', label: 'Lien externe' },
 ];
@@ -60,7 +59,6 @@ export default function PublishCourse() {
   const { createCourse } = useCourseStore();
   
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
-  const [mainImage, setMainImage] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState<{ [key: number]: number }>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -88,18 +86,8 @@ export default function PublishCourse() {
     }
   };
 
-  const handleMainImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setMainImage(e.target.files[0]);
-    }
-  };
-
   const removeMediaFile = (index: number) => {
     setMediaFiles((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const removeMainImage = () => {
-    setMainImage(null);
   };
 
   const generateInvitationCode = () => {
@@ -140,13 +128,6 @@ export default function PublishCourse() {
         uploadedMediaUrls.push(result.fileUrl);
       }
 
-      // Upload main image if provided
-      let mainImageUrl: string | undefined;
-      if (mainImage) {
-        const result = await appwriteService.uploadFile(mainImage);
-        mainImageUrl = result.fileUrl;
-      }
-
       setIsUploading(false);
 
       // Create course in Firebase
@@ -158,7 +139,6 @@ export default function PublishCourse() {
         typeFile: data.typeFile as FileType,
         mediaUrls: uploadedMediaUrls,
         isDownloadable: data.isDownloadable,
-        mainImageUrl,
         invitationCode: data.visibility === 'private' ? data.invitationCode : undefined,
       };
 
@@ -300,7 +280,7 @@ export default function PublishCourse() {
                     >
                       <div className="flex items-center gap-2">
                         {file.type.startsWith('video/') && <FileVideo className="h-4 w-4" />}
-                        {file.type.startsWith('image/') && <ImageIcon className="h-4 w-4" />}
+                        {file.type.startsWith('image/') && <FileText className="h-4 w-4" />}
                         {file.type === 'application/pdf' && <FileText className="h-4 w-4" />}
                         <span className="text-sm">{file.name}</span>
                       </div>
@@ -330,40 +310,6 @@ export default function PublishCourse() {
                   ))}
                 </div>
               )}
-            </div>
-
-            {/* Main Image */}
-            <div className="space-y-2">
-              <Label>Image principale (optionnel)</Label>
-              <div className="border-2 border-dashed rounded-lg p-4">
-                <Input
-                  type="file"
-                  id="mainImage"
-                  onChange={handleMainImageChange}
-                  className="hidden"
-                  accept="image/*"
-                />
-                {!mainImage ? (
-                  <label htmlFor="mainImage" className="cursor-pointer block text-center">
-                    <ImageIcon className="h-6 w-6 mx-auto mb-1 text-muted-foreground" />
-                    <p className="text-sm text-muted-foreground">
-                      Ajouter une image de couverture
-                    </p>
-                  </label>
-                ) : (
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">{mainImage.name}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={removeMainImage}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-                )}
-              </div>
             </div>
 
             {/* Visibility */}

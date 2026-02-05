@@ -9,7 +9,7 @@ import { ReportModal } from '@/components/modals/ReportModal';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { useCourseStore } from '@/store/courseStore';
 import { useAuthStore } from '@/store/authStore';
-import { trackView } from '@/services/trackingService';
+import { trackView } from '@/services/viewService';
 import {
   ArrowLeft,
   Download,
@@ -89,21 +89,11 @@ const CourseDetail = () => {
 
   // Track view once per session with IP/location data
   useEffect(() => {
-    if (course && !hasViewed) {
-      trackView(course.id, 'course', user?.id).then((isUniqueView) => {
-        if (isUniqueView) {
-          incrementViewCount(course.id, true);
-        } else {
-          incrementViewCount(course.id, false);
-        }
-        setHasViewed(true);
-      }).catch((error) => {
-        console.error('Error tracking view:', error);
-        incrementViewCount(course.id, false);
-        setHasViewed(true);
-      });
+    if (course && !hasViewed && id) {
+      trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      setHasViewed(true);
     }
-  }, [course, hasViewed, incrementViewCount, user]);
+  }, [course, hasViewed, id, user]);
 
   if (loading) {
     return (
@@ -217,41 +207,6 @@ const CourseDetail = () => {
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Thumbnail */}
-          {course.mainImageUrl && (
-            <div className="relative aspect-video rounded-2xl overflow-hidden shadow-elevated">
-              <img
-                src={course.mainImageUrl}
-                alt={course.title}
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-transparent to-transparent" />
-              
-              {/* Bouton Like */}
-              <button
-                onClick={handleLike}
-                className="absolute top-4 right-4 p-3 rounded-full bg-white/90 backdrop-blur-sm hover:bg-white transition-all hover:scale-110 shadow-lg"
-              >
-                <Heart
-                  className={`h-5 w-5 transition-colors ${
-                    isLiked ? 'fill-red-500 text-red-500' : 'text-gray-700'
-                  }`}
-                />
-              </button>
-            
-            {course.typeFile === 'video' && canAccess && (
-              <button
-                onClick={handleAccessContent}
-                className="absolute inset-0 flex items-center justify-center group"
-              >
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-primary/90 text-primary-foreground transition-transform group-hover:scale-110">
-                  <Play className="h-8 w-8 ml-1" />
-                </div>
-              </button>
-            )}
-          </div>
-          )}
-
           {/* Info Card */}
           <Card className="shadow-card">
             <CardContent className="pt-6">

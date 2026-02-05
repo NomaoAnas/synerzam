@@ -13,8 +13,21 @@ import { TestCard } from '@/components/cards/TestCard';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useTestStore } from '@/store/testStore';
-import { Search, Filter } from 'lucide-react';
+import { Search, Filter, BookOpen, FileEdit, ClipboardList, SlidersHorizontal } from 'lucide-react';
 import { Discipline } from '@/types';
+
+type ContentItem = {
+  id: string;
+  title: string;
+  description: string;
+  teacherName: string;
+  visibility: string;
+  discipline: string;
+  typeFile?: string;
+  publishedAt: string;
+  type: 'course' | 'exercise' | 'test';
+  data: any;
+};
 
 const SearchResults = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -41,43 +54,43 @@ const SearchResults = () => {
     fetchPublicTests();
   }, [fetchPublicCourses, fetchPublicExercises, fetchPublicTests]);
 
-  // Filter and search logic
-  const filterContent = <T extends { title: string; description: string; teacherName: string; visibility: string; discipline: string; typeFile?: string; publishedAt: string }>(
-    items: T[]
-  ): T[] => {
-    return items
+  // Combine all content into one array with type
+  const getAllContent = (): ContentItem[] => {
+    const allContent: ContentItem[] = [
+      ...courses.map(c => ({ ...c, type: 'course' as const, data: c })),
+      ...exercises.map(e => ({ ...e, type: 'exercise' as const, data: e })),
+      ...tests.map(t => ({ ...t, type: 'test' as const, data: t }))
+    ];
+
+    return allContent
       .filter((item) => {
-        // Search filter
         const searchLower = query.toLowerCase();
         const matchesSearch = !query || 
           item.title.toLowerCase().includes(searchLower) ||
           item.description.toLowerCase().includes(searchLower) ||
           item.teacherName.toLowerCase().includes(searchLower);
 
-        // Visibility filter
         const matchesVisibility = visibilityFilter === 'all' || item.visibility === visibilityFilter;
-
-        // Discipline filter
         const matchesDiscipline = disciplineFilter === 'all' || item.discipline === disciplineFilter;
-
-        // File type filter
         const matchesFileType = !item.typeFile || fileTypeFilter === 'all' || item.typeFile === fileTypeFilter;
+        const matchesTab = selectedTab === 'all' || item.type === selectedTab;
 
-        return matchesSearch && matchesVisibility && matchesDiscipline && matchesFileType;
+        return matchesSearch && matchesVisibility && matchesDiscipline && matchesFileType && matchesTab;
       })
       .sort((a, b) => {
         if (sortBy === 'recent') {
           return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
         }
-        return 0;
+        return a.title.localeCompare(b.title);
       });
   };
 
-  const filteredCourses = filterContent(courses);
-  const filteredExercises = filterContent(exercises);
-  const filteredTests = filterContent(tests);
+  const allContent = getAllContent();
+  const filteredCourses = allContent.filter(item => item.type === 'course');
+  const filteredExercises = allContent.filter(item => item.type === 'exercise');
+  const filteredTests = allContent.filter(item => item.type === 'test');
 
-  const totalResults = filteredCourses.length + filteredExercises.length + filteredTests.length;
+  const totalResults = allContent.length;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,41 +99,46 @@ const SearchResults = () => {
 
   return (
     <PageWrapper>
-      <div className="page-container">
+      <div className="page-container py-8 animate-fade-in">
         {/* Search Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Résultats de recherche</h1>
-          <p className="text-muted-foreground">
-            {totalResults} résultat{totalResults > 1 ? 's' : ''} trouvé{totalResults > 1 ? 's' : ''}
-            {query && ` pour "${query}"`}
-            {category && ` dans ${category}`}
+        <div className="mb-8 text-center">
+          <h1 className="text-4xl font-bold mb-3 bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+            Résultats de recherche
+          </h1>
+          <p className="text-lg text-muted-foreground">
+            <span className="font-semibold text-violet-600">{totalResults}</span> résultat{totalResults > 1 ? 's' : ''} trouvé{totalResults > 1 ? 's' : ''}
+            {query && <> pour <span className="font-semibold">"{query}"</span></>}
           </p>
         </div>
 
         {/* Search Bar and Filters */}
-        <Card className="mb-8 shadow-soft">
+        <Card className="mb-8 shadow-lg border-violet-200">
           <CardContent className="pt-6">
-            <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4 mb-4">
+            <form onSubmit={handleSearch} className="flex flex-col md:flex-row gap-4 mb-6">
               <div className="flex-1 flex gap-2">
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                   <Input
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     placeholder="Rechercher des cours, exercices ou tests..."
-                    className="pl-10"
+                    className="pl-10 h-12 text-base border-violet-200 focus:border-violet-500"
                   />
                 </div>
-                <Button type="submit" className="bg-violet-600 hover:bg-violet-700">
-                  <Search className="h-4 w-4" />
+                <Button type="submit" className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 h-12 px-6">
+                  <Search className="h-5 w-5" />
                 </Button>
               </div>
             </form>
 
             {/* Filters Row */}
-            <div className="flex flex-wrap gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                <SlidersHorizontal className="h-4 w-4" />
+                Filtres:
+              </div>
               <Select value={disciplineFilter} onValueChange={(value) => setDisciplineFilter(value as Discipline | 'all')}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-[180px] border-violet-200">
                   <SelectValue placeholder="Discipline" />
                 </SelectTrigger>
                 <SelectContent>
@@ -140,7 +158,7 @@ const SearchResults = () => {
               </Select>
 
               <Select value={visibilityFilter} onValueChange={setVisibilityFilter}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-[150px] border-violet-200">
                   <SelectValue placeholder="Visibilité" />
                 </SelectTrigger>
                 <SelectContent>
@@ -150,26 +168,13 @@ const SearchResults = () => {
                 </SelectContent>
               </Select>
 
-              <Select value={fileTypeFilter} onValueChange={setFileTypeFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue placeholder="Type de fichier" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tous types</SelectItem>
-                  <SelectItem value="pdf">PDF</SelectItem>
-                  <SelectItem value="video">Vidéo</SelectItem>
-                  <SelectItem value="document">Document</SelectItem>
-                  <SelectItem value="link">Lien</SelectItem>
-                </SelectContent>
-              </Select>
-
               <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-[160px] border-violet-200">
                   <SelectValue placeholder="Trier par" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="recent">Plus récents</SelectItem>
-                  <SelectItem value="popular">Plus populaires</SelectItem>
+                  <SelectItem value="title">Par titre</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -178,97 +183,94 @@ const SearchResults = () => {
 
         {/* Results Tabs */}
         <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-          <TabsList className="grid grid-cols-4 w-full max-w-2xl">
-            <TabsTrigger value="all">
-              Tout ({totalResults})
+          <TabsList className="grid grid-cols-4 w-full max-w-2xl mx-auto bg-violet-100 p-1 h-auto">
+            <TabsTrigger value="all" className="data-[state=active]:bg-white data-[state=active]:text-violet-600 py-3">
+              <Filter className="h-4 w-4 mr-2" />
+              Tout ({allContent.length})
             </TabsTrigger>
-            <TabsTrigger value="courses">
+            <TabsTrigger value="course" className="data-[state=active]:bg-white data-[state=active]:text-violet-600 py-3">
+              <BookOpen className="h-4 w-4 mr-2" />
               Cours ({filteredCourses.length})
             </TabsTrigger>
-            <TabsTrigger value="exercises">
+            <TabsTrigger value="exercise" className="data-[state=active]:bg-white data-[state=active]:text-violet-600 py-3">
+              <FileEdit className="h-4 w-4 mr-2" />
               Exercices ({filteredExercises.length})
             </TabsTrigger>
-            <TabsTrigger value="tests">
+            <TabsTrigger value="test" className="data-[state=active]:bg-white data-[state=active]:text-violet-600 py-3">
+              <ClipboardList className="h-4 w-4 mr-2" />
               Tests ({filteredTests.length})
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="all" className="space-y-6">
-            {filteredCourses.length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold mb-4">Cours</h2>
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {filteredCourses.map((course) => (
-                    <CourseCard key={course.id} course={course} />
-                  ))}
-                </div>
+          {/* Tab Content - All */}
+          <TabsContent value="all" className="space-y-4">
+            {allContent.length > 0 ? (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {allContent.map((item) => {
+                  if (item.type === 'course') return <CourseCard key={item.id} course={item.data} />;
+                  if (item.type === 'exercise') return <ExerciseCard key={item.id} exercise={item.data} />;
+                  if (item.type === 'test') return <TestCard key={item.id} test={item.data} />;
+                  return null;
+                })}
               </div>
-            )}
-            {filteredExercises.length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold mb-4">Exercices</h2>
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {filteredExercises.map((exercise) => (
-                    <ExerciseCard key={exercise.id} exercise={exercise} />
-                  ))}
-                </div>
-              </div>
-            )}
-            {filteredTests.length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold mb-4">Tests</h2>
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {filteredTests.map((test) => (
-                    <TestCard key={test.id} test={test} />
-                  ))}
-                </div>
-              </div>
-            )}
-            {totalResults === 0 && (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">Aucun résultat trouvé</p>
+            ) : (
+              <div className="text-center py-16 bg-gradient-to-br from-violet-50 to-purple-50 rounded-2xl">
+                <Search className="mx-auto h-16 w-16 text-violet-300 mb-4" />
+                <h3 className="text-xl font-semibold mb-2">Aucun résultat trouvé</h3>
+                <p className="text-muted-foreground">
+                  Essayez de modifier vos filtres ou votre recherche
+                </p>
               </div>
             )}
           </TabsContent>
 
-          <TabsContent value="courses">
+          {/* Tab Content - Courses */}
+          <TabsContent value="course">
             {filteredCourses.length > 0 ? (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {filteredCourses.map((course) => (
-                  <CourseCard key={course.id} course={course} />
+                {filteredCourses.map((item) => (
+                  <CourseCard key={item.id} course={item.data} />
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">Aucun cours trouvé</p>
+              <div className="text-center py-16 bg-gradient-to-br from-violet-50 to-purple-50 rounded-2xl">
+                <BookOpen className="mx-auto h-16 w-16 text-violet-300 mb-4" />
+                <h3 className="text-xl font-semibold mb-2">Aucun cours trouvé</h3>
+                <p className="text-muted-foreground">Essayez de modifier vos filtres</p>
               </div>
             )}
           </TabsContent>
 
-          <TabsContent value="exercises">
+          {/* Tab Content - Exercises */}
+          <TabsContent value="exercise">
             {filteredExercises.length > 0 ? (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {filteredExercises.map((exercise) => (
-                  <ExerciseCard key={exercise.id} exercise={exercise} />
+                {filteredExercises.map((item) => (
+                  <ExerciseCard key={item.id} exercise={item.data} />
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">Aucun exercice trouvé</p>
+              <div className="text-center py-16 bg-gradient-to-br from-violet-50 to-purple-50 rounded-2xl">
+                <FileEdit className="mx-auto h-16 w-16 text-violet-300 mb-4" />
+                <h3 className="text-xl font-semibold mb-2">Aucun exercice trouvé</h3>
+                <p className="text-muted-foreground">Essayez de modifier vos filtres</p>
               </div>
             )}
           </TabsContent>
 
-          <TabsContent value="tests">
+          {/* Tab Content - Tests */}
+          <TabsContent value="test">
             {filteredTests.length > 0 ? (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {filteredTests.map((test) => (
-                  <TestCard key={test.id} test={test} />
+                {filteredTests.map((item) => (
+                  <TestCard key={item.id} test={item.data} />
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground">Aucun test trouvé</p>
+              <div className="text-center py-16 bg-gradient-to-br from-violet-50 to-purple-50 rounded-2xl">
+                <ClipboardList className="mx-auto h-16 w-16 text-violet-300 mb-4" />
+                <h3 className="text-xl font-semibold mb-2">Aucun test trouvé</h3>
+                <p className="text-muted-foreground">Essayez de modifier vos filtres</p>
               </div>
             )}
           </TabsContent>

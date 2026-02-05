@@ -17,7 +17,7 @@ export default function Register() {
   const [googleUserData, setGoogleUserData] = useState<any>(null);
 
   const [formData, setFormData] = useState({
-    role: "",
+    status: "",
     firstName: "",
     lastName: "",
     email: "",
@@ -33,8 +33,8 @@ export default function Register() {
   const validateStep1 = () => {
     const newErrors: { [key: string]: string } = {};
 
-    if (!formData.role) {
-      newErrors.role = "Veuillez sélectionner un rôle";
+    if (!formData.status) {
+      newErrors.status = "Veuillez sélectionner votre statut";
     }
     if (!formData.firstName.trim()) {
       newErrors.firstName = "Le prénom est requis";
@@ -61,7 +61,7 @@ export default function Register() {
     if (!formData.dateOfBirth) {
       newErrors.dateOfBirth = "La date de naissance est requise";
     }
-    if ((formData.role === 'student' || formData.role === 'pupil') && !formData.studyLevel) {
+    if ((formData.status === 'etudiant' || formData.status === 'eleve') && !formData.studyLevel) {
       newErrors.studyLevel = "Le niveau d'étude est requis";
     }
     
@@ -107,7 +107,7 @@ export default function Register() {
           gender: formData.gender,
           dateOfBirth: formData.dateOfBirth,
           studyLevel: formData.studyLevel,
-          role: formData.role as 'student' | 'teacher' | 'pupil',
+          status: formData.status as 'enseignant' | 'eleve' | 'etudiant',
         });
         toast.success("Profil complété avec succès");
       } else {
@@ -118,7 +118,7 @@ export default function Register() {
           gender: formData.gender,
           dateOfBirth: formData.dateOfBirth,
           studyLevel: formData.studyLevel,
-          role: formData.role as 'student' | 'teacher' | 'pupil',
+          status: formData.status as 'enseignant' | 'eleve' | 'etudiant',
         });
         toast.success("Compte créé avec succès");
       }
@@ -323,27 +323,27 @@ export default function Register() {
               {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
             </div>
 
-            {/* Sélecteur de rôle */}
+            {/* Sélecteur de statut */}
             <div className="relative">
               <select
-                className={`w-full border-2 ${errors.role ? 'border-red-500' : 'border'} rounded-lg px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none cursor-pointer bg-white text-gray-700 font-medium`}
-                value={formData.role}
+                className={`w-full border-2 ${errors.status ? 'border-red-500' : 'border'} rounded-lg px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none cursor-pointer bg-white text-gray-700 font-medium`}
+                value={formData.status}
                 onChange={(e) => {
-                  setFormData({ ...formData, role: e.target.value, studyLevel: "" });
-                  setErrors({ ...errors, role: "" });
+                  setFormData({ ...formData, status: e.target.value, studyLevel: "" });
+                  setErrors({ ...errors, status: "" });
                 }}
               >
                 <option value="">Je suis...</option>
-                <option value="teacher">Enseignant</option>
-                <option value="student">Étudiant (Université)</option>
-                <option value="pupil">Élève (Collège/Lycée)</option>
+                <option value="enseignant">Enseignant(e)</option>
+                <option value="etudiant">Étudiant(e)</option>
+                <option value="eleve">Élève</option>
               </select>
               <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-purple-600">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </div>
-              {errors.role && <p className="text-red-500 text-xs mt-1">{errors.role}</p>}
+              {errors.status && <p className="text-red-500 text-xs mt-1">{errors.status}</p>}
             </div>
 
             {/* Sexe - Radio buttons */}
@@ -408,7 +408,7 @@ export default function Register() {
             </div>
 
             {/* Niveau d'étude - pour étudiants et élèves */}
-            {formData.role === 'student' && (
+            {formData.status === 'etudiant' && (
               <div className="relative">
                 <select
                   className={`w-full border-2 ${errors.studyLevel ? 'border-red-500' : 'border-purple-200'} rounded-lg px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none cursor-pointer bg-white text-gray-700 font-medium`}
@@ -433,7 +433,7 @@ export default function Register() {
             )}
 
             {/* Niveau scolaire - pour élèves */}
-            {formData.role === 'pupil' && (
+            {formData.status === 'eleve' && (
               <div className="relative">
                 <select
                   className={`w-full border-2 ${errors.studyLevel ? 'border-red-500' : 'border-purple-200'} rounded-lg px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none cursor-pointer bg-white text-gray-700 font-medium`}

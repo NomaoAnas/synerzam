@@ -15,6 +15,7 @@ import {
   BookOpen,
   FileEdit,
   ClipboardList,
+  Mail,
   LogIn,
   UserPlus,
   Menu,
@@ -31,6 +32,7 @@ const navLinks = [
   { to: '/courses', label: 'Cours', icon: BookOpen },
   { to: '/exercises', label: 'Exercices', icon: FileEdit },
   { to: '/tests', label: 'Tests', icon: ClipboardList },
+  { to: '/contact', label: 'Contact', icon: Mail },
 ];
 
 export const Navbar = () => {
@@ -51,11 +53,11 @@ export const Navbar = () => {
           <div className="flex h-20 items-center justify-between">
 
             {/* Logo */}
-            <Link to="/" className="flex items-center group">
+            <Link to="/" className="flex items-center group ">
               <img
                 src="/logo.png"
                 alt="S Logo"
-                className="h-12 w-12 object-contain transition-transform group-hover:scale-110"
+                className="h-10 w-6 object-contain transition-transform group-hover:scale-110"
               />
               <span className="font-display text-xl font-bold text-purple-700">
                 tudnet
@@ -106,21 +108,17 @@ export const Navbar = () => {
                       <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
                       <p className="text-xs text-muted-foreground">{user.email}</p>
                       <p className="text-xs text-muted-foreground capitalize mt-1">
-                        {user.role === 'teacher' ? 'Enseignant' : 'Élève'}
+                        {user.status}
                       </p>
                     </div>
                     <DropdownMenuSeparator />
-                    {user.role === 'teacher' && (
-                      <>
-                        <DropdownMenuItem asChild>
-                          <Link to="/dashboard" className="flex items-center gap-2 text-purple-700 hover:text-purple-900">
-                            <LayoutDashboard className="h-4 w-4" />
-                            Tableau de bord
-                          </Link>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                      </>
-                    )}
+                    <DropdownMenuItem asChild>
+                      <Link to="/dashboard" className="flex items-center gap-2 text-purple-700 hover:text-purple-900">
+                        <LayoutDashboard className="h-4 w-4" />
+                        Tableau de bord
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link to={`/profile/${user.id}`} className="flex items-center gap-2 text-purple-700 hover:text-purple-900">
                         <User className="h-4 w-4" />
@@ -206,16 +204,14 @@ export const Navbar = () => {
               <div className="border-t border-purple-200 pt-4 mt-4 space-y-2">
                 {isAuthenticated && user ? (
                   <>
-                    {user.role === 'teacher' && (
-                      <Link
-                        to="/dashboard"
-                        onClick={() => setMobileMenuOpen(false)}
-                        className="flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-purple-700 hover:text-purple-900"
-                      >
-                        <LayoutDashboard className="h-5 w-5" />
-                        Tableau de bord
-                      </Link>
-                    )}
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-purple-700 hover:text-purple-900"
+                    >
+                      <LayoutDashboard className="h-5 w-5" />
+                      Tableau de bord
+                    </Link>
                     <Link
                       to={`/profile/${user.id}`}
                       onClick={() => setMobileMenuOpen(false)}

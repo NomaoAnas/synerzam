@@ -1,7 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, Mail, Phone, MapPin } from 'lucide-react';
+import { GraduationCap, Mail, Phone, MapPin, MessageSquareHeart } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { FeedbackModal } from '@/components/modals/FeedbackModal';
 
 export const Footer = () => {
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+
   return (
     <footer className="border-t border-purple-200 bg-white mt-auto relative overflow-hidden">
       {/* Illustrations flottantes */}
@@ -26,6 +31,16 @@ export const Footer = () => {
             <p className="text-sm text-gray-600">
              Partagez et accédez à des ressources pédagogiques de qualité.
             </p>
+
+            {/* Bouton Feedback */}
+            <Button
+              onClick={() => setFeedbackOpen(true)}
+              variant="outline"
+              className="w-full border-violet-300 text-violet-700 hover:bg-violet-50"
+            >
+              <MessageSquareHeart className="h-4 w-4 mr-2" />
+              Donner votre avis
+            </Button>
           </div>
 
           {/* Navigation */}
@@ -55,8 +70,8 @@ export const Footer = () => {
             <h3 className="mb-4 font-semibold text-purple-700">Ressources</h3>
             <ul className="space-y-2 text-sm">
               <li>
-                <Link to="/help" className="text-gray-600 hover:text-purple-600 transition-colors">
-                  Centre d'aide
+                <Link to="/contact" className="text-gray-600 hover:text-purple-600 transition-colors">
+                  Contact
                 </Link>
               </li>
               <li>
@@ -78,15 +93,15 @@ export const Footer = () => {
             <ul className="space-y-3 text-sm text-gray-600">
               <li className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-purple-500" />
-                contact@eduplatform.fr
+                sahelsoftedge@gmail.com
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="h-4 w-4 text-purple-500" />
-                +33 1 23 45 67 89
+                +216 52098223
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-purple-500" />
-                Paris, France
+                Monatir, Tunisie
               </li>
             </ul>
           </div>
@@ -96,6 +111,8 @@ export const Footer = () => {
           <p>&copy; {new Date().getFullYear()} Studnet. Tous droits réservés.</p>
         </div>
       </div>
+
+      <FeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </footer>
   );
 };

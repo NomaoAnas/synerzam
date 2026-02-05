@@ -81,7 +81,7 @@ const TeacherProfile = () => {
       <PageWrapper>
         <div className="page-container text-center py-20">
         <GraduationCap className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
-        <h1 className="text-2xl font-bold mb-2">Enseignant non trouvé</h1>
+        <h1 className="text-2xl font-bold mb-2">Profil non trouvé</h1>
         <p className="text-muted-foreground mb-6">
           Le profil demandé n'existe pas ou n'est pas accessible.
         </p>

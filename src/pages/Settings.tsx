@@ -242,8 +242,8 @@ const Settings = () => {
               <Input value={user.email} disabled />
             </div>
             <div>
-              <Label>Rôle</Label>
-              <Input value={user.role} disabled className="capitalize" />
+              <Label>Statut</Label>
+              <Input value={user.status} disabled className="capitalize" />
             </div>
           </CardContent>
         </Card>

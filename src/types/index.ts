@@ -1,6 +1,6 @@
 // Types for the educational platform
 
-export type UserRole = 'teacher' | 'student' | 'pupil';
+export type UserStatus = 'enseignant' | 'eleve' | 'etudiant';
 
 export interface User {
   id: string;
@@ -10,7 +10,7 @@ export interface User {
   gender: string;
   dateOfBirth: string;
   studyLevel: string;
-  role: UserRole;
+  status: UserStatus;
   avatar?: string;
   isOnline?: boolean;
   lastSeen?: string;
