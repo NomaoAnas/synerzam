@@ -2,7 +2,7 @@ User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://rabanet.com/sitemap.xml
+Sitemap: https://rabanet.vercel.app/sitemap.xml
 
 # Disallow private pages
 Disallow: /dashboard

@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <!-- Page d'accueil -->
   <url>
-    <loc>https://rabanet.com/</loc>
+    <loc>https://rabanet.vercel.app/</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
@@ -10,28 +10,28 @@
   
   <!-- Pages principales -->
   <url>
-    <loc>https://rabanet.com/courses</loc>
+    <loc>https://rabanet.vercel.app/courses</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/exercises</loc>
+    <loc>https://rabanet.vercel.app/exercises</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/tests</loc>
+    <loc>https://rabanet.vercel.app/tests</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/search</loc>
+    <loc>https://rabanet.vercel.app/search</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -39,14 +39,14 @@
   
   <!-- Pages d'authentification -->
   <url>
-    <loc>https://rabanet.com/login</loc>
+    <loc>https://rabanet.vercel.app/login</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/register</loc>
+    <loc>https://rabanet.vercel.app/register</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -54,70 +54,70 @@
   
   <!-- Pages par discipline - Cours -->
   <url>
-    <loc>https://rabanet.com/courses?category=mathematique</loc>
+    <loc>https://rabanet.vercel.app/courses?category=mathematique</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=physique</loc>
+    <loc>https://rabanet.vercel.app/courses?category=physique</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=chimie</loc>
+    <loc>https://rabanet.vercel.app/courses?category=chimie</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=biologie</loc>
+    <loc>https://rabanet.vercel.app/courses?category=biologie</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=histoire</loc>
+    <loc>https://rabanet.vercel.app/courses?category=histoire</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=geographie</loc>
+    <loc>https://rabanet.vercel.app/courses?category=geographie</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=francais</loc>
+    <loc>https://rabanet.vercel.app/courses?category=francais</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=anglais</loc>
+    <loc>https://rabanet.vercel.app/courses?category=anglais</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=philosophie</loc>
+    <loc>https://rabanet.vercel.app/courses?category=philosophie</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/courses?category=informatique</loc>
+    <loc>https://rabanet.vercel.app/courses?category=informatique</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -125,35 +125,35 @@
   
   <!-- Pages par discipline - Exercices -->
   <url>
-    <loc>https://rabanet.com/exercises?category=mathematique</loc>
+    <loc>https://rabanet.vercel.app/exercises?category=mathematique</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/exercises?category=physique</loc>
+    <loc>https://rabanet.vercel.app/exercises?category=physique</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/exercises?category=chimie</loc>
+    <loc>https://rabanet.vercel.app/exercises?category=chimie</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/exercises?category=biologie</loc>
+    <loc>https://rabanet.vercel.app/exercises?category=biologie</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/exercises?category=informatique</loc>
+    <loc>https://rabanet.vercel.app/exercises?category=informatique</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
@@ -161,21 +161,21 @@
   
   <!-- Pages par discipline - Tests -->
   <url>
-    <loc>https://rabanet.com/tests?category=mathematique</loc>
+    <loc>https://rabanet.vercel.app/tests?category=mathematique</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/tests?category=physique</loc>
+    <loc>https://rabanet.vercel.app/tests?category=physique</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   
   <url>
-    <loc>https://rabanet.com/tests?category=chimie</loc>
+    <loc>https://rabanet.vercel.app/tests?category=chimie</loc>
     <lastmod>2026-02-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
