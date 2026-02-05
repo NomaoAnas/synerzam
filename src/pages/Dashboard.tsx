@@ -12,9 +12,10 @@ import { OverviewSection } from '@/components/dashboard/OverviewSection';
 import { CoursesSection } from '@/components/dashboard/CoursesSection';
 import { ExercisesSection } from '@/components/dashboard/ExercisesSection';
 import { TestsSection } from '@/components/dashboard/TestsSection';
+import { AnalyticsSection } from '@/components/dashboard/AnalyticsSection';
 import { Menu, X } from 'lucide-react';
 
-type Section = 'overview' | 'courses' | 'exercises' | 'tests';
+type Section = 'overview' | 'analytics' | 'courses' | 'exercises' | 'tests';
 
 export default function Dashboard() {
   const { user } = useAuthStore();
@@ -147,6 +148,11 @@ export default function Dashboard() {
                 exercises={exercises}
                 tests={tests}
               />
+            )}
+
+            {/* Analytics Section */}
+            {currentSection === 'analytics' && user?.id && (
+              <AnalyticsSection userId={user.id} />
             )}
 
             {/* Courses Section */}

@@ -21,10 +21,10 @@ const Privacy = () => {
           </div>
 
           {/* Introduction */}
-          <Card className="mb-6 border-violet-200 shadow-lg">
+          <Card className="mb-6 border-violet-200">
             <CardContent className="pt-6">
               <p className="text-muted-foreground leading-relaxed">
-                Chez Studnet, nous prenons la protection de vos données personnelles très au sérieux. 
+                Chez RabaNet, nous prenons la protection de vos données personnelles très au sérieux. 
                 Cette politique de confidentialité explique comment nous collectons, utilisons, partageons 
                 et protégeons vos informations personnelles lorsque vous utilisez notre plateforme éducative.
               </p>
@@ -33,7 +33,7 @@ const Privacy = () => {
 
           {/* Sections */}
           <div className="space-y-6">
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <Database className="h-5 w-5 text-violet-600" />
@@ -56,7 +56,6 @@ const Privacy = () => {
                   <ul className="list-disc list-inside text-muted-foreground space-y-1">
                     <li>Adresse IP et localisation géographique</li>
                     <li>Type d'appareil et navigateur</li>
-                    <li>Pages consultées et temps passé</li>
                     <li>Résultats des tests et exercices</li>
                     <li>Interactions avec le contenu</li>
                   </ul>
@@ -64,7 +63,7 @@ const Privacy = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <Eye className="h-5 w-5 text-violet-600" />
@@ -87,7 +86,7 @@ const Privacy = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <Lock className="h-5 w-5 text-violet-600" />
@@ -108,7 +107,7 @@ const Privacy = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <UserCheck className="h-5 w-5 text-violet-600" />
@@ -127,12 +126,12 @@ const Privacy = () => {
                   <li><strong>Droit à la portabilité :</strong> Recevoir vos données dans un format structuré</li>
                 </ul>
                 <p className="text-muted-foreground mt-4">
-                  Pour exercer ces droits, contactez-nous à : <strong>privacy@studnet.com</strong>
+                  Pour exercer ces droits, contactez-nous à : <strong>privacy@rabanet.com</strong>
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-violet-600" />
@@ -155,7 +154,7 @@ const Privacy = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <Shield className="h-5 w-5 text-violet-600" />
@@ -174,7 +173,7 @@ const Privacy = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-violet-600" />
@@ -184,13 +183,12 @@ const Privacy = () => {
               <CardContent>
                 <p className="text-muted-foreground">
                   Nous conservons vos données personnelles aussi longtemps que votre compte est actif ou que nécessaire 
-                  pour vous fournir nos services. Lorsque vous supprimez votre compte, vos données sont définitivement 
-                  effacées dans un délai de 30 jours, sauf obligation légale de conservation.
+                  pour vous fournir nos services. Lorsque vous supprimez votre compte, vos données sont définitivement effacées instantanément.
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card>
               <CardHeader>
                 <CardTitle>8. Contact</CardTitle>
               </CardHeader>
@@ -200,9 +198,9 @@ const Privacy = () => {
                   vous pouvez nous contacter :
                 </p>
                 <ul className="space-y-2 text-muted-foreground">
-                  <li><strong>Email :</strong> privacy@studnet.com</li>
-                  <li><strong>Adresse :</strong> 123 Rue de l'Éducation, 75001 Paris, France</li>
-                  <li><strong>Téléphone :</strong> +33 1 23 45 67 89</li>
+                  <li><strong>Email :</strong> privacy@rabanet.com</li>
+                  <li><strong>Adresse :</strong> Monastir, Tunisie</li>
+                  <li><strong>Téléphone :</strong> +216 52098223</li>
                 </ul>
               </CardContent>
             </Card>
@@ -213,7 +211,7 @@ const Privacy = () => {
             <CardContent className="pt-6">
               <p className="text-sm text-center text-muted-foreground">
                 Cette politique de confidentialité peut être mise à jour périodiquement. 
-                Nous vous informerons de tout changement important par e-mail ou via notre plateforme.
+               
               </p>
             </CardContent>
           </Card>

@@ -57,10 +57,10 @@ export const Navbar = () => {
               <img
                 src="/logo.png"
                 alt="S Logo"
-                className="h-10 w-6 object-contain transition-transform group-hover:scale-110"
+                className="h-12 w-10 object-contain transition-transform group-hover:scale-110"
               />
-              <span className="font-display text-xl font-bold text-purple-700">
-                tudnet
+              <span className="font-display text-xl font-bold text-purple-600">
+                abaNet
               </span>
             </Link>
 

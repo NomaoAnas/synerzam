@@ -42,7 +42,7 @@ interface OverviewSectionProps {
   tests: Test[];
 }
 
-const COLORS = ['#8b5cf6', '#a78bfa', '#c4b5fd', '#ddd6fe'];
+const COLORS = ['#8b5cf6', '#ec4899', '#10b981', '#f59e0b', '#3b82f6'];
 
 export function OverviewSection({
   userName,
@@ -53,9 +53,9 @@ export function OverviewSection({
 }: OverviewSectionProps) {
   // Data for content distribution pie chart
   const contentDistribution = [
-    { name: 'Cours', value: stats.totalCourses, color: COLORS[0] },
-    { name: 'Exercices', value: stats.totalExercises, color: COLORS[1] },
-    { name: 'Tests', value: stats.totalTests, color: COLORS[2] },
+    { name: 'Cours', value: stats.totalCourses, color: '#8b5cf6' },
+    { name: 'Exercices', value: stats.totalExercises, color: '#10b981' },
+    { name: 'Tests', value: stats.totalTests, color: '#f59e0b' },
   ].filter(item => item.value > 0);
 
   // Data for engagement bar chart
@@ -108,148 +108,71 @@ export function OverviewSection({
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-violet-500 hover:shadow-lg transition-shadow">
+        <Card className="border-l-4 border-l-emerald-500 hover:shadow-lg transition-shadow">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Exercices</p>
-                <p className="text-3xl font-bold text-violet-600">{stats.totalExercises}</p>
+                <p className="text-3xl font-bold text-emerald-600">{stats.totalExercises}</p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center">
-                <FileEdit className="w-6 h-6 text-violet-600" />
+              <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
+                <FileEdit className="w-6 h-6 text-emerald-600" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-violet-500 hover:shadow-lg transition-shadow">
+        <Card className="border-l-4 border-l-orange-500 hover:shadow-lg transition-shadow">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Tests</p>
-                <p className="text-3xl font-bold text-violet-600">{stats.totalTests}</p>
+                <p className="text-3xl font-bold text-orange-600">{stats.totalTests}</p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center">
-                <ClipboardList className="w-6 h-6 text-violet-600" />
+              <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center">
+                <ClipboardList className="w-6 h-6 text-orange-600" />
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-violet-500 hover:shadow-lg transition-shadow">
+        <Card className="border-l-4 border-l-blue-500 hover:shadow-lg transition-shadow">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Vues totales</p>
-                <p className="text-3xl font-bold text-violet-600">{stats.totalViews}</p>
+                <p className="text-3xl font-bold text-blue-600">{stats.totalViews}</p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center">
-                <Eye className="w-6 h-6 text-violet-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Secondary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
-                <Heart className="w-5 h-5 text-red-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{stats.totalLikes}</p>
-                <p className="text-sm text-muted-foreground">J'aimes reçus</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-                <Download className="w-5 h-5 text-green-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{stats.totalDownloads}</p>
-                <p className="text-sm text-muted-foreground">Téléchargements</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                <Users className="w-5 h-5 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{stats.totalParticipants}</p>
-                <p className="text-sm text-muted-foreground">Participants aux tests</p>
+              <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                <Eye className="w-6 h-6 text-blue-600" />
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Content Distribution */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Distribution du contenu</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {contentDistribution.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <PieChart>
-                  <Pie
-                    data={contentDistribution}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={80}
-                    fill="#8884d8"
-                    dataKey="value"
-                  >
-                    {contentDistribution.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[250px] flex items-center justify-center text-muted-foreground">
-                Aucune donnée disponible
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Engagement Stats */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Statistiques d'engagement</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
-              <BarChart data={engagementData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" fill="#8b5cf6" />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Statistiques d'engagement */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Statistiques d'engagement</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={engagementData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+              <XAxis dataKey="name" stroke="#6b7280" />
+              <YAxis stroke="#6b7280" />
+              <Tooltip />
+              <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                <Cell fill="#8b5cf6" />
+                <Cell fill="#ec4899" />
+                <Cell fill="#10b981" />
+                <Cell fill="#f59e0b" />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
 
       {/* Activity & Top Content */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -265,13 +188,13 @@ export function OverviewSection({
             {activityData.length > 0 ? (
               <ResponsiveContainer width="100%" height={250}>
                 <LineChart data={activityData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <XAxis dataKey="name" stroke="#6b7280" />
+                  <YAxis stroke="#6b7280" />
                   <Tooltip />
                   <Legend />
-                  <Line type="monotone" dataKey="Vues" stroke="#8b5cf6" strokeWidth={2} />
-                  <Line type="monotone" dataKey="Likes" stroke="#c4b5fd" strokeWidth={2} />
+                  <Line type="monotone" dataKey="Vues" stroke="#8b5cf6" strokeWidth={3} dot={{ fill: '#8b5cf6', r: 4 }} />
+                  <Line type="monotone" dataKey="Likes" stroke="#ec4899" strokeWidth={3} dot={{ fill: '#ec4899', r: 4 }} />
                 </LineChart>
               </ResponsiveContainer>
             ) : (

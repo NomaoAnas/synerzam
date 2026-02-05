@@ -22,10 +22,7 @@ export const TestCard = ({ test }: TestCardProps) => {
             </div>
             <div className="flex gap-2">
               {test.visibility === 'public' ? (
-                <Badge className="badge-public">
-                  <Globe className="mr-1 h-3 w-3" />
-                  Public
-                </Badge>
+               ''
               ) : (
                 <Badge className="badge-private">
                   <Lock className="mr-1 h-3 w-3" />

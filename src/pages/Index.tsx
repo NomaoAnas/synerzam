@@ -11,10 +11,10 @@ import { ContentSection } from '@/components/home/ContentSection';
 import { CTASection } from '@/components/home/CTASection';
 
 const stats = [
-  { icon: BookOpen, label: 'Cours', value: '150+', color: 'text-primary' },
-  { icon: FileEdit, label: 'Exercices', value: '500+', color: 'text-secondary' },
-  { icon: ClipboardList, label: 'Tests', value: '200+', color: 'text-success' },
-  { icon: Users, label: 'Utilisateurs', value: '5000+', color: 'text-warning' },
+  { icon: BookOpen, label: 'Cours', value: '100+', color: 'text-primary' },
+  { icon: FileEdit, label: 'Exercices', value: '200+', color: 'text-secondary' },
+  { icon: ClipboardList, label: 'Tests', value: '100+', color: 'text-success' },
+  { icon: Users, label: 'Utilisateurs', value: '1000+', color: 'text-warning' },
 ];
 
 const Index = () => {

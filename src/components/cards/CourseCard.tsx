@@ -31,10 +31,7 @@ export const CourseCard = ({ course }: CourseCardProps) => {
               {course.typeFile?.toUpperCase() || 'DOCUMENT'}
             </Badge>
             {course.visibility === 'public' ? (
-              <Badge className="badge-public text-xs">
-                <Globe className="mr-1 h-3 w-3" />
-                Public
-              </Badge>
+             ''
             ) : (
               <Badge className="badge-private text-xs">
                 <Lock className="mr-1 h-3 w-3" />

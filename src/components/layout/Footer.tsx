@@ -23,8 +23,8 @@ export const Footer = () => {
                 alt="S Logo Studnet" 
                 className="h-10 w-10 object-contain"
               />
-              <span className="font-display text-xl font-bold text-purple-700">
-                tudnet
+              <span className="font-display text-xl font-bold text-purple-600">
+                abaNet
               </span>
             </Link>
 

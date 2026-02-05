@@ -12,6 +12,7 @@ export interface User {
   studyLevel: string;
   status: UserStatus;
   avatar?: string;
+  bannerImage?: string;
   isOnline?: boolean;
   lastSeen?: string;
   createdAt: string;

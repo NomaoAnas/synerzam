@@ -24,11 +24,16 @@ import {
   Trash2,
   AlertTriangle,
   Loader2,
+  Upload,
+  Camera,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } from 'firebase/auth';
-import { doc, deleteDoc, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, deleteDoc, collection, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/services/firebase';
+import { appwriteService } from '@/services/appwrite';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -43,6 +48,8 @@ const Settings = () => {
   const [password, setPassword] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [isGoogleUser, setIsGoogleUser] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
 
   useEffect(() => {
     // Détecter le type de connexion
@@ -51,6 +58,78 @@ const Settings = () => {
       setIsGoogleUser(currentUser.providerData[0].providerId === 'google.com');
     }
   }, []);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || !e.target.files[0] || !user) return;
+
+    const file = e.target.files[0];
+    
+    if (!file.type.startsWith('image/')) {
+      toast.error('Veuillez sélectionner une image');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('L\'image ne doit pas dépasser 5MB');
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const result = await appwriteService.uploadFile(file);
+      
+      await updateDoc(doc(db, 'users', user.id), {
+        avatar: result.fileUrl
+      });
+
+      useAuthStore.setState({
+        user: { ...user, avatar: result.fileUrl }
+      });
+
+      toast.success('Photo de profil mise à jour !');
+    } catch (error) {
+      console.error('Erreur upload avatar:', error);
+      toast.error('Erreur lors de la mise à jour de la photo');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files || !e.target.files[0] || !user) return;
+
+    const file = e.target.files[0];
+    
+    if (!file.type.startsWith('image/')) {
+      toast.error('Veuillez sélectionner une image');
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('L\'image ne doit pas dépasser 10MB');
+      return;
+    }
+
+    setUploadingBanner(true);
+    try {
+      const result = await appwriteService.uploadFile(file);
+      
+      await updateDoc(doc(db, 'users', user.id), {
+        bannerImage: result.fileUrl
+      });
+
+      useAuthStore.setState({
+        user: { ...user, bannerImage: result.fileUrl }
+      });
+
+      toast.success('Image de bannière mise à jour !');
+    } catch (error) {
+      console.error('Erreur upload banner:', error);
+      toast.error('Erreur lors de la mise à jour de la bannière');
+    } finally {
+      setUploadingBanner(false);
+    }
+  };
 
   const handleDeleteAccount = async () => {
     if (confirmText !== 'SUPPRIMER') {
@@ -226,24 +305,121 @@ const Settings = () => {
           <CardHeader>
             <CardTitle>Informations du compte</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label>Prénom</Label>
-                <Input value={user.firstName} disabled />
-              </div>
-              <div>
-                <Label>Nom</Label>
-                <Input value={user.lastName} disabled />
+          <CardContent className="space-y-6">
+            {/* Photo de profil */}
+            <div>
+              <Label className="mb-3 block">Photo de profil</Label>
+              <div className="flex items-center gap-4">
+                <Avatar className="h-24 w-24">
+                  <AvatarImage src={user.avatar} alt={user.firstName} />
+                  <AvatarFallback className="text-2xl gradient-primary text-primary-foreground">
+                    {user.firstName[0]}{user.lastName[0]}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1">
+                  <Input
+                    type="file"
+                    id="avatar-upload"
+                    accept="image/*"
+                    onChange={handleAvatarUpload}
+                    className="hidden"
+                    disabled={uploadingAvatar}
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={() => document.getElementById('avatar-upload')?.click()}
+                    disabled={uploadingAvatar}
+                    className="w-full sm:w-auto"
+                  >
+                    {uploadingAvatar ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Upload...
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="h-4 w-4 mr-2" />
+                        Changer la photo
+                      </>
+                    )}
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    JPG, PNG ou GIF (max. 5MB)
+                  </p>
+                </div>
               </div>
             </div>
+
+            {/* Image de bannière */}
             <div>
-              <Label>Email</Label>
-              <Input value={user.email} disabled />
+              <Label className="mb-3 block">Image de bannière</Label>
+              <div className="space-y-3">
+                <div className="relative h-32 rounded-lg overflow-hidden border-2 border-dashed border-border">
+                  {user.bannerImage ? (
+                    <img
+                      src={user.bannerImage}
+                      alt="Bannière"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-r from-violet-100 to-purple-100 flex items-center justify-center">
+                      <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <Input
+                    type="file"
+                    id="banner-upload"
+                    accept="image/*"
+                    onChange={handleBannerUpload}
+                    className="hidden"
+                    disabled={uploadingBanner}
+                  />
+                  <Button
+                    variant="outline"
+                    onClick={() => document.getElementById('banner-upload')?.click()}
+                    disabled={uploadingBanner}
+                    className="w-full sm:w-auto"
+                  >
+                    {uploadingBanner ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Upload...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-4 w-4 mr-2" />
+                        {user.bannerImage ? 'Changer la bannière' : 'Ajouter une bannière'}
+                      </>
+                    )}
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    JPG, PNG ou GIF (max. 10MB) - Recommandé: 1200x300px
+                  </p>
+                </div>
+              </div>
             </div>
-            <div>
-              <Label>Statut</Label>
-              <Input value={user.status} disabled className="capitalize" />
+
+            <div className="border-t pt-4 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Prénom</Label>
+                  <Input value={user.firstName} disabled />
+                </div>
+                <div>
+                  <Label>Nom</Label>
+                  <Input value={user.lastName} disabled />
+                </div>
+              </div>
+              <div>
+                <Label>Email</Label>
+                <Input value={user.email} disabled />
+              </div>
+              <div>
+                <Label>Statut</Label>
+                <Input value={user.status} disabled className="capitalize" />
+              </div>
             </div>
           </CardContent>
         </Card>

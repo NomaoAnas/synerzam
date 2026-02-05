@@ -20,10 +20,8 @@ import Tests from "./pages/Tests";
 import TestDetail from "./pages/TestDetail";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import TeacherProfile from "./pages/TeacherProfile";
+import Profile from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
-import PublishCourse from "./pages/PublishCourse";
-import PublishExercise from "./pages/PublishExercise";
 import PublishTest from "./pages/PublishTest";
 import Messages from "./pages/Messages";
 import Settings from "./pages/Settings";
@@ -126,7 +124,7 @@ const App = () => {
               <Route path="/tests/:id" element={<TestDetail />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-              <Route path="/profile/:id" element={<TeacherProfile />} />
+              <Route path="/profile/:id" element={<Profile />} />
               <Route path="/search" element={<SearchResults />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/privacy" element={<Privacy />} />

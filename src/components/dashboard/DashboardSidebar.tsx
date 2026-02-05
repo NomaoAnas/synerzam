@@ -5,10 +5,11 @@ import {
   BookOpen,
   FileEdit,
   ClipboardList,
+  BarChart3,
   X,
 } from 'lucide-react';
 
-type Section = 'overview' | 'courses' | 'exercises' | 'tests';
+type Section = 'overview' | 'analytics' | 'courses' | 'exercises' | 'tests';
 
 interface SidebarItem {
   id: Section;
@@ -39,15 +40,16 @@ export function DashboardSidebar({
 }: DashboardSidebarProps) {
   const sidebarItems: SidebarItem[] = [
     { id: 'overview', icon: LayoutDashboard, label: 'Vue d\'ensemble', color: 'text-violet-600' },
+    { id: 'analytics', icon: BarChart3, label: 'Analytics', color: 'text-pink-600' },
     { id: 'courses', icon: BookOpen, label: 'Mes Cours', count: coursesCount, color: 'text-violet-600' },
-    { id: 'exercises', icon: FileEdit, label: 'Mes Exercices', count: exercisesCount, color: 'text-violet-600' },
-    { id: 'tests', icon: ClipboardList, label: 'Mes Tests', count: testsCount, color: 'text-violet-600' },
+    { id: 'exercises', icon: FileEdit, label: 'Mes Exercices', count: exercisesCount, color: 'text-emerald-600' },
+    { id: 'tests', icon: ClipboardList, label: 'Mes Tests', count: testsCount, color: 'text-orange-600' },
   ];
 
   return (
     <aside className={`
       fixed lg:static top-0 left-0 z-30 h-screen
-      w-72 bg-white border-r border-border shadow-xl
+      w-72 bg-white border-r border-border 
       transform transition-transform duration-300 ease-in-out
       lg:transform-none flex-shrink-0 overflow-hidden
       ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
@@ -60,8 +62,8 @@ export function DashboardSidebar({
               <LayoutDashboard className="w-6 h-6 text-white" />
             </div>
             <div className="flex-1">
-              <h2 className="font-bold text-lg">Dashboard</h2>
-              <p className="text-sm text-muted-foreground">Espace Enseignant</p>
+              <h2 className="font-bold text-2xl">Dashboard</h2>
+              
             </div>
             <Button
               variant="ghost"
@@ -91,7 +93,7 @@ export function DashboardSidebar({
                   w-full flex items-center gap-3 px-4 py-3 rounded-xl
                   transition-all duration-200
                   ${isActive
-                    ? 'bg-violet-600 text-white shadow-lg'
+                    ? 'bg-violet-600 text-white '
                     : 'hover:bg-muted text-foreground'
                   }
                 `}
