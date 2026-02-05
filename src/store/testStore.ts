@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { Test, TestQuestion, Discipline } from '../types';
 import { testService, CreateTestData, TestAttempt } from '../services/testService';
+import { collection, query, where, orderBy, onSnapshot, limit as fbLimit } from 'firebase/firestore';
+import { db } from '../services/firebase';
 
 interface TestStore {
   tests: Test[];
@@ -8,6 +10,7 @@ interface TestStore {
   currentAttempts: TestAttempt[];
   loading: boolean;
   error: string | null;
+  unsubscribe: (() => void) | null;
 
   // Actions
   createTest: (testData: CreateTestData, teacherId: string, teacherName: string, teacherAvatar?: string) => Promise<string>;
@@ -15,6 +18,8 @@ interface TestStore {
   fetchPublicTests: (disciplineFilter?: Discipline, limitCount?: number) => Promise<void>;
   fetchTeacherTests: (teacherId: string) => Promise<void>;
   fetchTestByInvitationCode: (code: string) => Promise<void>;
+  subscribeToPublicTests: (disciplineFilter?: Discipline, limitCount?: number) => () => void;
+  subscribeToTeacherTests: (teacherId: string) => () => void;
   updateTest: (testId: string, updates: Partial<Test>) => Promise<void>;
   deleteTest: (testId: string) => Promise<void>;
   submitTestAttempt: (testId: string, userId: string, userName: string, answers: { [questionId: string]: number[] }, duration: number) => Promise<string>;
@@ -34,6 +39,7 @@ export const useTestStore = create<TestStore>((set, get) => ({
   currentAttempts: [],
   loading: false,
   error: null,
+  unsubscribe: null,
 
   createTest: async (testData, teacherId, teacherName, teacherAvatar) => {
     set({ loading: true, error: null });
@@ -74,6 +80,65 @@ export const useTestStore = create<TestStore>((set, get) => ({
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch tests';
       set({ loading: false, error: errorMessage });
     }
+  },
+
+  subscribeToPublicTests: (disciplineFilter, limitCount) => {
+    const { unsubscribe } = get();
+    if (unsubscribe) unsubscribe();
+
+    const constraints: any[] = [
+      where('visibility', '==', 'public'),
+      orderBy('publishedAt', 'desc')
+    ];
+
+    if (disciplineFilter) {
+      constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+    }
+
+    if (limitCount) {
+      constraints.push(fbLimit(limitCount));
+    }
+
+    const q = query(collection(db, 'tests'), ...constraints);
+    
+    const unsub = onSnapshot(q, (snapshot) => {
+      const tests = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Test[];
+      set({ tests, loading: false });
+    }, (error) => {
+      console.error('Error in tests subscription:', error);
+      set({ error: error.message, loading: false });
+    });
+
+    set({ unsubscribe: unsub });
+    return unsub;
+  },
+
+  subscribeToTeacherTests: (teacherId) => {
+    const { unsubscribe } = get();
+    if (unsubscribe) unsubscribe();
+
+    const q = query(
+      collection(db, 'tests'),
+      where('teacherId', '==', teacherId),
+      orderBy('publishedAt', 'desc')
+    );
+    
+    const unsub = onSnapshot(q, (snapshot) => {
+      const tests = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Test[];
+      set({ tests, loading: false });
+    }, (error) => {
+      console.error('Error in teacher tests subscription:', error);
+      set({ error: error.message, loading: false });
+    });
+
+    set({ unsubscribe: unsub });
+    return unsub;
   },
 
   fetchTeacherTests: async (teacherId) => {

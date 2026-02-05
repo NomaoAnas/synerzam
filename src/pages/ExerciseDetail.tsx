@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
+import { MediaDisplay } from '@/components/MediaDisplay';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useAuthStore } from '@/store/authStore';
@@ -165,33 +166,15 @@ const ExerciseDetail = () => {
                       Correction
                     </TabsTrigger>
                   </TabsList>
-                  <TabsContent value="exercise" className="mt-6">
-                    <div className="p-6 rounded-lg bg-muted/50 text-center">
-                      <ContentIcon className="mx-auto h-12 w-12 text-primary mb-4" />
-                      <h3 className="font-semibold mb-2">Énoncé de l'exercice</h3>
-                      <p className="text-sm text-muted-foreground mb-4">
-                        {contentTypeLabels[exercise.typeFile] || exercise.typeFile}
-                      </p>
-                      <div className="flex flex-wrap justify-center gap-3">
-                        {exercise.typeFile === 'link' ? (
-                          <Button onClick={() => handleAccessContent('exercise')} className="gradient-primary">
-                            <ExternalLink className="h-4 w-4 mr-2" />
-                            Ouvrir le lien
-                          </Button>
-                        ) : (
-                          <>
-                            <Button onClick={() => handleAccessContent('exercise')} className="gradient-primary">
-                              <ExternalLink className="h-4 w-4 mr-2" />
-                              Consulter
-                            </Button>
-                            <Button variant="outline" onClick={() => handleAccessContent('exercise')}>
-                              <Download className="h-4 w-4 mr-2" />
-                              Télécharger
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </div>
+                  <TabsContent value="exercise" className="mt-6 space-y-4">
+                    <MediaDisplay
+                      mediaItems={exercise.mediaItems}
+                      externalLinks={exercise.externalLinks}
+                      youtubeLinks={exercise.youtubeLinks}
+                      mediaUrls={exercise.mediaUrls}
+                      isDownloadable={exercise.isDownloadable}
+                      canAccess={canAccess}
+                    />
                   </TabsContent>
                   <TabsContent value="correction" className="mt-6">
                     {exercise.hasCorrection ? (
@@ -231,7 +214,6 @@ const ExerciseDetail = () => {
 
         {/* Sidebar */}
         <div className="space-y-6">
-          {/* Teacher Card */}
           <Card className="shadow-soft">
             <CardContent className="pt-6">
               <h3 className="font-semibold mb-4">Créé par</h3>

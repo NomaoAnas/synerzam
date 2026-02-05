@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { Exercise, ExerciseCorrection, Discipline } from '../types';
 import { exerciseService, CreateExerciseData, CreateCorrectionData } from '../services/exerciseService';
+import { collection, query, where, orderBy, onSnapshot, limit as fbLimit } from 'firebase/firestore';
+import { db } from '../services/firebase';
 
 interface ExerciseStore {
   exercises: Exercise[];
@@ -8,6 +10,7 @@ interface ExerciseStore {
   currentCorrection: ExerciseCorrection | null;
   loading: boolean;
   error: string | null;
+  unsubscribe: (() => void) | null;
 
   // Actions
   createExercise: (exerciseData: CreateExerciseData, teacherId: string, teacherName: string, teacherAvatar?: string) => Promise<string>;
@@ -18,6 +21,8 @@ interface ExerciseStore {
   fetchPublicExercises: (disciplineFilter?: Discipline, limitCount?: number) => Promise<void>;
   fetchTeacherExercises: (teacherId: string) => Promise<void>;
   fetchExerciseByInvitationCode: (code: string) => Promise<void>;
+  subscribeToPublicExercises: (disciplineFilter?: Discipline, limitCount?: number) => () => void;
+  subscribeToTeacherExercises: (teacherId: string) => () => void;
   updateExercise: (exerciseId: string, updates: Partial<Exercise>) => Promise<void>;
   updateCorrection: (correctionId: string, updates: Partial<ExerciseCorrection>) => Promise<void>;
   deleteExercise: (exerciseId: string) => Promise<void>;
@@ -36,6 +41,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
   currentCorrection: null,
   loading: false,
   error: null,
+  unsubscribe: null,
 
   createExercise: async (exerciseData, teacherId, teacherName, teacherAvatar) => {
     set({ loading: true, error: null });
@@ -111,6 +117,65 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch exercises';
       set({ loading: false, error: errorMessage });
     }
+  },
+
+  subscribeToPublicExercises: (disciplineFilter, limitCount) => {
+    const { unsubscribe } = get();
+    if (unsubscribe) unsubscribe();
+
+    const constraints: any[] = [
+      where('visibility', '==', 'public'),
+      orderBy('publishedAt', 'desc')
+    ];
+
+    if (disciplineFilter) {
+      constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+    }
+
+    if (limitCount) {
+      constraints.push(fbLimit(limitCount));
+    }
+
+    const q = query(collection(db, 'exercises'), ...constraints);
+    
+    const unsub = onSnapshot(q, (snapshot) => {
+      const exercises = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Exercise[];
+      set({ exercises, loading: false });
+    }, (error) => {
+      console.error('Error in exercises subscription:', error);
+      set({ error: error.message, loading: false });
+    });
+
+    set({ unsubscribe: unsub });
+    return unsub;
+  },
+
+  subscribeToTeacherExercises: (teacherId) => {
+    const { unsubscribe } = get();
+    if (unsubscribe) unsubscribe();
+
+    const q = query(
+      collection(db, 'exercises'),
+      where('teacherId', '==', teacherId),
+      orderBy('publishedAt', 'desc')
+    );
+    
+    const unsub = onSnapshot(q, (snapshot) => {
+      const exercises = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Exercise[];
+      set({ exercises, loading: false });
+    }, (error) => {
+      console.error('Error in teacher exercises subscription:', error);
+      set({ error: error.message, loading: false });
+    });
+
+    set({ unsubscribe: unsub });
+    return unsub;
   },
 
   fetchTeacherExercises: async (teacherId) => {

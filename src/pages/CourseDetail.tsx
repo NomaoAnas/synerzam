@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
+import { MediaDisplay } from '@/components/MediaDisplay';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { useCourseStore } from '@/store/courseStore';
 import { useAuthStore } from '@/store/authStore';
@@ -142,9 +143,18 @@ const CourseDetail = () => {
       return;
     }
     
-    // Open the first media URL
-    if (course.mediaUrls && course.mediaUrls.length > 0) {
-      window.open(course.mediaUrls[0], '_blank');
+    // Priorité : mediaItems, puis externalLinks/youtubeLinks, puis mediaUrls
+    if (course.mediaItems && course.mediaItems.length > 0) {
+      window.open(course.mediaItems[0].url, '_blank', 'noopener,noreferrer');
+      toast.success('Ouverture du contenu...');
+    } else if (course.externalLinks && course.externalLinks.length > 0) {
+      window.open(course.externalLinks[0], '_blank', 'noopener,noreferrer');
+      toast.success('Ouverture du lien...');
+    } else if (course.youtubeLinks && course.youtubeLinks.length > 0) {
+      window.open(course.youtubeLinks[0], '_blank', 'noopener,noreferrer');
+      toast.success('Ouverture de la vidéo...');
+    } else if (course.mediaUrls && course.mediaUrls.length > 0) {
+      window.open(course.mediaUrls[0], '_blank', 'noopener,noreferrer');
       toast.success('Ouverture du contenu...');
     }
   };
@@ -163,18 +173,28 @@ const CourseDetail = () => {
     // Increment download count
     incrementDownloadCount(course.id);
     
-    // Download the first media file
-    if (course.mediaUrls && course.mediaUrls.length > 0) {
-      // Create a temporary link element to trigger download
+    // Download the first media file (only uploaded files, not external links)
+    const firstUploadedFile = course.mediaItems?.find(item => item.sourceType === 'upload');
+    const urlToDownload = firstUploadedFile?.url || course.mediaUrls?.[0];
+    
+    if (urlToDownload) {
       const link = document.createElement('a');
-      link.href = course.mediaUrls[0];
+      link.href = urlToDownload;
       link.download = course.title || 'download';
       link.target = '_blank';
-      // For cross-origin files, this will open in new tab
-      // For same-origin, it will download
       link.click();
       toast.success('Téléchargement en cours...');
     }
+  };
+  
+  const handleMediaDownload = (url: string, name: string) => {
+    incrementDownloadCount(course.id);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name || 'download';
+    link.target = '_blank';
+    link.click();
+    toast.success('Téléchargement en cours...');
   };
 
   const handleLike = async () => {
@@ -286,11 +306,27 @@ const CourseDetail = () => {
               </div>
             </CardContent>
           </Card>
+
+          {/* Media Display */}
+          {canAccess && (
+            <Card className="shadow-card">
+              <CardContent className="pt-6">
+                <MediaDisplay
+                  mediaItems={course.mediaItems}
+                  externalLinks={course.externalLinks}
+                  youtubeLinks={course.youtubeLinks}
+                  mediaUrls={course.mediaUrls}
+                  isDownloadable={course.isDownloadable}
+                  canAccess={canAccess}
+                  onDownload={handleMediaDownload}
+                />
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Sidebar */}
         <div className="space-y-6">
-          {/* Teacher Card */}
           <Card className="shadow-soft">
             <CardContent className="pt-6">
               <h3 className="font-semibold mb-4">
@@ -308,7 +344,7 @@ const CourseDetail = () => {
                     <p className="font-medium">
                       {course.teacherName}
                     </p>
-                    <p className="text-sm text-muted-foreground">Enseignant</p>
+                    <p className="text-sm text-muted-foreground">Créateur</p>
                   </div>
                 </div>
               ) : (
@@ -324,7 +360,7 @@ const CourseDetail = () => {
                       <p className="font-medium group-hover:text-primary transition-colors">
                         {course.teacherName}
                       </p>
-                      <p className="text-sm text-muted-foreground">Enseignant</p>
+                      <p className="text-sm text-muted-foreground">Créateur</p>
                     </div>
                   </Link>
 

@@ -1,12 +1,15 @@
 import { create } from 'zustand';
 import { Course, Discipline } from '../types';
 import { courseService, CreateCourseData } from '../services/courseService';
+import { collection, query, where, orderBy, onSnapshot, limit as fbLimit } from 'firebase/firestore';
+import { db } from '../services/firebase';
 
 interface CourseStore {
   courses: Course[];
   currentCourse: Course | null;
   loading: boolean;
   error: string | null;
+  unsubscribe: (() => void) | null;
 
   // Actions
   createCourse: (courseData: CreateCourseData, teacherId: string, teacherName: string, teacherAvatar?: string) => Promise<string>;
@@ -14,6 +17,8 @@ interface CourseStore {
   fetchPublicCourses: (disciplineFilter?: Discipline, limitCount?: number) => Promise<void>;
   fetchTeacherCourses: (teacherId: string) => Promise<void>;
   fetchCourseByInvitationCode: (code: string) => Promise<void>;
+  subscribeToPublicCourses: (disciplineFilter?: Discipline, limitCount?: number) => () => void;
+  subscribeToTeacherCourses: (teacherId: string) => () => void;
   updateCourse: (courseId: string, teacherId: string, updates: Partial<Course>) => Promise<void>;
   deleteCourse: (courseId: string, teacherId: string) => Promise<void>;
   incrementViewCount: (courseId: string, isUniqueView?: boolean) => Promise<void>;
@@ -29,6 +34,7 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
   currentCourse: null,
   loading: false,
   error: null,
+  unsubscribe: null,
 
   createCourse: async (courseData, teacherId, teacherName, teacherAvatar) => {
     set({ loading: true, error: null });
@@ -69,6 +75,65 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch courses';
       set({ loading: false, error: errorMessage });
     }
+  },
+
+  subscribeToPublicCourses: (disciplineFilter, limitCount) => {
+    const { unsubscribe } = get();
+    if (unsubscribe) unsubscribe();
+
+    const constraints: any[] = [
+      where('visibility', '==', 'public'),
+      orderBy('publishedAt', 'desc')
+    ];
+
+    if (disciplineFilter) {
+      constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+    }
+
+    if (limitCount) {
+      constraints.push(fbLimit(limitCount));
+    }
+
+    const q = query(collection(db, 'courses'), ...constraints);
+    
+    const unsub = onSnapshot(q, (snapshot) => {
+      const courses = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Course[];
+      set({ courses, loading: false });
+    }, (error) => {
+      console.error('Error in courses subscription:', error);
+      set({ error: error.message, loading: false });
+    });
+
+    set({ unsubscribe: unsub });
+    return unsub;
+  },
+
+  subscribeToTeacherCourses: (teacherId) => {
+    const { unsubscribe } = get();
+    if (unsubscribe) unsubscribe();
+
+    const q = query(
+      collection(db, 'courses'),
+      where('teacherId', '==', teacherId),
+      orderBy('publishedAt', 'desc')
+    );
+    
+    const unsub = onSnapshot(q, (snapshot) => {
+      const courses = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      })) as Course[];
+      set({ courses, loading: false });
+    }, (error) => {
+      console.error('Error in teacher courses subscription:', error);
+      set({ error: error.message, loading: false });
+    });
+
+    set({ unsubscribe: unsub });
+    return unsub;
   },
 
   fetchTeacherCourses: async (teacherId) => {
