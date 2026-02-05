@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://rabanet.com/sitemap.xml
+
+# Disallow private pages
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /settings
+Disallow: /admin

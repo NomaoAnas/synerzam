@@ -21,12 +21,12 @@ import { Switch } from '@/components/ui/switch';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
-import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Discipline, FileType } from '@/types';
+import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
+import { Discipline, FileType, MediaItem } from '@/types';
 
 const exerciseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
-  description: z.string().min(10, 'La description doit contenir au moins 10 caractères'),
+  description: z.string().optional(),
   discipline: z.string().min(1, 'Sélectionnez une discipline'),
   typeFile: z.string().min(1, 'Sélectionnez un type de fichier'),
   visibility: z.enum(['public', 'private']),
@@ -75,6 +75,14 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
   const [currentStep, setCurrentStep] = useState(1);
   const [exerciseFiles, setExerciseFiles] = useState<File[]>([]);
   const [correctionFiles, setCorrectionFiles] = useState<File[]>([]);
+  const [externalLinks, setExternalLinks] = useState<string[]>([]);
+  const [youtubeLinks, setYoutubeLinks] = useState<string[]>([]);
+  const [correctionExternalLinks, setCorrectionExternalLinks] = useState<string[]>([]);
+  const [correctionYoutubeLinks, setCorrectionYoutubeLinks] = useState<string[]>([]);
+  const [linkInput, setLinkInput] = useState('');
+  const [youtubeInput, setYoutubeInput] = useState('');
+  const [correctionLinkInput, setCorrectionLinkInput] = useState('');
+  const [correctionYoutubeInput, setCorrectionYoutubeInput] = useState('');
   const [uploadProgress, setUploadProgress] = useState<{ [key: number]: number }>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -106,6 +114,14 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
     setCurrentStep(1);
     setExerciseFiles([]);
     setCorrectionFiles([]);
+    setExternalLinks([]);
+    setYoutubeLinks([]);
+    setCorrectionExternalLinks([]);
+    setCorrectionYoutubeLinks([]);
+    setLinkInput('');
+    setYoutubeInput('');
+    setCorrectionLinkInput('');
+    setCorrectionYoutubeInput('');
     setUploadProgress({});
     reset();
     onOpenChange(false);
@@ -133,6 +149,75 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
     setCorrectionFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const extractYoutubeId = (url: string): string | null => {
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/,
+      /youtube\.com\/embed\/([^&\s]+)/,
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match) return match[1];
+    }
+    return null;
+  };
+
+  const addExternalLink = () => {
+    if (linkInput.trim()) {
+      setExternalLinks((prev) => [...prev, linkInput.trim()]);
+      setLinkInput('');
+    }
+  };
+
+  const removeExternalLink = (index: number) => {
+    setExternalLinks((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const addYoutubeLink = () => {
+    if (youtubeInput.trim()) {
+      const videoId = extractYoutubeId(youtubeInput.trim());
+      if (videoId) {
+        const embedUrl = `https://www.youtube.com/embed/${videoId}`;
+        setYoutubeLinks((prev) => [...prev, embedUrl]);
+        setYoutubeInput('');
+      } else {
+        toast.error('URL YouTube invalide');
+      }
+    }
+  };
+
+  const removeYoutubeLink = (index: number) => {
+    setYoutubeLinks((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const addCorrectionExternalLink = () => {
+    if (correctionLinkInput.trim()) {
+      setCorrectionExternalLinks((prev) => [...prev, correctionLinkInput.trim()]);
+      setCorrectionLinkInput('');
+    }
+  };
+
+  const removeCorrectionExternalLink = (index: number) => {
+    setCorrectionExternalLinks((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const addCorrectionYoutubeLink = () => {
+    if (correctionYoutubeInput.trim()) {
+      const videoId = extractYoutubeId(correctionYoutubeInput.trim());
+      if (videoId) {
+        const embedUrl = `https://www.youtube.com/embed/${videoId}`;
+        setCorrectionYoutubeLinks((prev) => [...prev, embedUrl]);
+        setCorrectionYoutubeInput('');
+      } else {
+        toast.error('URL YouTube invalide');
+      }
+    }
+  };
+
+  const removeCorrectionYoutubeLink = (index: number) => {
+    setCorrectionYoutubeLinks((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const generateInvitationCode = () => {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     let code = '';
@@ -143,15 +228,15 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
   };
 
   const canGoToStep2 = () => {
-    return title && description && discipline && typeFile;
+    return title && discipline && typeFile;
   };
 
   const canGoToStep3 = () => {
-    return exerciseFiles.length > 0;
+    return exerciseFiles.length > 0 || externalLinks.length > 0 || youtubeLinks.length > 0;
   };
 
   const canGoToStep4 = () => {
-    return !hasCorrection || correctionFiles.length > 0;
+    return !hasCorrection || correctionFiles.length > 0 || correctionExternalLinks.length > 0 || correctionYoutubeLinks.length > 0;
   };
 
   const onSubmit = async (data: ExerciseFormData) => {
@@ -160,13 +245,13 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
       return;
     }
 
-    if (exerciseFiles.length === 0) {
-      toast.error('Veuillez ajouter au moins un fichier pour l\'exercice');
+    if (exerciseFiles.length === 0 && externalLinks.length === 0 && youtubeLinks.length === 0) {
+      toast.error('Veuillez ajouter au moins un fichier, lien ou vidéo pour l\'exercice');
       return;
     }
 
-    if (data.hasCorrection && correctionFiles.length === 0) {
-      toast.error('Veuillez ajouter au moins un fichier pour la correction');
+    if (data.hasCorrection && correctionFiles.length === 0 && correctionExternalLinks.length === 0 && correctionYoutubeLinks.length === 0) {
+      toast.error('Veuillez ajouter au moins un fichier, lien ou vidéo pour la correction');
       return;
     }
 
@@ -175,6 +260,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
     try {
       setIsUploading(true);
       const uploadedExerciseUrls: string[] = [];
+      const exerciseMediaItems: MediaItem[] = [];
       
       for (let i = 0; i < exerciseFiles.length; i++) {
         const file = exerciseFiles[i];
@@ -185,15 +271,45 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
           }));
         });
         uploadedExerciseUrls.push(result.fileUrl);
+        exerciseMediaItems.push({
+          id: `upload_${Date.now()}_${i}`,
+          sourceType: 'upload',
+          url: result.fileUrl,
+          name: file.name,
+          type: data.typeFile as FileType,
+        });
       }
+
+      externalLinks.forEach((link, i) => {
+        exerciseMediaItems.push({
+          id: `link_${Date.now()}_${i}`,
+          sourceType: 'external_link',
+          url: link,
+          name: `Lien externe ${i + 1}`,
+          type: 'link',
+        });
+      });
+
+      youtubeLinks.forEach((link, i) => {
+        exerciseMediaItems.push({
+          id: `youtube_${Date.now()}_${i}`,
+          sourceType: 'youtube',
+          url: link,
+          name: `Vidéo YouTube ${i + 1}`,
+          type: 'video',
+        });
+      });
 
       const exerciseData = {
         title: data.title,
-        description: data.description,
+        description: data.description || '',
         visibility: data.visibility,
         discipline: data.discipline as Discipline,
         typeFile: data.typeFile as FileType,
         mediaUrls: uploadedExerciseUrls,
+        mediaItems: exerciseMediaItems,
+        externalLinks,
+        youtubeLinks,
         isDownloadable: data.isDownloadable,
         invitationCode: data.visibility === 'private' ? data.invitationCode : undefined,
       };
@@ -205,8 +321,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
         user.avatar
       );
 
-      if (data.hasCorrection && correctionFiles.length > 0) {
+      if (data.hasCorrection && (correctionFiles.length > 0 || correctionExternalLinks.length > 0 || correctionYoutubeLinks.length > 0)) {
         const uploadedCorrectionUrls: string[] = [];
+        const correctionMediaItems: MediaItem[] = [];
         
         for (let i = 0; i < correctionFiles.length; i++) {
           const file = correctionFiles[i];
@@ -217,7 +334,34 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
             }));
           });
           uploadedCorrectionUrls.push(result.fileUrl);
+          correctionMediaItems.push({
+            id: `correction_upload_${Date.now()}_${i}`,
+            sourceType: 'upload',
+            url: result.fileUrl,
+            name: file.name,
+            type: data.typeFile as FileType,
+          });
         }
+
+        correctionExternalLinks.forEach((link, i) => {
+          correctionMediaItems.push({
+            id: `correction_link_${Date.now()}_${i}`,
+            sourceType: 'external_link',
+            url: link,
+            name: `Lien externe ${i + 1}`,
+            type: 'link',
+          });
+        });
+
+        correctionYoutubeLinks.forEach((link, i) => {
+          correctionMediaItems.push({
+            id: `correction_youtube_${Date.now()}_${i}`,
+            sourceType: 'youtube',
+            url: link,
+            name: `Vidéo YouTube ${i + 1}`,
+            type: 'video',
+          });
+        });
 
         const correctionData = {
           title: data.correctionTitle || `Correction - ${data.title}`,
@@ -226,6 +370,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
           discipline: data.discipline as Discipline,
           typeFile: data.typeFile as FileType,
           mediaUrls: uploadedCorrectionUrls,
+          mediaItems: correctionMediaItems,
+          externalLinks: correctionExternalLinks,
+          youtubeLinks: correctionYoutubeLinks,
           isDownloadable: true,
         };
 
@@ -272,7 +419,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Description *</Label>
+                <Label htmlFor="description">Description (optionnel)</Label>
                 <Textarea
                   id="description"
                   {...register('description')}
@@ -334,11 +481,22 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
             </div>
           )}
 
-          {/* Étape 2: Fichiers de l'exercice */}
+          {/* Étape 2: Fichiers et médias de l'exercice */}
           {currentStep === 2 && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div className="space-y-2">
-                <Label>Fichiers de l'exercice *</Label>
+                <Label className="text-lg font-semibold">Ajoutez vos médias pour l'exercice</Label>
+                <p className="text-sm text-muted-foreground">
+                  Fichiers, liens externes ou vidéos YouTube
+                </p>
+              </div>
+
+              {/* Fichiers uploadés */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Upload className="h-4 w-4" />
+                  Fichiers locaux
+                </Label>
                 <div className="border-2 border-dashed rounded-lg p-6 text-center">
                   <Input
                     type="file"
@@ -359,7 +517,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 {exerciseFiles.length > 0 && (
                   <div className="space-y-2 mt-4">
                     {exerciseFiles.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
                         <div className="flex items-center gap-2">
                           {file.type.startsWith('video/') && <FileVideo className="h-4 w-4" />}
                           {file.type.startsWith('image/') && <ImageIcon className="h-4 w-4" />}
@@ -374,12 +532,104 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   </div>
                 )}
               </div>
+
+              {/* Liens externes */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <LinkIcon className="h-4 w-4" />
+                  Liens externes
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={linkInput}
+                    onChange={(e) => setLinkInput(e.target.value)}
+                    placeholder="https://..."
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addExternalLink())}
+                  />
+                  <Button type="button" onClick={addExternalLink} size="sm">
+                    Ajouter
+                  </Button>
+                </div>
+
+                {externalLinks.length > 0 && (
+                  <div className="space-y-2 mt-4">
+                    {externalLinks.map((link, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                          <span className="text-sm truncate">{link}</span>
+                        </div>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => removeExternalLink(index)}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Vidéos YouTube */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Youtube className="h-4 w-4" />
+                  Vidéos YouTube
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={youtubeInput}
+                    onChange={(e) => setYoutubeInput(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addYoutubeLink())}
+                  />
+                  <Button type="button" onClick={addYoutubeLink} size="sm">
+                    Ajouter
+                  </Button>
+                </div>
+
+                {youtubeLinks.length > 0 && (
+                  <div className="space-y-2 mt-4">
+                    {youtubeLinks.map((link, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-950/20">
+                          <div className="flex items-center gap-2">
+                            <Youtube className="h-4 w-4 text-red-600" />
+                            <span className="text-sm">Vidéo YouTube {index + 1}</span>
+                          </div>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => removeYoutubeLink(index)}>
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="aspect-video rounded-lg overflow-hidden border">
+                          <iframe
+                            src={link}
+                            className="w-full h-full"
+                            allowFullScreen
+                            title={`YouTube video ${index + 1}`}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {(exerciseFiles.length > 0 || externalLinks.length > 0 || youtubeLinks.length > 0) && (
+                <Alert>
+                  <AlertDescription>
+                    Total: {exerciseFiles.length + externalLinks.length + youtubeLinks.length} média(s) ajouté(s)
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           )}
 
           {/* Étape 3: Fichiers de correction (si activée) */}
           {currentStep === 3 && hasCorrection && (
-            <div className="space-y-4">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label className="text-lg font-semibold">Correction de l'exercice</Label>
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="correctionTitle">Titre de la correction</Label>
                 <Input
@@ -399,8 +649,12 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 />
               </div>
 
+              {/* Fichiers uploadés */}
               <div className="space-y-2">
-                <Label>Fichiers de correction *</Label>
+                <Label className="flex items-center gap-2">
+                  <Upload className="h-4 w-4" />
+                  Fichiers locaux
+                </Label>
                 <div className="border-2 border-dashed rounded-lg p-6 text-center">
                   <Input
                     type="file"
@@ -421,7 +675,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 {correctionFiles.length > 0 && (
                   <div className="space-y-2 mt-4">
                     {correctionFiles.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
                         <div className="flex items-center gap-2">
                           {file.type.startsWith('video/') && <FileVideo className="h-4 w-4" />}
                           {file.type.startsWith('image/') && <ImageIcon className="h-4 w-4" />}
@@ -436,6 +690,94 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   </div>
                 )}
               </div>
+
+              {/* Liens externes */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <LinkIcon className="h-4 w-4" />
+                  Liens externes
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={correctionLinkInput}
+                    onChange={(e) => setCorrectionLinkInput(e.target.value)}
+                    placeholder="https://..."
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCorrectionExternalLink())}
+                  />
+                  <Button type="button" onClick={addCorrectionExternalLink} size="sm">
+                    Ajouter
+                  </Button>
+                </div>
+
+                {correctionExternalLinks.length > 0 && (
+                  <div className="space-y-2 mt-4">
+                    {correctionExternalLinks.map((link, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                          <span className="text-sm truncate">{link}</span>
+                        </div>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => removeCorrectionExternalLink(index)}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Vidéos YouTube */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Youtube className="h-4 w-4" />
+                  Vidéos YouTube
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={correctionYoutubeInput}
+                    onChange={(e) => setCorrectionYoutubeInput(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCorrectionYoutubeLink())}
+                  />
+                  <Button type="button" onClick={addCorrectionYoutubeLink} size="sm">
+                    Ajouter
+                  </Button>
+                </div>
+
+                {correctionYoutubeLinks.length > 0 && (
+                  <div className="space-y-2 mt-4">
+                    {correctionYoutubeLinks.map((link, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-950/20">
+                          <div className="flex items-center gap-2">
+                            <Youtube className="h-4 w-4 text-red-600" />
+                            <span className="text-sm">Vidéo YouTube {index + 1}</span>
+                          </div>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => removeCorrectionYoutubeLink(index)}>
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="aspect-video rounded-lg overflow-hidden border">
+                          <iframe
+                            src={link}
+                            className="w-full h-full"
+                            allowFullScreen
+                            title={`Correction YouTube video ${index + 1}`}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {(correctionFiles.length > 0 || correctionExternalLinks.length > 0 || correctionYoutubeLinks.length > 0) && (
+                <Alert>
+                  <AlertDescription>
+                    Total: {correctionFiles.length + correctionExternalLinks.length + correctionYoutubeLinks.length} média(s) ajouté(s)
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           )}
 

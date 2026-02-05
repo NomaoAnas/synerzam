@@ -20,13 +20,23 @@ export interface User {
 
 export type ContentVisibility = 'public' | 'private';
 export type FileType = 'video' | 'pdf' | 'document' | 'image' | 'audio' | 'link';
+export type MediaSourceType = 'upload' | 'external_link' | 'youtube';
 export type Discipline = 'mathematique' | 'chimie' | 'physique' | 'biologie' | 'histoire' | 'geographie' | 'francais' | 'anglais' | 'philosophie' | 'informatique' | 'autre';
+
+// Media Item
+export interface MediaItem {
+  id: string;
+  sourceType: MediaSourceType; // 'upload', 'external_link', 'youtube'
+  url: string; // Appwrite URL, external link, or YouTube embed URL
+  name: string;
+  type?: FileType;
+}
 
 // Updated Course interface with new properties
 export interface Course {
   id: string;
   title: string;
-  description: string;
+  description?: string; // Optional
   visibility: ContentVisibility;
   invitationCode?: string;
   viewsCount: number;
@@ -34,7 +44,10 @@ export interface Course {
   publishedAt: string;
   discipline: Discipline;
   typeFile: FileType;
-  mediaUrls: string[]; // Array of Appwrite Storage URLs
+  mediaUrls: string[]; // Array of Appwrite Storage URLs (legacy)
+  mediaItems?: MediaItem[]; // New: Array of media items with source type
+  externalLinks?: string[]; // Array of external links
+  youtubeLinks?: string[]; // Array of YouTube video links
   isDownloadable: boolean;
   downloadCount: number;
   reportCount: number;
@@ -53,7 +66,7 @@ export interface ExerciseCorrection {
   id: string;
   exerciseId: string;
   title: string;
-  description: string;
+  description?: string; // Optional
   visibility: ContentVisibility;
   viewsCount: number;
   uniqueViewsCount: number;
@@ -61,6 +74,9 @@ export interface ExerciseCorrection {
   discipline: Discipline;
   typeFile: FileType;
   mediaUrls: string[];
+  mediaItems?: MediaItem[];
+  externalLinks?: string[];
+  youtubeLinks?: string[];
   isDownloadable: boolean;
   downloadCount: number;
   reportCount: number;
@@ -73,7 +89,7 @@ export interface ExerciseCorrection {
 export interface Exercise {
   id: string;
   title: string;
-  description: string;
+  description?: string; // Optional
   visibility: ContentVisibility;
   invitationCode?: string;
   viewsCount: number;
@@ -82,6 +98,9 @@ export interface Exercise {
   discipline: Discipline;
   typeFile: FileType;
   mediaUrls: string[];
+  mediaItems?: MediaItem[];
+  externalLinks?: string[];
+  youtubeLinks?: string[];
   isDownloadable: boolean;
   downloadCount: number;
   reportCount: number;

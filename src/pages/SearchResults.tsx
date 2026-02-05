@@ -19,7 +19,7 @@ import { Discipline } from '@/types';
 type ContentItem = {
   id: string;
   title: string;
-  description: string;
+  description?: string;
   teacherName: string;
   visibility: string;
   discipline: string;
@@ -67,7 +67,7 @@ const SearchResults = () => {
         const searchLower = query.toLowerCase();
         const matchesSearch = !query || 
           item.title.toLowerCase().includes(searchLower) ||
-          item.description.toLowerCase().includes(searchLower) ||
+          (item.description && item.description.toLowerCase().includes(searchLower)) ||
           item.teacherName.toLowerCase().includes(searchLower);
 
         const matchesVisibility = visibilityFilter === 'all' || item.visibility === visibilityFilter;

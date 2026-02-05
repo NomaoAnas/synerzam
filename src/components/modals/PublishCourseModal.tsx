@@ -21,12 +21,12 @@ import { Switch } from '@/components/ui/switch';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
-import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Discipline, FileType } from '@/types';
+import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
+import { Discipline, FileType, MediaItem } from '@/types';
 
 const courseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
-  description: z.string().min(10, 'La description doit contenir au moins 10 caractères'),
+  description: z.string().optional(),
   discipline: z.string().min(1, 'Sélectionnez une discipline'),
   typeFile: z.string().min(1, 'Sélectionnez un type de fichier'),
   visibility: z.enum(['public', 'private']),
@@ -71,6 +71,10 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
   
   const [currentStep, setCurrentStep] = useState(1);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
+  const [externalLinks, setExternalLinks] = useState<string[]>([]);
+  const [youtubeLinks, setYoutubeLinks] = useState<string[]>([]);
+  const [linkInput, setLinkInput] = useState('');
+  const [youtubeInput, setYoutubeInput] = useState('');
   const [mainImage, setMainImage] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState<{ [key: number]: number }>({});
   const [isUploading, setIsUploading] = useState(false);
@@ -100,6 +104,10 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
   const handleClose = () => {
     setCurrentStep(1);
     setMediaFiles([]);
+    setExternalLinks([]);
+    setYoutubeLinks([]);
+    setLinkInput('');
+    setYoutubeInput('');
     setMainImage(null);
     setUploadProgress({});
     reset();
@@ -113,18 +121,59 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
     }
   };
 
+  const addExternalLink = () => {
+    if (linkInput.trim()) {
+      setExternalLinks((prev) => [...prev, linkInput.trim()]);
+      setLinkInput('');
+    }
+  };
+
+  const removeExternalLink = (index: number) => {
+    setExternalLinks((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const extractYoutubeId = (url: string): string | null => {
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/,
+      /youtube\.com\/embed\/([^&\s]+)/,
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match) return match[1];
+    }
+    return null;
+  };
+
+  const addYoutubeLink = () => {
+    if (youtubeInput.trim()) {
+      const videoId = extractYoutubeId(youtubeInput.trim());
+      if (videoId) {
+        const embedUrl = `https://www.youtube.com/embed/${videoId}`;
+        setYoutubeLinks((prev) => [...prev, embedUrl]);
+        setYoutubeInput('');
+      } else {
+        toast.error('URL YouTube invalide');
+      }
+    }
+  };
+
+  const removeYoutubeLink = (index: number) => {
+    setYoutubeLinks((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleMainImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setMainImage(e.target.files[0]);
     }
   };
 
-  const removeMediaFile = (index: number) => {
-    setMediaFiles((prev) => prev.filter((_, i) => i !== index));
-  };
-
   const removeMainImage = () => {
     setMainImage(null);
+  };
+
+  const removeMediaFile = (index: number) => {
+    setMediaFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
   const generateInvitationCode = () => {
@@ -137,11 +186,11 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
   };
 
   const canGoToStep2 = () => {
-    return title && description && discipline && typeFile;
+    return title && discipline && typeFile;
   };
 
   const canGoToStep3 = () => {
-    return mediaFiles.length > 0;
+    return mediaFiles.length > 0 || externalLinks.length > 0 || youtubeLinks.length > 0;
   };
 
   const onSubmit = async (data: CourseFormData) => {
@@ -150,8 +199,8 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
       return;
     }
 
-    if (mediaFiles.length === 0) {
-      toast.error('Veuillez ajouter au moins un fichier média');
+    if (mediaFiles.length === 0 && externalLinks.length === 0 && youtubeLinks.length === 0) {
+      toast.error('Veuillez ajouter au moins un fichier, lien ou vidéo YouTube');
       return;
     }
 
@@ -160,7 +209,9 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
     try {
       setIsUploading(true);
       const uploadedMediaUrls: string[] = [];
+      const mediaItems: MediaItem[] = [];
       
+      // Upload files
       for (let i = 0; i < mediaFiles.length; i++) {
         const file = mediaFiles[i];
         const result = await appwriteService.uploadFile(file, (progress) => {
@@ -170,7 +221,36 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
           }));
         });
         uploadedMediaUrls.push(result.fileUrl);
+        mediaItems.push({
+          id: `upload_${Date.now()}_${i}`,
+          sourceType: 'upload',
+          url: result.fileUrl,
+          name: file.name,
+          type: data.typeFile as FileType,
+        });
       }
+
+      // Add external links
+      externalLinks.forEach((link, i) => {
+        mediaItems.push({
+          id: `link_${Date.now()}_${i}`,
+          sourceType: 'external_link',
+          url: link,
+          name: `Lien externe ${i + 1}`,
+          type: 'link',
+        });
+      });
+
+      // Add YouTube links
+      youtubeLinks.forEach((link, i) => {
+        mediaItems.push({
+          id: `youtube_${Date.now()}_${i}`,
+          sourceType: 'youtube',
+          url: link,
+          name: `Vidéo YouTube ${i + 1}`,
+          type: 'video',
+        });
+      });
 
       let mainImageUrl: string | undefined;
       if (mainImage) {
@@ -182,11 +262,14 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
 
       const courseData = {
         title: data.title,
-        description: data.description,
+        description: data.description || '',
         visibility: data.visibility,
         discipline: data.discipline as Discipline,
         typeFile: data.typeFile as FileType,
         mediaUrls: uploadedMediaUrls,
+        mediaItems,
+        externalLinks,
+        youtubeLinks,
         isDownloadable: data.isDownloadable,
         mainImageUrl,
         invitationCode: data.visibility === 'private' ? data.invitationCode : undefined,
@@ -238,7 +321,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Description *</Label>
+                <Label htmlFor="description">Description (optionnel)</Label>
                 <Textarea
                   id="description"
                   {...register('description')}
@@ -292,11 +375,22 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
             </div>
           )}
 
-          {/* Étape 2: Fichiers */}
+          {/* Étape 2: Fichiers et médias */}
           {currentStep === 2 && (
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div className="space-y-2">
-                <Label>Fichiers média *</Label>
+                <Label className="text-lg font-semibold">Ajoutez vos médias</Label>
+                <p className="text-sm text-muted-foreground">
+                  Vous pouvez ajouter des fichiers, des liens externes ou des vidéos YouTube
+                </p>
+              </div>
+
+              {/* Fichiers uploadés */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Upload className="h-4 w-4" />
+                  Fichiers locaux
+                </Label>
                 <div className="border-2 border-dashed rounded-lg p-6 text-center">
                   <Input
                     type="file"
@@ -311,13 +405,16 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                     <p className="text-sm text-muted-foreground">
                       Cliquez pour ajouter des fichiers
                     </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      PDF, vidéos, images, documents...
+                    </p>
                   </label>
                 </div>
 
                 {mediaFiles.length > 0 && (
                   <div className="space-y-2 mt-4">
                     {mediaFiles.map((file, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
                         <div className="flex items-center gap-2">
                           {file.type.startsWith('video/') && <FileVideo className="h-4 w-4" />}
                           {file.type.startsWith('image/') && <ImageIcon className="h-4 w-4" />}
@@ -333,6 +430,93 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                 )}
               </div>
 
+              {/* Liens externes */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <LinkIcon className="h-4 w-4" />
+                  Liens externes
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={linkInput}
+                    onChange={(e) => setLinkInput(e.target.value)}
+                    placeholder="https://drive.google.com/..."
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addExternalLink())}
+                  />
+                  <Button type="button" onClick={addExternalLink} size="sm">
+                    Ajouter
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Google Drive, Dropbox, OneDrive, etc.
+                </p>
+
+                {externalLinks.length > 0 && (
+                  <div className="space-y-2 mt-4">
+                    {externalLinks.map((link, index) => (
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                          <span className="text-sm truncate">{link}</span>
+                        </div>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => removeExternalLink(index)}>
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Vidéos YouTube */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Youtube className="h-4 w-4" />
+                  Vidéos YouTube
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    value={youtubeInput}
+                    onChange={(e) => setYoutubeInput(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                    onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addYoutubeLink())}
+                  />
+                  <Button type="button" onClick={addYoutubeLink} size="sm">
+                    Ajouter
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Formats acceptés: youtube.com/watch?v=... ou youtu.be/...
+                </p>
+
+                {youtubeLinks.length > 0 && (
+                  <div className="space-y-2 mt-4">
+                    {youtubeLinks.map((link, index) => (
+                      <div key={index} className="space-y-2">
+                        <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-950/20">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <Youtube className="h-4 w-4 flex-shrink-0 text-red-600" />
+                            <span className="text-sm">Vidéo YouTube {index + 1}</span>
+                          </div>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => removeYoutubeLink(index)}>
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                        <div className="aspect-video rounded-lg overflow-hidden border">
+                          <iframe
+                            src={link}
+                            className="w-full h-full"
+                            allowFullScreen
+                            title={`YouTube video ${index + 1}`}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Image principale */}
               <div className="space-y-2">
                 <Label>Image principale (optionnel)</Label>
                 <div className="border-2 border-dashed rounded-lg p-4">
@@ -358,6 +542,15 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                   )}
                 </div>
               </div>
+
+              {/* Indicateur du nombre total de médias */}
+              {(mediaFiles.length > 0 || externalLinks.length > 0 || youtubeLinks.length > 0) && (
+                <Alert>
+                  <AlertDescription>
+                    Total: {mediaFiles.length + externalLinks.length + youtubeLinks.length} média(s) ajouté(s)
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           )}
 
