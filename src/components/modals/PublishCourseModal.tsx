@@ -149,8 +149,8 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
     if (youtubeInput.trim()) {
       const videoId = extractYoutubeId(youtubeInput.trim());
       if (videoId) {
-        const embedUrl = `https://www.youtube.com/embed/${videoId}`;
-        setYoutubeLinks((prev) => [...prev, embedUrl]);
+        // Stocker l'URL originale au lieu de l'URL embed
+        setYoutubeLinks((prev) => [...prev, youtubeInput.trim()]);
         setYoutubeInput('');
       } else {
         toast.error('URL YouTube invalide');

@@ -26,6 +26,25 @@ const getMediaIcon = (type: string) => {
   return icons[type] || File;
 };
 
+const convertToEmbedUrl = (url: string): string => {
+  // Extraire l'ID de la vidéo YouTube
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/,
+    /youtube\.com\/embed\/([^&\s]+)/,
+  ];
+  
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) {
+      const videoId = match[1];
+      return `https://www.youtube.com/embed/${videoId}`;
+    }
+  }
+  
+  // Si déjà une URL embed ou format inconnu, retourner tel quel
+  return url;
+};
+
 export function MediaDisplay({ 
   mediaItems, 
   externalLinks, 
@@ -133,7 +152,7 @@ export function MediaDisplay({
                   {canAccess && (
                     <div className="aspect-video rounded-lg overflow-hidden border">
                       <iframe
-                        src={item.url}
+                        src={convertToEmbedUrl(item.url)}
                         className="w-full h-full"
                         allowFullScreen
                         title={item.name}
