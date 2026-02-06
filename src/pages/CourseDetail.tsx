@@ -94,9 +94,10 @@ const CourseDetail = () => {
   useEffect(() => {
     if (course && !hasViewed && id) {
       trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      incrementViewCount(id);
       setHasViewed(true);
     }
-  }, [course, hasViewed, id, user]);
+  }, [course, hasViewed, id, user, incrementViewCount]);
 
   if (loading) {
     return (
@@ -241,61 +242,64 @@ const CourseDetail = () => {
 
   return (
     <PageWrapper withWhiteContainer>
-      <div>
-        <Button variant="ghost" asChild className="mb-6">
-          <Link to="/courses" className="flex items-center gap-2">
+      <div className="max-w-7xl mx-auto">
+        <Button variant="ghost" asChild className="mb-6 hover:bg-purple-50 transition-colors">
+          <Link to="/courses" className="flex items-center gap-2 text-purple-600">
             <ArrowLeft className="h-4 w-4" />
-            Retour aux cours
+            <span className="font-medium">Retour aux cours</span>
           </Link>
         </Button>
 
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid gap-6 lg:gap-8 lg:grid-cols-3">
         {/* Main Content */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Info Card */}
-          <Card className="shadow-card">
-            <CardContent className="pt-6">
-              <div className="flex flex-wrap items-center gap-3 mb-4">
-                <Badge variant="outline" className="text-sm">
+          {/* Info Card avec design moderne */}
+          <Card className="shadow-xl border-0 overflow-hidden bg-white">
+            {/* Barre décorative */}
+            <div className="h-2 bg-purple-600" />
+            
+            <CardContent className="pt-6 pb-8 px-6 sm:px-8">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-6">
+                <Badge className="bg-purple-600 text-white border-0 shadow-md px-3 py-1">
                   {course.discipline}
                 </Badge>
-                <Badge variant="secondary" className="gap-1">
-                  <ContentIcon className="h-3 w-3" />
+                <Badge className="bg-blue-600 text-white border-0 shadow-md px-3 py-1 gap-1.5">
+                  <ContentIcon className="h-3.5 w-3.5" />
                   {contentTypeLabels[course.typeFile]}
                 </Badge>
                 {course.visibility === 'public' ? (
-                  <Badge className="badge-public">
-                    <Globe className="mr-1 h-3 w-3" />
+                  <Badge className="bg-green-600 text-white border-0 shadow-md px-3 py-1">
+                    <Globe className="mr-1 h-3.5 w-3.5" />
                     Public
                   </Badge>
                 ) : (
-                  <Badge className="badge-private">
-                    <Lock className="mr-1 h-3 w-3" />
+                  <Badge className="bg-orange-600 text-white border-0 shadow-md px-3 py-1">
+                    <Lock className="mr-1 h-3.5 w-3.5" />
                     Privé
                   </Badge>
                 )}
               </div>
 
-              <h1 className="text-2xl md:text-3xl font-bold font-display mb-4">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold font-display mb-4 text-gray-900 leading-tight">
                 {course.title}
               </h1>
 
-              <p className="text-muted-foreground leading-relaxed mb-6">
+              <p className="text-gray-600 leading-relaxed mb-8 text-base sm:text-lg">
                 {course.description}
               </p>
 
-              {/* Actions buttons */}
+              {/* Actions buttons avec design amélioré */}
               <div className="flex flex-wrap gap-3">
                 {canAccess ? (
                   <>
                     {course.typeFile === 'link' && (
-                      <Button size="lg" className="gradient-primary" onClick={handleAccessContent}>
+                      <Button size="lg" className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300" onClick={handleAccessContent}>
                         <ExternalLink className="h-4 w-4 mr-2" />
                         Ouvrir le lien
                       </Button>
                     )}
                     {course.typeFile !== 'video' && course.typeFile !== 'link' && (
-                      <Button size="lg" className="gradient-primary" onClick={handleAccessContent}>
+                      <Button size="lg" className="bg-purple-600 hover:bg-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300" onClick={handleAccessContent}>
                         <ExternalLink className="h-4 w-4 mr-2" />
                         Consulter
                       </Button>
@@ -305,13 +309,13 @@ const CourseDetail = () => {
                       size="lg" 
                       variant={isLiked ? "default" : "outline"}
                       onClick={handleLike}
-                      className={isLiked ? "bg-red-500 hover:bg-red-600" : ""}
+                      className={isLiked ? "bg-red-600 hover:bg-red-700 text-white shadow-lg" : "border-2 border-gray-300 hover:border-red-500 hover:bg-red-50 transition-all duration-300"}
                     >
                       <Heart className={`h-4 w-4 mr-2 ${isLiked ? 'fill-current' : ''}`} />
                       {likeCount} J'aime{likeCount > 1 ? 's' : ''}
                     </Button>
                     {course.isDownloadable && (
-                      <Button size="lg" variant="outline" onClick={handleDownload}>
+                      <Button size="lg" variant="outline" onClick={handleDownload} className="border-2 border-gray-300 hover:border-purple-500 hover:bg-purple-50 transition-all duration-300">
                         <Download className="h-4 w-4 mr-2" />
                         Télécharger
                       </Button>

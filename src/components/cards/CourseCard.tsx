@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Course } from '@/types';
-import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { FileText, Video, Link as LinkIcon, File, Lock, Globe } from 'lucide-react';
+import { FileText, Video, Link as LinkIcon, File, Lock, Sparkles, Eye, Heart } from 'lucide-react';
 
 interface CourseCardProps {
   course: Course;
@@ -18,54 +18,90 @@ const contentTypeIcons: Record<string, any> = {
   audio: FileText,
 };
 
+const contentTypeColors: Record<string, string> = {
+  pdf: 'from-red-500/20 to-red-600/20',
+  document: 'from-blue-500/20 to-blue-600/20',
+  video: 'from-purple-500/20 to-purple-600/20',
+  link: 'from-cyan-500/20 to-cyan-600/20',
+  image: 'from-green-500/20 to-green-600/20',
+  audio: 'from-orange-500/20 to-orange-600/20',
+};
+
 export const CourseCard = ({ course }: CourseCardProps) => {
   const ContentIcon = contentTypeIcons[course.typeFile || 'document'] || FileText;
+  const gradientColor = contentTypeColors[course.typeFile || 'document'] || 'from-gray-500/20 to-gray-600/20';
 
   return (
-    <Link to={`/courses/${course.id}`}>
-      <Card className="group overflow-hidden border-border/50 bg-card h-full">
-        <CardContent className="p-4">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <Badge variant="secondary" className="text-xs">
-              <ContentIcon className="mr-1 h-3 w-3" />
-              {course.typeFile?.toUpperCase() || 'DOCUMENT'}
-            </Badge>
-            {course.visibility === 'public' ? (
-             ''
+    <Link to={`/courses/${course.id}`} className="group block h-full">
+      <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300 h-full bg-white dark:bg-gray-900">
+        {/* Top decorative line */}
+        <div className="absolute top-0 left-0 right-0 h-1 bg-purple-600" />
+        
+        <CardContent className="relative p-6 flex flex-col h-full">
+          {/* Header avec icon */}
+          <div className="flex items-start justify-between mb-4">
+            <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${gradientColor} backdrop-blur-sm border border-purple-200/50 shadow-md`}>
+              <ContentIcon className="h-7 w-7 text-purple-600" />
+            </div>
+            
+            {!course.visibility || course.visibility === 'public' ? (
+              <Badge className="bg-green-600 text-white border-0 shadow-sm">
+                <Sparkles className="mr-1 h-3 w-3" />
+                Public
+              </Badge>
             ) : (
-              <Badge className="badge-private text-xs">
+              <Badge className="bg-orange-600 text-white border-0 shadow-sm">
                 <Lock className="mr-1 h-3 w-3" />
                 Privé
               </Badge>
             )}
-            {course.discipline && (
-              <Badge className="gradient-primary text-primary-foreground border-0 text-xs">
-                {course.discipline}
-              </Badge>
-            )}
           </div>
-          <h3 className="font-semibold text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+
+          {/* Discipline badge */}
+          {course.discipline && (
+            <Badge className="mb-3 w-fit bg-purple-100 text-purple-700 border-purple-200 hover:bg-purple-200 transition-colors">
+              {course.discipline}
+            </Badge>
+          )}
+          
+          {/* Titre */}
+          <h3 className="font-bold text-lg text-gray-900 dark:text-gray-100 line-clamp-2 mb-2 group-hover:text-purple-600 transition-colors duration-300 leading-tight">
             {course.title}
           </h3>
-          <p className="mt-2 text-sm text-muted-foreground line-clamp-2">
+          
+          {/* Description */}
+          <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 mb-4 flex-grow">
             {course.description}
           </p>
-        </CardContent>
 
-        <CardFooter className="p-4 pt-0 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Avatar className="h-7 w-7">
-              <AvatarImage src={course.teacherAvatar} alt={course.teacherName} />
-              <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                {course.teacherName.split(' ').map(n => n[0]).join('')}
-              </AvatarFallback>
-            </Avatar>
-            <span className="text-sm text-muted-foreground">{course.teacherName}</span>
+          {/* Stats */}
+          <div className="flex items-center gap-4 text-xs text-gray-500 mb-4 pt-3 border-t border-gray-200/50">
+            <div className="flex items-center gap-1">
+              <Eye className="h-3.5 w-3.5" />
+              <span>{course.viewsCount || 0}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Heart className="h-3.5 w-3.5" />
+              <span>{course.likeCount || 0}</span>
+            </div>
           </div>
-          <span className="text-xs text-muted-foreground">
-            {new Date(course.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
-          </span>
-        </CardFooter>
+          
+          {/* Footer avec avatar */}
+          <div className="flex items-center justify-between pt-3 border-t border-gray-200/50">
+            <div className="flex items-center gap-2">
+              <Avatar className="h-8 w-8 ring-2 ring-purple-200 ring-offset-2">
+                <AvatarImage src={course.teacherAvatar} alt={course.teacherName} />
+                <AvatarFallback className="bg-purple-600 text-white text-xs font-semibold">
+                  {course.teacherName.split(' ').map(n => n[0]).join('')}
+                </AvatarFallback>
+              </Avatar>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">{course.teacherName}</span>
+            </div>
+            <span className="text-xs text-gray-500 font-medium">
+              {new Date(course.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
+            </span>
+          </div>
+        </CardContent>
       </Card>
     </Link>
   );

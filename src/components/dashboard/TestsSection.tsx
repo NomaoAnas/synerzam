@@ -3,6 +3,19 @@ import { Button } from '@/components/ui/button';
 import { TestCard } from '@/components/cards/TestCard';
 import { ClipboardList, Plus } from 'lucide-react';
 import { Test } from '@/types';
+import { useState } from 'react';
+import { EditTestModal } from '@/components/modals/EditTestModal';
+import { useTestStore } from '@/store/testStore';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface TestsSectionProps {
   tests: Test[];
@@ -11,6 +24,30 @@ interface TestsSectionProps {
 }
 
 export function TestsSection({ tests, loading, onPublishTest }: TestsSectionProps) {
+  const { deleteTest } = useTestStore();
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [testToDelete, setTestToDelete] = useState<string | null>(null);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [testToEdit, setTestToEdit] = useState<Test | null>(null);
+
+  const handleDeleteClick = (testId: string) => {
+    setTestToDelete(testId);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleEditClick = (test: Test) => {
+    setTestToEdit(test);
+    setEditModalOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (testToDelete) {
+      await deleteTest(testToDelete);
+      setDeleteDialogOpen(false);
+      setTestToDelete(null);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -41,10 +78,59 @@ export function TestsSection({ tests, loading, onPublishTest }: TestsSectionProp
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {tests.map((test) => (
-            <TestCard key={test.id} test={test} />
+            <div key={test.id} className="relative group">
+              <TestCard test={test} />
+              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => handleEditClick(test)}
+                  className="bg-white shadow-md hover:bg-gray-100"
+                >
+                  Modifier
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={() => handleDeleteClick(test.id)}
+                  className="shadow-md"
+                >
+                  Supprimer
+                </Button>
+              </div>
+            </div>
           ))}
         </div>
       )}
+
+      {testToEdit && (
+        <EditTestModal
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
+          test={testToEdit}
+          onSuccess={onPublishTest}
+        />
+      )}
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Cette action est irréversible. Le test sera définitivement supprimé.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

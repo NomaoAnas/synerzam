@@ -33,7 +33,7 @@ const TestDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
-  const { tests, fetchPublicTests, incrementParticipantCount, incrementRestartCount } = useTestStore();
+  const { tests, fetchPublicTests, incrementParticipantCount, incrementRestartCount, incrementViewCount } = useTestStore();
   const test = tests.find((t) => t.id === id);
 
   useEffect(() => {
@@ -45,21 +45,22 @@ const TestDetail = () => {
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [hasAccess, setHasAccess] = useState(false);
+  const [hasViewed, setHasViewed] = useState(false);
   const [testStarted, setTestStarted] = useState(false);
   const [testFinished, setTestFinished] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [timeLeft, setTimeLeft] = useState(0);
   const [hasAttempted, setHasAttempted] = useState(false);
-  const [hasViewed, setHasViewed] = useState(false);
 
   // Track view once per session
   useEffect(() => {
     if (test && !hasViewed && id) {
       trackView('test', id, test.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      incrementViewCount(id);
       setHasViewed(true);
     }
-  }, [test, hasViewed, id, user]);
+  }, [test, hasViewed, id, user, incrementViewCount]);
 
   // Timer countdown
   useEffect(() => {

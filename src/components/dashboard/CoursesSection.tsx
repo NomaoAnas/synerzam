@@ -29,6 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { EditCourseModal } from '@/components/modals/EditCourseModal';
 
 interface CoursesSectionProps {
   courses: Course[];
@@ -40,10 +41,17 @@ export function CoursesSection({ courses, loading, onPublishCourse }: CoursesSec
   const { deleteCourse } = useCourseStore();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [courseToDelete, setCourseToDelete] = useState<string | null>(null);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [courseToEdit, setCourseToEdit] = useState<Course | null>(null);
 
   const handleDeleteClick = (courseId: string) => {
     setCourseToDelete(courseId);
     setDeleteDialogOpen(true);
+  };
+
+  const handleEditClick = (course: Course) => {
+    setCourseToEdit(course);
+    setEditModalOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
@@ -149,7 +157,7 @@ export function CoursesSection({ courses, loading, onPublishCourse }: CoursesSec
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleEditClick(course)}>
                             <Edit className="w-4 h-4 mr-2" />
                             Modifier
                           </DropdownMenuItem>
@@ -169,6 +177,15 @@ export function CoursesSection({ courses, loading, onPublishCourse }: CoursesSec
             </Table>
           </CardContent>
         </Card>
+      )}
+
+      {courseToEdit && (
+        <EditCourseModal
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
+          course={courseToEdit}
+          onSuccess={onPublishCourse}
+        />
       )}
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

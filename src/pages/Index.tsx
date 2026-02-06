@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { CourseCard } from '@/components/cards/CourseCard';
 import { ExerciseCard } from '@/components/cards/ExerciseCard';
 import { TestCard } from '@/components/cards/TestCard';
@@ -9,23 +9,48 @@ import { BookOpen, FileEdit, ClipboardList, Users } from 'lucide-react';
 import { HeroSection } from '@/components/home/HeroSection';
 import { ContentSection } from '@/components/home/ContentSection';
 import { CTASection } from '@/components/home/CTASection';
-
-const stats = [
-  { icon: BookOpen, label: 'Cours', value: '100+', color: 'text-primary' },
-  { icon: FileEdit, label: 'Exercices', value: '200+', color: 'text-secondary' },
-  { icon: ClipboardList, label: 'Tests', value: '100+', color: 'text-success' },
-  { icon: Users, label: 'Utilisateurs', value: '1000+', color: 'text-warning' },
-];
+import { collection, getCountFromServer } from 'firebase/firestore';
+import { db } from '@/services/firebase';
 
 const Index = () => {
   const { courses, fetchPublicCourses } = useCourseStore();
   const { exercises, fetchPublicExercises } = useExerciseStore();
   const { tests, fetchPublicTests } = useTestStore();
+  
+  const [stats, setStats] = useState([
+    { icon: BookOpen, label: 'Cours', value: 0, color: 'text-primary' },
+    { icon: FileEdit, label: 'Exercices', value: 0, color: 'text-secondary' },
+    { icon: ClipboardList, label: 'Tests', value: 0, color: 'text-success' },
+    { icon: Users, label: 'Utilisateurs', value: 0, color: 'text-warning' },
+  ]);
 
   useEffect(() => {
     fetchPublicCourses();
     fetchPublicExercises();
     fetchPublicTests();
+    
+    // Récupérer les statistiques depuis Firestore
+    const fetchStats = async () => {
+      try {
+        const [coursesSnap, exercisesSnap, testsSnap, usersSnap] = await Promise.all([
+          getCountFromServer(collection(db, 'courses')),
+          getCountFromServer(collection(db, 'exercises')),
+          getCountFromServer(collection(db, 'tests')),
+          getCountFromServer(collection(db, 'users')),
+        ]);
+
+        setStats([
+          { icon: BookOpen, label: 'Cours', value: coursesSnap.data().count, color: 'text-primary' },
+          { icon: FileEdit, label: 'Exercices', value: exercisesSnap.data().count, color: 'text-secondary' },
+          { icon: ClipboardList, label: 'Tests', value: testsSnap.data().count, color: 'text-success' },
+          { icon: Users, label: 'Utilisateurs', value: usersSnap.data().count, color: 'text-warning' },
+        ]);
+      } catch (error) {
+        console.error('Erreur lors de la récupération des statistiques:', error);
+      }
+    };
+
+    fetchStats();
   }, [fetchPublicCourses, fetchPublicExercises, fetchPublicTests]);
 
   // Get the 3 most recent items

@@ -48,7 +48,7 @@ const contentTypeLabels = {
 const ExerciseDetail = () => {
   const { id } = useParams();
   const { user } = useAuthStore();
-  const { exercises, fetchPublicExercises } = useExerciseStore();
+  const { exercises, fetchPublicExercises, incrementViewCount } = useExerciseStore();
   const exercise = exercises.find((e) => e.id === id);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -65,9 +65,10 @@ const ExerciseDetail = () => {
   useEffect(() => {
     if (exercise && !hasViewed && id) {
       trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      incrementViewCount(id);
       setHasViewed(true);
     }
-  }, [exercise, hasViewed, id, user]);
+  }, [exercise, hasViewed, id, user, incrementViewCount]);
 
   if (!exercise) {
     return (

@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/button';
+import { FeedbackModal } from '@/components/modals/FeedbackModal';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -23,6 +24,7 @@ import {
   User,
   LogOut,
   MessageSquare,
+  MessageSquareHeart,
   LayoutDashboard,
   Settings as SettingsIcon,
 } from 'lucide-react';
@@ -39,6 +41,7 @@ export const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuthStore();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
@@ -84,6 +87,16 @@ export const Navbar = () => {
                 );
               })}
             </div>
+
+            {/* Feedback Button */}
+            <Button
+              onClick={() => setFeedbackOpen(true)}
+              variant="outline"
+              className="hidden md:flex items-center gap-2 rounded-full border-violet-300 text-violet-700 hover:bg-violet-50 mr-2"
+            >
+              <MessageSquareHeart className="h-4 w-4" />
+              <span className="hidden lg:inline">Donner votre avis</span>
+            </Button>
 
             {/* Auth Section */}
             <div className="hidden md:flex items-center gap-2">
@@ -256,6 +269,18 @@ export const Navbar = () => {
                     </Link>
                   </>
                 )}
+
+                {/* Mobile Feedback Button */}
+                <button
+                  onClick={() => {
+                    setFeedbackOpen(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-violet-700 hover:text-violet-900 border border-violet-300"
+                >
+                  <MessageSquareHeart className="h-5 w-5" />
+                  Donner votre avis
+                </button>
               </div>
             </div>
           </div>
@@ -264,6 +289,9 @@ export const Navbar = () => {
 
       {/* Spacer pour éviter que le contenu soit caché derrière la navbar */}
       <div className="h-16"></div>
+
+      {/* Feedback Modal */}
+      <FeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} />
     </>
   );
 };

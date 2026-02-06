@@ -29,6 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { EditExerciseModal } from '@/components/modals/EditExerciseModal';
 
 interface ExercisesSectionProps {
   exercises: Exercise[];
@@ -40,10 +41,17 @@ export function ExercisesSection({ exercises, loading, onPublishExercise }: Exer
   const { deleteExercise } = useExerciseStore();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [exerciseToDelete, setExerciseToDelete] = useState<string | null>(null);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [exerciseToEdit, setExerciseToEdit] = useState<Exercise | null>(null);
 
   const handleDeleteClick = (exerciseId: string) => {
     setExerciseToDelete(exerciseId);
     setDeleteDialogOpen(true);
+  };
+
+  const handleEditClick = (exercise: Exercise) => {
+    setExerciseToEdit(exercise);
+    setEditModalOpen(true);
   };
 
   const handleDeleteConfirm = async () => {
@@ -154,7 +162,7 @@ export function ExercisesSection({ exercises, loading, onPublishExercise }: Exer
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleEditClick(exercise)}>
                             <Edit className="w-4 h-4 mr-2" />
                             Modifier
                           </DropdownMenuItem>
@@ -174,6 +182,15 @@ export function ExercisesSection({ exercises, loading, onPublishExercise }: Exer
             </Table>
           </CardContent>
         </Card>
+      )}
+
+      {exerciseToEdit && (
+        <EditExerciseModal
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
+          exercise={exerciseToEdit}
+          onSuccess={onPublishExercise}
+        />
       )}
 
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

@@ -4,11 +4,12 @@ import { Search, LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuthStore } from "@/store/authStore";
+import { AnimatedCounter } from "@/components/AnimatedCounter";
 
 interface StatItem {
   icon: LucideIcon;
   label: string;
-  value: string;
+  value: number;
   color: string;
 }
 
@@ -70,31 +71,84 @@ export const HeroSection = ({ stats }: HeroSectionProps) => {
             </div>
           )}
 
-          {/* Barre de recherche */}
-          <form onSubmit={handleSearch} className="flex w-full max-w-lg mx-auto gap-2 mt-8 animate-fade-in" style={{ animationDelay: "0.6s" }}>
-            <div className="relative flex-grow">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-              <Input
-                type="text"
-                placeholder="Rechercher un cours, exercice ou test..."
-                className="w-full pl-10 py-6 border-purple-200 focus:border-purple-500 focus:ring-purple-500"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+          {/* Barre de recherche améliorée */}
+          <form onSubmit={handleSearch} className="w-full max-w-2xl mx-auto mt-8 animate-fade-in" style={{ animationDelay: "0.6s" }}>
+            <div className="relative group">
+              <div className="relative flex flex-col sm:flex-row gap-3 p-2 bg-white/80 backdrop-blur-md rounded-2xl border border-purple-200/50 transition-all duration-300 hover:border-purple-500 hover:shadow-lg">
+                <div className="relative flex-grow">
+                  <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-purple-400" size={20} />
+                  <Input
+                    type="text"
+                    placeholder="Rechercher un cours, exercice ou test..."
+                    className="w-full pl-12 pr-4 py-6 border-0 bg-transparent  rounded-xl text-base"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+                <Button 
+                  type="submit" 
+                  className="bg-purple-600 text-white hover:bg-purple-700 px-8 py-6 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 font-semibold whitespace-nowrap"
+                >
+                  <Search className="h-5 w-5 sm:mr-2" />
+                  <span className="hidden sm:inline">Rechercher</span>
+                </Button>
+              </div>
             </div>
-            <Button type="submit" className="bg-gradient-to-r from-purple-600 to-purple-800 text-white hover:opacity-90">
-              Rechercher
-            </Button>
           </form>
 
-          {/* Catégories */}
-          <div className="flex justify-center gap-4 mt-8 flex-wrap animate-fade-in" style={{ animationDelay: "0.8s" }}>
-            <Link to="/search?category=mathematique"><Button variant="outline" className="rounded-full border-purple-600 text-purple-600 hover:bg-purple-100">Mathématiques</Button></Link>
-            <Link to="/search?category=physique"><Button variant="outline" className="rounded-full border-purple-600 text-purple-600 hover:bg-purple-100">Physique</Button></Link>
-            <Link to="/search?category=chimie"><Button variant="outline" className="rounded-full border-purple-600 text-purple-600 hover:bg-purple-100">Chimie</Button></Link>
-            <Link to="/search?category=informatique"><Button variant="outline" className="rounded-full border-purple-600 text-purple-600 hover:bg-purple-100">Informatique</Button></Link>
-            <Link to="/search?category=francais"><Button variant="outline" className="rounded-full border-purple-600 text-purple-600 hover:bg-purple-100">Français</Button></Link>
-            <Link to="/search?category=histoire"><Button variant="outline" className="rounded-full border-purple-600 text-purple-600 hover:bg-purple-100">Histoire</Button></Link>
+          {/* Catégories améliorées */}
+          <div className="mt-8 animate-fade-in" style={{ animationDelay: "0.8s" }}>
+    
+            <div className="flex justify-center gap-2 sm:gap-3 flex-wrap max-w-4xl mx-auto">
+              <Link to="/search?category=mathematique">
+                <Button 
+                  variant="outline" 
+                  className="rounded-full border-2 border-purple-200 text-purple-700 hover:bg-purple-600 hover:text-white hover:border-transparent transition-all duration-300 shadow-sm hover:shadow-md px-4 sm:px-6 py-2 text-sm sm:text-base font-medium"
+                >
+                  📐 Mathématiques
+                </Button>
+              </Link>
+              <Link to="/search?category=physique">
+                <Button 
+                  variant="outline" 
+                  className="rounded-full border-2 border-blue-200 text-blue-700 hover:bg-blue-600 hover:text-white hover:border-transparent transition-all duration-300 shadow-sm hover:shadow-md px-4 sm:px-6 py-2 text-sm sm:text-base font-medium"
+                >
+                  ⚛️ Physique
+                </Button>
+              </Link>
+              <Link to="/search?category=chimie">
+                <Button 
+                  variant="outline" 
+                  className="rounded-full border-2 border-green-200 text-green-700 hover:bg-green-600 hover:text-white hover:border-transparent transition-all duration-300 shadow-sm hover:shadow-md px-4 sm:px-6 py-2 text-sm sm:text-base font-medium"
+                >
+                  🧪 Chimie
+                </Button>
+              </Link>
+              <Link to="/search?category=informatique">
+                <Button 
+                  variant="outline" 
+                  className="rounded-full border-2 border-indigo-200 text-indigo-700 hover:bg-indigo-600 hover:text-white hover:border-transparent transition-all duration-300 shadow-sm hover:shadow-md px-4 sm:px-6 py-2 text-sm sm:text-base font-medium"
+                >
+                  💻 Informatique
+                </Button>
+              </Link>
+              <Link to="/search?category=francais">
+                <Button 
+                  variant="outline" 
+                  className="rounded-full border-2 border-rose-200 text-rose-700 hover:bg-rose-600 hover:text-white hover:border-transparent transition-all duration-300 shadow-sm hover:shadow-md px-4 sm:px-6 py-2 text-sm sm:text-base font-medium"
+                >
+                  📚 Français
+                </Button>
+              </Link>
+              <Link to="/search?category=histoire">
+                <Button 
+                  variant="outline" 
+                  className="rounded-full border-2 border-amber-200 text-amber-700 hover:bg-amber-600 hover:text-white hover:border-transparent transition-all duration-300 shadow-sm hover:shadow-md px-4 sm:px-6 py-2 text-sm sm:text-base font-medium"
+                >
+                  📜 Histoire
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -109,7 +163,9 @@ export const HeroSection = ({ stats }: HeroSectionProps) => {
                   className="rounded-2xl bg-white/80 backdrop-blur-sm p-6 text-center shadow-lg hover:shadow-xl transition-shadow duration-300"
                 >
                   <Icon className={`mx-auto h-8 w-8 ${stat.color}`} />
-                  <p className="mt-3 text-2xl font-bold text-gray-900">{stat.value}</p>
+                  <p className="mt-3 text-2xl font-bold text-gray-900">
+                    <AnimatedCounter value={stat.value} duration={2000} suffix={stat.value > 0 ? '+' : ''} />
+                  </p>
                   <p className="text-sm text-gray-600">{stat.label}</p>
                 </div>
               );
