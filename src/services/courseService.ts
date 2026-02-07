@@ -48,12 +48,7 @@ class CourseService {
       const course: Course = {
         id: courseRef.id,
         ...courseData,
-        viewsCount: 0,
-        uniqueViewsCount: 0,
-        downloadCount: 0,
         reportCount: 0,
-        likeCount: 0,
-        likedBy: [],
         publishedAt: now,
         teacherId,
         teacherName,
@@ -243,31 +238,45 @@ class CourseService {
    */
   async toggleLike(courseId: string, userId: string): Promise<{ liked: boolean; likeCount: number }> {
     try {
-      const courseRef = doc(db, COURSES_COLLECTION, courseId);
-      const courseDoc = await getDoc(courseRef);
+      // Utiliser la collection de statistiques séparée
+      const statsRef = doc(db, 'courseStatistics', courseId);
+      const statsDoc = await getDoc(statsRef);
       
-      if (!courseDoc.exists()) {
-        throw new Error('Course not found');
+      if (!statsDoc.exists()) {
+        // Créer les statistiques si elles n'existent pas
+        await setDoc(statsRef, {
+          id: courseId,
+          courseId: courseId,
+          viewsCount: 0,
+          uniqueViewsCount: 0,
+          downloadCount: 0,
+          likeCount: 1,
+          likedBy: [userId],
+          updatedAt: new Date().toISOString()
+        });
+        return { liked: true, likeCount: 1 };
       }
 
-      const course = courseDoc.data() as Course;
-      const likedBy = course.likedBy || [];
+      const stats = statsDoc.data();
+      const likedBy = stats.likedBy || [];
       const isLiked = likedBy.includes(userId);
 
       if (isLiked) {
         // Unlike
-        await updateDoc(courseRef, {
+        await updateDoc(statsRef, {
           likeCount: increment(-1),
-          likedBy: likedBy.filter(id => id !== userId),
+          likedBy: likedBy.filter((id: string) => id !== userId),
+          updatedAt: new Date().toISOString()
         });
-        return { liked: false, likeCount: (course.likeCount || 0) - 1 };
+        return { liked: false, likeCount: Math.max(0, (stats.likeCount || 0) - 1) };
       } else {
         // Like
-        await updateDoc(courseRef, {
+        await updateDoc(statsRef, {
           likeCount: increment(1),
           likedBy: [...likedBy, userId],
+          updatedAt: new Date().toISOString()
         });
-        return { liked: true, likeCount: (course.likeCount || 0) + 1 };
+        return { liked: true, likeCount: (stats.likeCount || 0) + 1 };
       }
     } catch (error) {
       console.error('Error toggling like:', error);
@@ -280,15 +289,15 @@ class CourseService {
    */
   async hasUserLiked(courseId: string, userId: string): Promise<boolean> {
     try {
-      const courseRef = doc(db, COURSES_COLLECTION, courseId);
-      const courseDoc = await getDoc(courseRef);
+      const statsRef = doc(db, 'courseStatistics', courseId);
+      const statsDoc = await getDoc(statsRef);
       
-      if (!courseDoc.exists()) {
+      if (!statsDoc.exists()) {
         return false;
       }
 
-      const course = courseDoc.data() as Course;
-      return (course.likedBy || []).includes(userId);
+      const stats = statsDoc.data();
+      return (stats.likedBy || []).includes(userId);
     } catch (error) {
       console.error('Error checking like status:', error);
       return false;

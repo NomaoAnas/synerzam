@@ -24,7 +24,7 @@ interface CourseStore {
   incrementViewCount: (courseId: string, isUniqueView?: boolean) => Promise<void>;
   incrementDownloadCount: (courseId: string) => Promise<void>;
   incrementReportCount: (courseId: string) => Promise<void>;
-  toggleLike: (courseId: string, userId: string) => Promise<void>;
+  toggleLike: (courseId: string, userId: string) => Promise<{ liked: boolean; likeCount: number }>;
   clearError: () => void;
   setCurrentCourse: (course: Course | null) => void;
 }
@@ -224,24 +224,12 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
 
   toggleLike: async (courseId, userId) => {
     try {
-      await courseService.toggleLike(courseId, userId);
+      const result = await courseService.toggleLike(courseId, userId);
       
-      // Update local state
-      const { currentCourse } = get();
-      if (currentCourse?.id === courseId) {
-        const isLiked = currentCourse.likedBy?.includes(userId);
-        const newLikedBy = isLiked
-          ? currentCourse.likedBy.filter(id => id !== userId)
-          : [...(currentCourse.likedBy || []), userId];
-        
-        set({
-          currentCourse: {
-            ...currentCourse,
-            likedBy: newLikedBy,
-            likeCount: newLikedBy.length,
-          }
-        });
-      }
+      // Les statistiques sont maintenant séparées, pas besoin de mettre à jour le cours
+      // Si nécessaire, on pourrait récupérer les statistiques séparément
+      
+      return result;
     } catch (error) {
       console.error('Failed to toggle like:', error);
       throw error;

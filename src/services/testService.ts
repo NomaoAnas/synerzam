@@ -59,12 +59,6 @@ class TestService {
       const test: Test = {
         id: testRef.id,
         ...testData,
-        viewsCount: 0,
-        uniqueViewsCount: 0,
-        participantCount: 0,
-        retakeCount: 0,
-        likeCount: 0,
-        likedBy: [],
         publishedAt: now,
         teacherId,
         teacherName,
