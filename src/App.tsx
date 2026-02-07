@@ -9,6 +9,7 @@ import { Layout } from "@/components/layout/Layout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/services/firebase";
+import { viewSyncService } from "@/services/viewSyncService";
 
 // Pages
 import Index from "./pages/Index";
@@ -40,6 +41,14 @@ const App = () => {
   useEffect(() => {
     // Initialiser l'écoute de l'authentification au démarrage
     useAuthStore.getState().initAuth();
+    
+    // Démarrer le service de synchronisation des vues
+    viewSyncService.start();
+    
+    // Nettoyer au démontage
+    return () => {
+      viewSyncService.stop();
+    };
   }, []);
 
   useEffect(() => {

@@ -150,7 +150,7 @@ const Profile = () => {
                       {profileUser?.firstName} {profileUser?.lastName}
                     </h1>
                     <Badge className="mt-2 gradient-primary text-primary-foreground border-0 capitalize">
-                      {profileUser?.status || ''}
+                      {profileUser?.role === 'teacher' ? 'Enseignant' : profileUser?.role === 'student' ? 'Étudiant' : 'Élève'}
                     </Badge>
                   </div>
                   {user?.id !== id && (

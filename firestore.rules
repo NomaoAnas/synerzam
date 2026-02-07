@@ -35,7 +35,7 @@ service cloud.firestore {
     }
     
     // ============================
-    // Courses Collection
+    // Courses Collection (SANS statistiques)
     // ============================
     match /courses/{courseId} {
       // Anyone can read courses
@@ -45,18 +45,32 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
         request.resource.data.teacherId == request.auth.uid;
       
-      // Owner can fully update, others can update public fields (likes, views, downloads)
-      allow update: if isAuthenticated() && (
-        resource.data.teacherId == request.auth.uid || 
-        request.resource.data.keys().hasAny(['likedBy', 'likeCount', 'downloadCount', 'viewsCount', 'uniqueViewsCount'])
-      );
+      // Only owner can update course content
+      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
       
       // Only owner can delete
       allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
     }
     
     // ============================
-    // Exercises Collection
+    // Course Statistics Collection (PUBLIC)
+    // ============================
+    match /courseStatistics/{courseId} {
+      // Anyone can read statistics
+      allow read: if true;
+      
+      // Anyone can create initial statistics (for auto-initialization)
+      allow create: if true;
+      
+      // Anyone can update statistics (likes, views, downloads)
+      allow update: if true;
+      
+      // Only authenticated users can delete statistics
+      allow delete: if isAuthenticated();
+    }
+    
+    // ============================
+    // Exercises Collection (SANS statistiques)
     // ============================
     match /exercises/{exerciseId} {
       // Anyone can read exercises
@@ -66,18 +80,32 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
         request.resource.data.teacherId == request.auth.uid;
       
-      // Owner can fully update, others can update public fields
-      allow update: if isAuthenticated() && (
-        resource.data.teacherId == request.auth.uid || 
-        request.resource.data.keys().hasAny(['likedBy', 'likeCount', 'downloadCount', 'viewsCount', 'uniqueViewsCount'])
-      );
+      // Only owner can update exercise content
+      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
       
       // Only owner can delete
       allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
     }
     
     // ============================
-    // Tests Collection
+    // Exercise Statistics Collection (PUBLIC)
+    // ============================
+    match /exerciseStatistics/{exerciseId} {
+      // Anyone can read statistics
+      allow read: if true;
+      
+      // Anyone can create initial statistics (for auto-initialization)
+      allow create: if true;
+      
+      // Anyone can update statistics (likes, views, downloads)
+      allow update: if true;
+      
+      // Only authenticated users can delete statistics
+      allow delete: if isAuthenticated();
+    }
+    
+    // ============================
+    // Tests Collection (SANS statistiques)
     // ============================
     match /tests/{testId} {
       // Anyone can read tests
@@ -87,14 +115,51 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
         request.resource.data.teacherId == request.auth.uid;
       
-      // Owner can fully update, others can update public fields
-      allow update: if isAuthenticated() && (
-        resource.data.teacherId == request.auth.uid || 
-        request.resource.data.keys().hasAny(['likedBy', 'likeCount', 'viewsCount', 'uniqueViewsCount', 'participantCount', 'retakeCount'])
-      );
+      // Only owner can update test content
+      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
       
       // Only owner can delete
       allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+    }
+    
+    // ============================
+    // Test Statistics Collection (PUBLIC)
+    // ============================
+    match /testStatistics/{testId} {
+      // Anyone can read statistics
+      allow read: if true;
+      
+      // Anyone can create initial statistics (for auto-initialization)
+      allow create: if true;
+      
+      // Anyone can update statistics (likes, views, participants, retakes)
+      allow update: if true;
+      
+      // Only authenticated users can delete statistics
+      allow delete: if isAuthenticated();
+    }
+    
+    // ============================
+    // Feedbacks Collection
+    // ============================
+    match /feedbacks/{feedbackId} {
+      // Users can read their own feedbacks, teachers can read feedbacks for their content
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        get(/databases/$(database)/documents/$(resource.data.contentType + 's')/$(resource.data.contentId)).data.teacherId == request.auth.uid
+      );
+      
+      // Authenticated users can create feedbacks
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.keys().hasAll(['userId', 'userName', 'contentType', 'contentId', 'rating', 'comment', 'createdAt']);
+      
+      // Only feedback owner can update their feedback
+      allow update: if isAuthenticated() && isOwner(resource.data.userId);
+      
+      // Only feedback owner can delete their feedback
+      allow delete: if isAuthenticated() && isOwner(resource.data.userId);
     }
     
     // ============================

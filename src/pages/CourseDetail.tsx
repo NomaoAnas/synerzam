@@ -13,6 +13,9 @@ import { PageWrapper } from '@/components/layout/PageWrapper';
 import { useCourseStore } from '@/store/courseStore';
 import { useAuthStore } from '@/store/authStore';
 import { trackView } from '@/services/viewService';
+import { statisticsService } from '@/services/statisticsService';
+import { viewSyncService } from '@/services/viewSyncService';
+import type { CourseStatistics } from '@/types';
 import {
   ArrowLeft,
   Download,
@@ -73,31 +76,36 @@ const CourseDetail = () => {
   const [hasViewed, setHasViewed] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
+  const [statistics, setStatistics] = useState<CourseStatistics | null>(null);
 
   useEffect(() => {
     if (id) {
       fetchCourse(id);
+      // Charger les statistiques
+      statisticsService.getCourseStatistics(id).then(stats => {
+        setStatistics(stats);
+        setLikeCount(stats.likeCount);
+      });
     }
   }, [id, fetchCourse]);
 
   useEffect(() => {
-    if (course && user) {
-      setIsLiked(course.likedBy?.includes(user.id) || false);
-      setLikeCount(course.likeCount || 0);
-    } else if (course) {
+    if (statistics && user) {
+      setIsLiked(statistics.likedBy?.includes(user.id) || false);
+    } else {
       setIsLiked(false);
-      setLikeCount(course.likeCount || 0);
     }
-  }, [course, user]);
+  }, [statistics, user]);
 
   // Track view once per session with IP/location data
   useEffect(() => {
     if (course && !hasViewed && id) {
       trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-      incrementViewCount(id);
+      // Utiliser viewSyncService au lieu de incrementViewCount
+      viewSyncService.queueView(id, 'course');
       setHasViewed(true);
     }
-  }, [course, hasViewed, id, user, incrementViewCount]);
+  }, [course, hasViewed, id, user]);
 
   if (loading) {
     return (
@@ -431,7 +439,7 @@ const CourseDetail = () => {
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Eye className="h-4 w-4" />
-                  <span>{course.viewsCount} vue{course.viewsCount > 1 ? 's' : ''}</span>
+                  <span>{statistics?.viewsCount || 0} vue{(statistics?.viewsCount || 0) > 1 ? 's' : ''}</span>
                 </div>
                 <div className="flex items-center gap-2 text-muted-foreground">
                   <Heart className="h-4 w-4" />
@@ -440,7 +448,7 @@ const CourseDetail = () => {
                 {course.isDownloadable && (
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <DownloadIcon className="h-4 w-4" />
-                    <span>{course.downloadCount} téléchargement{course.downloadCount > 1 ? 's' : ''}</span>
+                    <span>{statistics?.downloadCount || 0} téléchargement{(statistics?.downloadCount || 0) > 1 ? 's' : ''}</span>
                   </div>
                 )}
                 {isPrivate && (

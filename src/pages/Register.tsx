@@ -107,7 +107,7 @@ export default function Register() {
           gender: formData.gender,
           dateOfBirth: formData.dateOfBirth,
           studyLevel: formData.studyLevel,
-          status: formData.status as 'enseignant' | 'eleve' | 'etudiant',
+          role: formData.status as 'teacher' | 'student' | 'pupil',
         });
         toast.success("Profil complété avec succès");
       } else {
@@ -118,7 +118,7 @@ export default function Register() {
           gender: formData.gender,
           dateOfBirth: formData.dateOfBirth,
           studyLevel: formData.studyLevel,
-          status: formData.status as 'enseignant' | 'eleve' | 'etudiant',
+          role: formData.status as 'teacher' | 'student' | 'pupil',
         });
         toast.success("Compte créé avec succès");
       }

@@ -418,7 +418,7 @@ const Settings = () => {
               </div>
               <div>
                 <Label>Statut</Label>
-                <Input value={user.status} disabled className="capitalize" />
+                <Input value={user.role === 'teacher' ? 'Enseignant' : user.role === 'student' ? 'Étudiant' : 'Élève'} disabled className="capitalize" />
               </div>
             </div>
           </CardContent>

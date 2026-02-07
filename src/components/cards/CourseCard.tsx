@@ -4,6 +4,9 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { FileText, Video, Link as LinkIcon, File, Lock, Sparkles, Eye, Heart } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { statisticsService } from '@/services/statisticsService';
+import type { CourseStatistics } from '@/types';
 
 interface CourseCardProps {
   course: Course;
@@ -30,6 +33,11 @@ const contentTypeColors: Record<string, string> = {
 export const CourseCard = ({ course }: CourseCardProps) => {
   const ContentIcon = contentTypeIcons[course.typeFile || 'document'] || FileText;
   const gradientColor = contentTypeColors[course.typeFile || 'document'] || 'from-gray-500/20 to-gray-600/20';
+  const [stats, setStats] = useState<CourseStatistics | null>(null);
+
+  useEffect(() => {
+    statisticsService.getCourseStatistics(course.id).then(setStats);
+  }, [course.id]);
 
   return (
     <Link to={`/courses/${course.id}`} className="group block h-full">
@@ -78,11 +86,11 @@ export const CourseCard = ({ course }: CourseCardProps) => {
           <div className="flex items-center gap-4 text-xs text-gray-500 mb-4 pt-3 border-t border-gray-200/50">
             <div className="flex items-center gap-1">
               <Eye className="h-3.5 w-3.5" />
-              <span>{course.viewsCount || 0}</span>
+              <span>{stats?.viewsCount || 0}</span>
             </div>
             <div className="flex items-center gap-1">
               <Heart className="h-3.5 w-3.5" />
-              <span>{course.likeCount || 0}</span>
+              <span>{stats?.likeCount || 0}</span>
             </div>
           </div>
           

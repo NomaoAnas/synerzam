@@ -1,6 +1,6 @@
 // Types for the educational platform
 
-export type UserStatus = 'enseignant' | 'eleve' | 'etudiant';
+export type UserRole = 'teacher' | 'student' | 'pupil';
 
 export interface User {
   id: string;
@@ -10,12 +10,25 @@ export interface User {
   gender: string;
   dateOfBirth: string;
   studyLevel: string;
-  status: UserStatus;
+  role: UserRole;
   avatar?: string;
   bannerImage?: string;
   isOnline?: boolean;
   lastSeen?: string;
   createdAt: string;
+  
+  // Nouveaux champs de paramètres
+  language?: string; // 'fr', 'en', 'es', etc.
+  country?: string;
+  city?: string;
+  interests?: string[]; // Array of Discipline values
+  
+  // Préférences de visibilité du profil
+  showEmail?: boolean;
+  showCountry?: boolean;
+  showCity?: boolean;
+  showInterests?: boolean;
+  showDateOfBirth?: boolean;
 }
 
 export type ContentVisibility = 'public' | 'private';
@@ -32,15 +45,13 @@ export interface MediaItem {
   type?: FileType;
 }
 
-// Updated Course interface with new properties
+// Updated Course interface (SANS statistiques - séparées dans CourseStatistics)
 export interface Course {
   id: string;
   title: string;
   description?: string; // Optional
   visibility: ContentVisibility;
   invitationCode?: string;
-  viewsCount: number;
-  uniqueViewsCount: number;
   publishedAt: string;
   discipline: Discipline;
   typeFile: FileType;
@@ -49,10 +60,7 @@ export interface Course {
   externalLinks?: string[]; // Array of external links
   youtubeLinks?: string[]; // Array of YouTube video links
   isDownloadable: boolean;
-  downloadCount: number;
   reportCount: number;
-  likeCount: number;
-  likedBy: string[]; // Array of user IDs who liked
   mainImageUrl?: string;
   teacherId: string;
   teacherName: string;
@@ -61,15 +69,25 @@ export interface Course {
   updatedAt?: string;
 }
 
-// Correction for Exercise
+// Statistiques de cours (collection séparée)
+export interface CourseStatistics {
+  id: string; // Même ID que le cours
+  courseId: string;
+  viewsCount: number;
+  uniqueViewsCount: number;
+  downloadCount: number;
+  likeCount: number;
+  likedBy: string[]; // Array of user IDs who liked
+  updatedAt: string;
+}
+
+// Correction for Exercise (SANS statistiques)
 export interface ExerciseCorrection {
   id: string;
   exerciseId: string;
   title: string;
   description?: string; // Optional
   visibility: ContentVisibility;
-  viewsCount: number;
-  uniqueViewsCount: number;
   publishedAt: string;
   discipline: Discipline;
   typeFile: FileType;
@@ -78,22 +96,19 @@ export interface ExerciseCorrection {
   externalLinks?: string[];
   youtubeLinks?: string[];
   isDownloadable: boolean;
-  downloadCount: number;
   reportCount: number;
   teacherId: string;
   createdAt: string;
   updatedAt?: string;
 }
 
-// Updated Exercise interface
+// Updated Exercise interface (SANS statistiques)
 export interface Exercise {
   id: string;
   title: string;
   description?: string; // Optional
   visibility: ContentVisibility;
   invitationCode?: string;
-  viewsCount: number;
-  uniqueViewsCount: number;
   publishedAt: string;
   discipline: Discipline;
   typeFile: FileType;
@@ -102,10 +117,7 @@ export interface Exercise {
   externalLinks?: string[];
   youtubeLinks?: string[];
   isDownloadable: boolean;
-  downloadCount: number;
   reportCount: number;
-  likeCount: number;
-  likedBy: string[]; // Array of user IDs who liked
   hasCorrection: boolean;
   correctionIncluded: boolean; // True if correction is in same file, false if separate
   correctionId?: string;
@@ -114,6 +126,18 @@ export interface Exercise {
   teacherAvatar?: string;
   createdAt: string;
   updatedAt?: string;
+}
+
+// Statistiques d'exercice (collection séparée)
+export interface ExerciseStatistics {
+  id: string; // Même ID que l'exercice
+  exerciseId: string;
+  viewsCount: number;
+  uniqueViewsCount: number;
+  downloadCount: number;
+  likeCount: number;
+  likedBy: string[]; // Array of user IDs who liked
+  updatedAt: string;
 }
 
 // Test Question Types
@@ -128,7 +152,7 @@ export interface TestQuestion {
   points: number;
 }
 
-// Updated Test interface
+// Updated Test interface (SANS statistiques)
 export interface Test {
   id: string;
   title: string;
@@ -138,18 +162,25 @@ export interface Test {
   questions: TestQuestion[];
   duration: number; // in minutes
   discipline: Discipline;
-  participantCount: number;
-  retakeCount: number;
-  likeCount: number;
-  likedBy: string[]; // Array of user IDs who liked
-  viewsCount: number;
-  uniqueViewsCount: number;
   publishedAt: string;
   teacherId: string;
   teacherName: string;
   teacherAvatar?: string;
   createdAt: string;
   updatedAt?: string;
+}
+
+// Statistiques de test (collection séparée)
+export interface TestStatistics {
+  id: string; // Même ID que le test
+  testId: string;
+  viewsCount: number;
+  uniqueViewsCount: number;
+  participantCount: number;
+  retakeCount: number;
+  likeCount: number;
+  likedBy: string[]; // Array of user IDs who liked
+  updatedAt: string;
 }
 
 export interface Message {
@@ -256,4 +287,28 @@ export interface Notification {
   fromUserAvatar?: string;
   read: boolean;
   createdAt: string;
+}
+
+// Feedbacks
+export interface Feedback {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  contentType: 'course' | 'exercise' | 'test';
+  contentId: string;
+  rating: number; // 1-5 stars
+  comment: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+// View Synchronization Queue (local storage / IndexedDB)
+export interface ViewSyncQueue {
+  contentId: string;
+  contentType: 'course' | 'exercise' | 'test';
+  sessionId: string;
+  userId?: string;
+  timestamp: number;
+  synced: boolean;
 }

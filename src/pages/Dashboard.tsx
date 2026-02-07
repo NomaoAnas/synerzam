@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
+import { statisticsService } from '@/services/statisticsService';
+import type { CourseStatistics, ExerciseStatistics, TestStatistics } from '@/types';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useTestStore } from '@/store/testStore';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,11 @@ export default function Dashboard() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [publishCourseOpen, setPublishCourseOpen] = useState(false);
   const [publishExerciseOpen, setPublishExerciseOpen] = useState(false);
+  const [allStatistics, setAllStatistics] = useState<{
+    courses: Map<string, CourseStatistics>;
+    exercises: Map<string, ExerciseStatistics>;
+    tests: Map<string, TestStatistics>;
+  }>({ courses: new Map(), exercises: new Map(), tests: new Map() });
   
   const { courses, fetchTeacherCourses, loading: coursesLoading } = useCourseStore();
   const { exercises, fetchTeacherExercises, loading: exercisesLoading } = useExerciseStore();
@@ -42,6 +49,36 @@ export default function Dashboard() {
     }
   }, [user?.id, fetchTeacherCourses, fetchTeacherExercises, fetchTeacherTests]);
 
+  // Charger les statistiques pour tous les contenus
+  useEffect(() => {
+    const loadAllStats = async () => {
+      const courseStats = new Map<string, CourseStatistics>();
+      const exerciseStats = new Map<string, ExerciseStatistics>();
+      const testStats = new Map<string, TestStatistics>();
+
+      await Promise.all([
+        ...courses.map(async c => {
+          const stats = await statisticsService.getCourseStatistics(c.id);
+          courseStats.set(c.id, stats);
+        }),
+        ...exercises.map(async e => {
+          const stats = await statisticsService.getExerciseStatistics(e.id);
+          exerciseStats.set(e.id, stats);
+        }),
+        ...tests.map(async t => {
+          const stats = await statisticsService.getTestStatistics(t.id);
+          testStats.set(t.id, stats);
+        })
+      ]);
+
+      setAllStatistics({ courses: courseStats, exercises: exerciseStats, tests: testStats });
+    };
+
+    if (courses.length > 0 || exercises.length > 0 || tests.length > 0) {
+      loadAllStats();
+    }
+  }, [courses, exercises, tests]);
+
   useEffect(() => {
     console.log('Dashboard - Courses:', courses);
     console.log('Dashboard - Exercises:', exercises);
@@ -58,20 +95,20 @@ export default function Dashboard() {
     }
   };
 
-  // Stats calculation
+  // Stats calculation avec les statistiques séparées
   const stats = {
     totalCourses: courses.length,
     totalExercises: exercises.length,
     totalTests: tests.length,
-    totalViews: courses.reduce((sum, c) => sum + (c.viewsCount || 0), 0) +
-                exercises.reduce((sum, e) => sum + (e.viewsCount || 0), 0) +
-                tests.reduce((sum, t) => sum + (t.viewsCount || 0), 0),
-    totalDownloads: courses.reduce((sum, c) => sum + (c.downloadCount || 0), 0) +
-                    exercises.reduce((sum, e) => sum + (e.downloadCount || 0), 0),
-    totalLikes: courses.reduce((sum, c) => sum + (c.likeCount || 0), 0) +
-                exercises.reduce((sum, e) => sum + (e.likeCount || 0), 0) +
-                tests.reduce((sum, t) => sum + (t.likeCount || 0), 0),
-    totalParticipants: tests.reduce((sum, t) => sum + (t.participantCount || 0), 0),
+    totalViews: Array.from(allStatistics.courses.values()).reduce((sum, s) => sum + (s.viewsCount || 0), 0) +
+                Array.from(allStatistics.exercises.values()).reduce((sum, s) => sum + (s.viewsCount || 0), 0) +
+                Array.from(allStatistics.tests.values()).reduce((sum, s) => sum + (s.viewsCount || 0), 0),
+    totalDownloads: Array.from(allStatistics.courses.values()).reduce((sum, s) => sum + (s.downloadCount || 0), 0) +
+                    Array.from(allStatistics.exercises.values()).reduce((sum, s) => sum + (s.downloadCount || 0), 0),
+    totalLikes: Array.from(allStatistics.courses.values()).reduce((sum, s) => sum + (s.likeCount || 0), 0) +
+                Array.from(allStatistics.exercises.values()).reduce((sum, s) => sum + (s.likeCount || 0), 0) +
+                Array.from(allStatistics.tests.values()).reduce((sum, s) => sum + (s.likeCount || 0), 0),
+    totalParticipants: Array.from(allStatistics.tests.values()).reduce((sum, s) => sum + (s.participantCount || 0), 0),
   };
 
   const handleCourseSuccess = () => {

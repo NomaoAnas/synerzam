@@ -121,7 +121,7 @@ export const Navbar = () => {
                       <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
                       <p className="text-xs text-muted-foreground">{user.email}</p>
                       <p className="text-xs text-muted-foreground capitalize mt-1">
-                        {user.status}
+                        {user.role === 'teacher' ? 'Enseignant' : user.role === 'student' ? 'Étudiant' : 'Élève'}
                       </p>
                     </div>
                     <DropdownMenuSeparator />
