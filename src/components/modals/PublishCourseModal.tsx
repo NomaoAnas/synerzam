@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -96,10 +96,19 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
   });
 
   const visibility = watch('visibility');
+  const invitationCode = watch('invitationCode');
   const title = watch('title');
   const description = watch('description');
   const discipline = watch('discipline');
   const typeFile = watch('typeFile');
+
+  // Générer automatiquement un code d'invitation quand on passe en mode privé
+  useEffect(() => {
+    if (visibility === 'private' && !invitationCode) {
+      generateInvitationCode();
+      toast.info('Code d\'invitation généré automatiquement');
+    }
+  }, [visibility]);
 
   const handleClose = () => {
     setCurrentStep(1);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -104,11 +104,29 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
   });
 
   const visibility = watch('visibility');
+  const invitationCode = watch('invitationCode');
   const hasCorrection = watch('hasCorrection');
   const title = watch('title');
   const description = watch('description');
   const discipline = watch('discipline');
   const typeFile = watch('typeFile');
+
+  // Générer automatiquement un code d'invitation quand on passe en mode privé
+  useEffect(() => {
+    if (visibility === 'private' && !invitationCode) {
+      generateInvitationCode();
+      toast.info('Code d\'invitation généré automatiquement');
+    }
+  }, [visibility]);
+
+  const generateInvitationCode = () => {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    let code = '';
+    for (let i = 0; i < 8; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setValue('invitationCode', code);
+  };
 
   const handleClose = () => {
     setCurrentStep(1);
@@ -216,15 +234,6 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
 
   const removeCorrectionYoutubeLink = (index: number) => {
     setCorrectionYoutubeLinks((prev) => prev.filter((_, i) => i !== index));
-  };
-
-  const generateInvitationCode = () => {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    let code = '';
-    for (let i = 0; i < 8; i++) {
-      code += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    setValue('invitationCode', code);
   };
 
   const canGoToStep2 = () => {

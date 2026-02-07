@@ -85,7 +85,7 @@ export function TestsSection({ tests, loading, onPublishTest }: TestsSectionProp
                   size="sm"
                   variant="secondary"
                   onClick={() => handleEditClick(test)}
-                  className="bg-white shadow-md hover:bg-gray-100"
+                  className=" shadow-md hover:bg-violet-800bg-violet-600"
                 >
                   Modifier
                 </Button>

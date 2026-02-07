@@ -41,7 +41,7 @@ export const CourseCard = ({ course }: CourseCardProps) => {
 
   return (
     <Link to={`/courses/${course.id}`} className="group block h-full">
-      <Card className="relative overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300 h-full bg-white dark:bg-gray-900">
+      <Card className="relative overflow-hidden border-0 shadow-md  transition-shadow duration-300 h-full bg-white dark:bg-gray-900">
         {/* Top decorative line */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-purple-600" />
         

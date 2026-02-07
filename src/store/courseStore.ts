@@ -69,7 +69,7 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     
     set({ loading: true, error: null });
     try {
-      const courses = await courseService.getPublicCourses(disciplineFilter, limitCount);
+      const courses = await courseService.getAllCourses(disciplineFilter, limitCount);
       set({ courses, loading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch courses';
@@ -82,12 +82,11 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     if (unsubscribe) unsubscribe();
 
     const constraints: any[] = [
-      where('visibility', '==', 'public'),
       orderBy('publishedAt', 'desc')
     ];
 
     if (disciplineFilter) {
-      constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+      constraints.unshift(where('discipline', '==', disciplineFilter));
     }
 
     if (limitCount) {

@@ -94,21 +94,20 @@ class CourseService {
   }
 
   /**
-   * Get all public courses
+   * Get all courses (public and private)
    */
-  async getPublicCourses(
+  async getAllCourses(
     disciplineFilter?: Discipline,
     limitCount: number = 50
   ): Promise<Course[]> {
     try {
       const constraints: QueryConstraint[] = [
-        where('visibility', '==', 'public'),
         orderBy('publishedAt', 'desc'),
         limit(limitCount)
       ];
 
       if (disciplineFilter) {
-        constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+        constraints.unshift(where('discipline', '==', disciplineFilter));
       }
 
       const q = query(collection(db, COURSES_COLLECTION), ...constraints);
@@ -116,8 +115,8 @@ class CourseService {
 
       return snapshot.docs.map((doc) => doc.data() as Course);
     } catch (error) {
-      console.error('Error getting public courses:', error);
-      throw new Error('Failed to get public courses');
+      console.error('Error getting courses:', error);
+      throw new Error('Failed to get courses');
     }
   }
 

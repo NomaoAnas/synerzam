@@ -9,6 +9,16 @@ import { useTestStore } from '@/store/testStore';
 import { Test } from '@/types';
 import { toast } from 'sonner';
 
+// Fonction pour générer un code d'accès aléatoire
+const generateAccessCode = (): string => {
+  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code = '';
+  for (let i = 0; i < 8; i++) {
+    code += characters.charAt(Math.floor(Math.random() * characters.length));
+  }
+  return code;
+};
+
 interface EditTestModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,14 +33,26 @@ export const EditTestModal = ({ open, onOpenChange, test, onSuccess }: EditTestM
   const [title, setTitle] = useState(test.title);
   const [description, setDescription] = useState(test.description);
   const [visibility, setVisibility] = useState<'public' | 'private'>(test.visibility);
+  const [invitationCode, setInvitationCode] = useState(test.invitationCode || '');
 
   useEffect(() => {
     if (open) {
       setTitle(test.title);
       setDescription(test.description);
       setVisibility(test.visibility);
+      setInvitationCode(test.invitationCode || '');
     }
   }, [open, test]);
+
+  // Générer automatiquement un code d'accès si la visibilité passe à privé
+  const handleVisibilityChange = (value: 'public' | 'private') => {
+    setVisibility(value);
+    if (value === 'private' && !invitationCode) {
+      const newCode = generateAccessCode();
+      setInvitationCode(newCode);
+      toast.info(`Code d'accès généré : ${newCode}`);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +69,7 @@ export const EditTestModal = ({ open, onOpenChange, test, onSuccess }: EditTestM
         title: title.trim(),
         description: description.trim(),
         visibility,
+        invitationCode: visibility === 'private' ? invitationCode : undefined,
       };
 
       await updateTest(test.id, updates);
@@ -96,7 +119,7 @@ export const EditTestModal = ({ open, onOpenChange, test, onSuccess }: EditTestM
           {/* Visibility */}
           <div className="space-y-2">
             <Label>Visibilité *</Label>
-            <RadioGroup value={visibility} onValueChange={(value: 'public' | 'private') => setVisibility(value)}>
+            <RadioGroup value={visibility} onValueChange={handleVisibilityChange}>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="public" id="public" />
                 <Label htmlFor="public" className="font-normal cursor-pointer">
@@ -110,6 +133,34 @@ export const EditTestModal = ({ open, onOpenChange, test, onSuccess }: EditTestM
                 </Label>
               </div>
             </RadioGroup>
+            
+            {/* Afficher le code d'invitation si privé */}
+            {visibility === 'private' && invitationCode && (
+              <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <Label className="text-sm font-semibold text-yellow-800">Code d'invitation</Label>
+                <div className="flex items-center gap-2 mt-2">
+                  <Input
+                    value={invitationCode}
+                    readOnly
+                    className="bg-white font-mono text-lg font-bold tracking-wider"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      navigator.clipboard.writeText(invitationCode);
+                      toast.success('Code copié dans le presse-papier');
+                    }}
+                  >
+                    Copier
+                  </Button>
+                </div>
+                <p className="text-xs text-yellow-700 mt-2">
+                  Partagez ce code avec les personnes qui doivent accéder à ce test
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">

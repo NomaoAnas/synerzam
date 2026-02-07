@@ -111,7 +111,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     
     set({ loading: true, error: null });
     try {
-      const exercises = await exerciseService.getPublicExercises(disciplineFilter, limitCount);
+      const exercises = await exerciseService.getAllExercises(disciplineFilter, limitCount);
       set({ exercises, loading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch exercises';
@@ -124,12 +124,11 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     if (unsubscribe) unsubscribe();
 
     const constraints: any[] = [
-      where('visibility', '==', 'public'),
       orderBy('publishedAt', 'desc')
     ];
 
     if (disciplineFilter) {
-      constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+      constraints.unshift(where('discipline', '==', disciplineFilter));
     }
 
     if (limitCount) {

@@ -11,6 +11,16 @@ import { Course } from '@/types';
 import { toast } from 'sonner';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
 
+// Fonction pour générer un code d'accès aléatoire
+const generateAccessCode = (): string => {
+  const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  let code = '';
+  for (let i = 0; i < 8; i++) {
+    code += characters.charAt(Math.floor(Math.random() * characters.length));
+  }
+  return code;
+};
+
 interface EditCourseModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,6 +35,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const [title, setTitle] = useState(course.title);
   const [description, setDescription] = useState(course.description || '');
   const [visibility, setVisibility] = useState<'public' | 'private'>(course.visibility);
+  const [invitationCode, setInvitationCode] = useState(course.invitationCode || '');
   const [isDownloadable, setIsDownloadable] = useState(course.isDownloadable);
   
   // Files management
@@ -40,6 +51,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
       setTitle(course.title);
       setDescription(course.description || '');
       setVisibility(course.visibility);
+      setInvitationCode(course.invitationCode || '');
       setIsDownloadable(course.isDownloadable);
       setExistingFiles(course.mediaItems || []);
       setExistingLinks(course.externalLinks || []);
@@ -48,9 +60,21 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
     }
   }, [open, course]);
 
+  // Générer automatiquement un code d'accès si la visibilité passe à privé
+  const handleVisibilityChange = (value: 'public' | 'private') => {
+    setVisibility(value);
+    if (value === 'private' && !invitationCode) {
+      const newCode = generateAccessCode();
+      setInvitationCode(newCode);
+      toast.info(`Code d'accès généré : ${newCode}`);
+    }
+  };
+
   const handleRemoveExistingFile = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
-    if (totalFiles <= 1) {
+    const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
+    
+    if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
     }
@@ -59,7 +83,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
 
   const handleRemoveNewFile = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
-    if (totalFiles <= 1) {
+    const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
+    
+    if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
     }
@@ -68,7 +94,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
 
   const handleRemoveExistingLink = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
-    if (totalFiles <= 1) {
+    const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
+    
+    if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
     }
@@ -90,12 +118,6 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
-    if (totalFiles === 0) {
-      toast.error('Vous devez avoir au moins un fichier ou lien externe');
-      return;
-    }
 
     if (!title.trim()) {
       toast.error('Le titre est requis');
@@ -111,6 +133,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
         title: title.trim(),
         description: description.trim(),
         visibility,
+        invitationCode: visibility === 'private' ? invitationCode : undefined,
         isDownloadable,
         mediaItems: existingFiles,
         externalLinks: existingLinks,
@@ -163,7 +186,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
           {/* Visibility */}
           <div className="space-y-2">
             <Label>Visibilité *</Label>
-            <RadioGroup value={visibility} onValueChange={(value: 'public' | 'private') => setVisibility(value)}>
+            <RadioGroup value={visibility} onValueChange={handleVisibilityChange}>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="public" id="public" />
                 <Label htmlFor="public" className="font-normal cursor-pointer">
@@ -177,6 +200,34 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
                 </Label>
               </div>
             </RadioGroup>
+            
+            {/* Afficher le code d'invitation si privé */}
+            {visibility === 'private' && invitationCode && (
+              <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <Label className="text-sm font-semibold text-yellow-800">Code d'invitation</Label>
+                <div className="flex items-center gap-2 mt-2">
+                  <Input
+                    value={invitationCode}
+                    readOnly
+                    className="bg-white font-mono text-lg font-bold tracking-wider"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      navigator.clipboard.writeText(invitationCode);
+                      toast.success('Code copié dans le presse-papier');
+                    }}
+                  >
+                    Copier
+                  </Button>
+                </div>
+                <p className="text-xs text-yellow-700 mt-2">
+                  Partagez ce code avec les personnes qui doivent accéder à ce cours
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Allow Download */}

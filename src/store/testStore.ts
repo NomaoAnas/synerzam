@@ -74,7 +74,7 @@ export const useTestStore = create<TestStore>((set, get) => ({
     
     set({ loading: true, error: null });
     try {
-      const tests = await testService.getPublicTests(disciplineFilter, limitCount);
+      const tests = await testService.getAllTests(disciplineFilter, limitCount);
       set({ tests, loading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch tests';
@@ -87,12 +87,11 @@ export const useTestStore = create<TestStore>((set, get) => ({
     if (unsubscribe) unsubscribe();
 
     const constraints: any[] = [
-      where('visibility', '==', 'public'),
       orderBy('publishedAt', 'desc')
     ];
 
     if (disciplineFilter) {
-      constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+      constraints.unshift(where('discipline', '==', disciplineFilter));
     }
 
     if (limitCount) {

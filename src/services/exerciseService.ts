@@ -195,21 +195,20 @@ class ExerciseService {
   }
 
   /**
-   * Get all public exercises
+   * Get all exercises (public and private)
    */
-  async getPublicExercises(
+  async getAllExercises(
     disciplineFilter?: Discipline,
     limitCount: number = 50
   ): Promise<Exercise[]> {
     try {
       const constraints: QueryConstraint[] = [
-        where('visibility', '==', 'public'),
         orderBy('publishedAt', 'desc'),
         limit(limitCount)
       ];
 
       if (disciplineFilter) {
-        constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+        constraints.unshift(where('discipline', '==', disciplineFilter));
       }
 
       const q = query(collection(db, EXERCISES_COLLECTION), ...constraints);
@@ -217,8 +216,8 @@ class ExerciseService {
 
       return snapshot.docs.map((doc) => doc.data() as Exercise);
     } catch (error) {
-      console.error('Error getting public exercises:', error);
-      throw new Error('Failed to get public exercises');
+      console.error('Error getting exercises:', error);
+      throw new Error('Failed to get exercises');
     }
   }
 

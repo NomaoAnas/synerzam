@@ -105,21 +105,20 @@ class TestService {
   }
 
   /**
-   * Get all public tests
+   * Get all tests (public and private)
    */
-  async getPublicTests(
+  async getAllTests(
     disciplineFilter?: Discipline,
     limitCount: number = 50
   ): Promise<Test[]> {
     try {
       const constraints: QueryConstraint[] = [
-        where('visibility', '==', 'public'),
         orderBy('publishedAt', 'desc'),
         limit(limitCount)
       ];
 
       if (disciplineFilter) {
-        constraints.splice(1, 0, where('discipline', '==', disciplineFilter));
+        constraints.unshift(where('discipline', '==', disciplineFilter));
       }
 
       const q = query(collection(db, TESTS_COLLECTION), ...constraints);
@@ -127,8 +126,8 @@ class TestService {
 
       return snapshot.docs.map((doc) => doc.data() as Test);
     } catch (error) {
-      console.error('Error getting public tests:', error);
-      throw new Error('Failed to get public tests');
+      console.error('Error getting tests:', error);
+      throw new Error('Failed to get tests');
     }
   }
 
