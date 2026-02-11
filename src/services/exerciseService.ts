@@ -218,7 +218,6 @@ class ExerciseService {
    */
   async getExercisesByTeacher(teacherId: string): Promise<Exercise[]> {
     try {
-      console.log('ExerciseService - Fetching exercises for teacherId:', teacherId);
       const q = query(
         collection(db, EXERCISES_COLLECTION),
         where('teacherId', '==', teacherId)

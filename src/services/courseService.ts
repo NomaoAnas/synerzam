@@ -120,17 +120,14 @@ class CourseService {
    */
   async getCoursesByTeacher(teacherId: string): Promise<Course[]> {
     try {
-      console.log('CourseService - Fetching courses for teacherId:', teacherId);
       const q = query(
         collection(db, COURSES_COLLECTION),
         where('teacherId', '==', teacherId)
       );
       
       const snapshot = await getDocs(q);
-      console.log('CourseService - Snapshot size:', snapshot.size);
       const courses = snapshot.docs.map((doc) => {
         const data = doc.data() as Course;
-        console.log('CourseService - Course:', data);
         return data;
       });
       // Sort manually by createdAt

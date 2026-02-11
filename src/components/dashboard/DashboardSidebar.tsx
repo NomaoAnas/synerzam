@@ -6,10 +6,11 @@ import {
   FileEdit,
   ClipboardList,
   BarChart3,
+  CheckCircle2,
   X,
 } from 'lucide-react';
 
-type Section = 'overview' | 'analytics' | 'courses' | 'exercises' | 'tests';
+type Section = 'overview' | 'analytics' | 'courses' | 'exercises' | 'tests' | 'passed-tests';
 
 interface SidebarItem {
   id: Section;
@@ -44,6 +45,7 @@ export function DashboardSidebar({
     { id: 'courses', icon: BookOpen, label: 'Mes Cours', count: coursesCount, color: 'text-violet-600' },
     { id: 'exercises', icon: FileEdit, label: 'Mes Exercices', count: exercisesCount, color: 'text-emerald-600' },
     { id: 'tests', icon: ClipboardList, label: 'Mes Tests', count: testsCount, color: 'text-orange-600' },
+    { id: 'passed-tests', icon: CheckCircle2, label: 'Tests Passés', color: 'text-blue-600' },
   ];
 
   return (

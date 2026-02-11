@@ -16,6 +16,7 @@ import { useTestStore } from '@/store/testStore';
 import { useAuthStore } from '@/store/authStore';
 import { trackView } from '@/services/viewService';
 import { trackTestParticipation } from '@/services/testParticipationService';
+import { testAttemptsService } from '@/services/testAttemptsService';
 import {
   ArrowLeft,
   Clock,
@@ -137,8 +138,34 @@ const TestDetail = () => {
     setAnswers(newAnswers);
   };
 
-  const finishTest = () => {
+  const finishTest = async () => {
     setTestFinished(true);
+    
+    // Enregistrer l'essai avec les nouveaux services
+    if (id && test && user?.id) {
+      try {
+        const score = calculateScore();
+        const duration = Math.floor((test.duration * 60 - timeLeft) / 60); // durée en minutes
+        
+        // Convertir les réponses en tableau 2D pour compatibilité avec le service
+        const answersArray = answers.map(answer => answer !== null ? [answer] : []);
+        
+        await testAttemptsService.recordTestAttempt(
+          id,
+          test.title,
+          user.id,
+          `${user.firstName} ${user.lastName}`,
+          score,
+          totalPoints,
+          answersArray,
+          user.avatar,
+          duration
+        );
+      } catch (error) {
+        console.error('Error recording test attempt:', error);
+        // Ne pas bloquer l'affichage des résultats même en cas d'erreur
+      }
+    }
   };
 
   const calculateScore = () => {
@@ -217,13 +244,26 @@ const TestDetail = () => {
               <Button variant="outline" asChild>
                 <Link to="/tests">Retour aux tests</Link>
               </Button>
-              <Button onClick={() => {
-                setTestStarted(false);
-                setTestFinished(false);
-                setAnswers([]);
-              }} className="gradient-primary">
+              <Button 
+                onClick={() => {
+                  setTestStarted(false);
+                  setTestFinished(false);
+                  setAnswers([]);
+                  setCurrentQuestion(0);
+                }} 
+                className="gradient-primary"
+              >
                 Recommencer
               </Button>
+              {user?.id && (
+                <Button 
+                  variant="outline"
+                  onClick={() => navigate('/dashboard?section=passed-tests')}
+                  className="border-violet-600 text-violet-600 hover:bg-violet-50"
+                >
+                  Voir mes tests
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

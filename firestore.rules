@@ -105,6 +105,24 @@ service cloud.firestore {
     }
     
     // ============================
+    // Exercise Corrections Collection
+    // ============================
+    match /exercise_corrections/{correctionId} {
+      // Anyone can read corrections
+      allow read: if true;
+      
+      // Authenticated users can create corrections for their exercises
+      allow create: if isAuthenticated() && 
+        request.resource.data.teacherId == request.auth.uid;
+      
+      // Only owner can update correction content
+      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+      
+      // Only owner can delete
+      allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+    }
+    
+    // ============================
     // Tests Collection (SANS statistiques)
     // ============================
     match /tests/{testId} {
@@ -269,6 +287,40 @@ service cloud.firestore {
       
       // Test results cannot be updated or deleted
       allow update, delete: if false;
+    }
+    
+    // ============================
+    // Test Attempts Collection
+    // ============================
+    match /test_attempts/{attemptId} {
+      // Users can read their own attempts, test owners can read all attempts
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        get(/databases/$(database)/documents/tests/$(resource.data.testId)).data.teacherId == request.auth.uid
+      );
+      
+      // Anyone can create test attempts (for anonymous attempts)
+      allow create: if true;
+      
+      // Test attempts cannot be updated or deleted
+      allow update, delete: if false;
+    }
+    
+    // ============================
+    // User Test Summaries Collection
+    // ============================
+    match /user_test_summaries/{summaryId} {
+      // Users can read their own summaries, test owners can read all summaries
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        get(/databases/$(database)/documents/tests/$(resource.data.testId)).data.teacherId == request.auth.uid
+      );
+      
+      // Anyone can create/update summaries (for anonymous attempts)
+      allow create, update: if true;
+      
+      // Summaries cannot be deleted
+      allow delete: if false;
     }
     
     // ============================

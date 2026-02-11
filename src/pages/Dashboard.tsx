@@ -15,9 +15,10 @@ import { CoursesSection } from '@/components/dashboard/CoursesSection';
 import { ExercisesSection } from '@/components/dashboard/ExercisesSection';
 import { TestsSection } from '@/components/dashboard/TestsSection';
 import { AnalyticsSection } from '@/components/dashboard/AnalyticsSection';
+import { UserTestsSection } from '@/components/dashboard/UserTestsSection';
 import { Menu, X } from 'lucide-react';
 
-type Section = 'overview' | 'analytics' | 'courses' | 'exercises' | 'tests';
+type Section = 'overview' | 'analytics' | 'courses' | 'exercises' | 'tests' | 'passed-tests';
 
 export default function Dashboard() {
   const { user } = useAuthStore();
@@ -39,10 +40,8 @@ export default function Dashboard() {
   const currentSection = (searchParams.get('section') || 'overview') as Section;
 
   useEffect(() => {
-    console.log('Dashboard - User:', user);
-    console.log('Dashboard - User ID:', user?.id);
+    
     if (user?.id) {
-      console.log('Fetching data for teacher:', user.id);
       fetchTeacherCourses(user.id);
       fetchTeacherExercises(user.id);
       fetchTeacherTests(user.id);
@@ -79,11 +78,7 @@ export default function Dashboard() {
     }
   }, [courses, exercises, tests]);
 
-  useEffect(() => {
-    console.log('Dashboard - Courses:', courses);
-    console.log('Dashboard - Exercises:', exercises);
-    console.log('Dashboard - Tests:', tests);
-  }, [courses, exercises, tests]);
+  
 
   const setSection = (section: Section) => {
     setSearchParams({ section });
@@ -217,6 +212,11 @@ export default function Dashboard() {
                 loading={testsLoading}
                 onPublishTest={() => navigate('/dashboard/publish-test')}
               />
+            )}
+
+            {/* Passed Tests Section - Tests that user has taken */}
+            {currentSection === 'passed-tests' && user?.id && (
+              <UserTestsSection userId={user.id} />
             )}
           </div>
         </main>

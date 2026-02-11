@@ -215,6 +215,40 @@ export interface TestResult {
   completedAt: string;
 }
 
+// Test Attempts - Pour suivre les multiples essais d'un test
+export interface TestAttempt {
+  id: string;
+  testId: string;
+  testTitle: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  score: number;
+  totalPoints: number;
+  percentage: number;
+  answers: number[][];
+  attemptNumber: number;
+  completedAt: string;
+  duration?: number; // temps passé en minutes
+}
+
+// User Test Summary - Résumé des tests passés par un utilisateur
+export interface UserTestSummary {
+  id: string; // userId + testId
+  testId: string;
+  testTitle: string;
+  userId: string;
+  totalAttempts: number;
+  bestScore: number;
+  latestScore: number;
+  bestPercentage: number;
+  latestPercentage: number;
+  totalPoints: number;
+  firstAttemptDate: string;
+  lastAttemptDate: string;
+  attempts: TestAttempt[];
+}
+
 // View tracking
 export interface ViewSession {
   id: string;
