@@ -65,7 +65,7 @@ const contentTypeLabels = {
 const ExerciseDetail = () => {
   const { id } = useParams();
   const { user } = useAuthStore();
-  const { exercises, fetchPublicExercises, incrementViewCount } = useExerciseStore();
+  const { exercises, fetchPublicExercises, incrementViewCount, currentCorrection, fetchCorrectionByExerciseId } = useExerciseStore();
   const exercise = exercises.find((e) => e.id === id);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
@@ -86,6 +86,13 @@ const ExerciseDetail = () => {
       setHasViewed(true);
     }
   }, [exercise, hasViewed, id, user, incrementViewCount]);
+
+  // Récupérer la correction si elle existe
+  useEffect(() => {
+    if (exercise?.hasCorrection && id && !exercise.correctionIncluded) {
+      fetchCorrectionByExerciseId(id);
+    }
+  }, [exercise?.hasCorrection, exercise?.correctionIncluded, id, fetchCorrectionByExerciseId]);
 
   const handleCodeSubmit = (code: string) => {
     if (exercise && code === exercise.invitationCode) {
@@ -114,8 +121,14 @@ const ExerciseDetail = () => {
         window.open(exercise.mediaUrls[0], '_blank', 'noopener,noreferrer');
       }
       toast.success('Ouverture de l\'exercice...');
-    } else if (type === 'correction' && exercise.correctionUrl) {
-      window.open(exercise.correctionUrl, '_blank', 'noopener,noreferrer');
+    } else if (type === 'correction' && currentCorrection) {
+      if (currentCorrection.mediaItems && currentCorrection.mediaItems.length > 0) {
+        window.open(currentCorrection.mediaItems[0].url, '_blank', 'noopener,noreferrer');
+      } else if (currentCorrection.externalLinks && currentCorrection.externalLinks.length > 0) {
+        window.open(currentCorrection.externalLinks[0], '_blank', 'noopener,noreferrer');
+      } else if (currentCorrection.mediaUrls && currentCorrection.mediaUrls.length > 0) {
+        window.open(currentCorrection.mediaUrls[0], '_blank', 'noopener,noreferrer');
+      }
       toast.success('Ouverture de la correction...');
     }
   };
@@ -132,12 +145,15 @@ const ExerciseDetail = () => {
         link.click();
         toast.success('Téléchargement de l\'exercice...');
       }
-    } else if (type === 'correction' && exercise.correctionUrl) {
-      const link = document.createElement('a');
-      link.href = exercise.correctionUrl;
-      link.download = 'correction';
-      link.click();
-      toast.success('Téléchargement de la correction...');
+    } else if (type === 'correction' && currentCorrection) {
+      const firstMedia = currentCorrection.mediaItems?.[0];
+      if (firstMedia?.url) {
+        const link = document.createElement('a');
+        link.href = firstMedia.url;
+        link.download = firstMedia.name || 'correction';
+        link.click();
+        toast.success('Téléchargement de la correction...');
+      }
     }
   };
 
@@ -257,7 +273,7 @@ const ExerciseDetail = () => {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Eye className="h-4 w-4" />
-                    <span>{exercise.views || 0} vues</span>
+                    <span>Exercice</span>
                   </div>
                 </div>
 
@@ -327,18 +343,20 @@ const ExerciseDetail = () => {
                         </div>
                       </div>
                     </TabsTrigger>
-                    <TabsTrigger 
-                      value="correction" 
-                      className="data-[state=active]:bg-background data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary h-full"
-                    >
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="h-5 w-5" />
-                        <div className="text-left">
-                          <div className="font-semibold">Correction</div>
-                          <div className="text-xs text-muted-foreground">{exercise.hasCorrection ? 'Disponible' : 'Non disponible'}</div>
+                    {exercise.hasCorrection && (
+                      <TabsTrigger 
+                        value="correction" 
+                        className="data-[state=active]:bg-background data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary h-full"
+                      >
+                        <div className="flex items-center gap-2">
+                          <CheckCircle className="h-5 w-5" />
+                          <div className="text-left">
+                            <div className="font-semibold">Correction</div>
+                            <div className="text-xs text-muted-foreground">Disponible</div>
+                          </div>
                         </div>
-                      </div>
-                    </TabsTrigger>
+                      </TabsTrigger>
+                    )}
                   </TabsList>
                   
                   <TabsContent value="exercise" className="p-6">
@@ -389,72 +407,104 @@ const ExerciseDetail = () => {
                     )}
                   </TabsContent>
                   
-                  <TabsContent value="correction" className="p-6">
-                    <div className="mb-6">
-                      <h2 className="text-xl font-semibold mb-2 flex items-center gap-2">
-                        <CheckCircle className="h-5 w-5 text-green-600" />
-                        Correction de l'exercice
-                      </h2>
-                      <p className="text-muted-foreground">Consultez la solution complète</p>
-                    </div>
-                    
-                    {exercise.hasCorrection ? (
-                      <div className="space-y-6">
-                        <div className="p-6 rounded-lg bg-green-50 border border-green-200">
-                          <div className="flex items-start gap-4">
-                            <div className="flex-shrink-0">
-                              <CheckCircle className="h-10 w-10 text-green-600" />
-                            </div>
-                            <div>
-                              <h3 className="font-semibold text-green-800 mb-2">Correction disponible</h3>
-                              <p className="text-green-700 mb-4">
-                                {exercise.correctionIncluded 
-                                  ? 'La correction est incluse dans le fichier de l\'exercice' 
-                                  : 'La correction est disponible dans un fichier séparé'}
-                              </p>
-                              <div className="flex flex-wrap gap-3">
-                                <Button 
-                                  onClick={() => handleAccessContent('correction')}
-                                  className="bg-green-600 hover:bg-green-700"
-                                >
-                                  <ExternalLink className="h-4 w-4 mr-2" />
-                                  Consulter la correction
-                                </Button>
-                                {exercise.correctionUrl && (
-                                  <Button 
-                                    variant="outline" 
-                                    onClick={() => handleDownload('correction')}
-                                    className="border-green-200 text-green-700 hover:bg-green-50"
-                                  >
-                                    <Download className="h-4 w-4 mr-2" />
-                                    Télécharger
-                                  </Button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        
-                        {exercise.correctionNotes && (
-                          <div className="p-4 rounded-lg bg-blue-50 border border-blue-200">
-                            <div className="flex items-center gap-2 mb-2">
-                              <Lightbulb className="h-5 w-5 text-blue-600" />
-                              <h4 className="font-medium text-blue-800">Notes pédagogiques</h4>
-                            </div>
-                            <p className="text-blue-700 text-sm">{exercise.correctionNotes}</p>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="p-8 text-center">
-                        <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                        <h3 className="font-semibold mb-2">Correction non disponible</h3>
+                  {exercise.hasCorrection && (
+                    <TabsContent value="correction" className="p-6">
+                      <div className="mb-6">
+                        <h2 className="text-xl font-semibold mb-2 flex items-center gap-2">
+                          <CheckCircle className="h-5 w-5 text-green-600" />
+                          Correction de l'exercice
+                        </h2>
                         <p className="text-muted-foreground">
-                          Aucune correction n'est disponible pour cet exercice
+                          {exercise.correctionIncluded 
+                            ? 'La correction est incluse dans le fichier de l\'exercice' 
+                            : 'Consultez la solution complète'}
                         </p>
                       </div>
-                    )}
-                  </TabsContent>
+                      
+                      {canAccess ? (
+                        <div className="space-y-6">
+                          {exercise.correctionIncluded ? (
+                            <div className="p-6 rounded-lg bg-green-50 border border-green-200">
+                              <div className="flex items-start gap-4">
+                                <div className="flex-shrink-0">
+                                  <CheckCircle className="h-10 w-10 text-green-600" />
+                                </div>
+                                <div>
+                                  <h3 className="font-semibold text-green-800 mb-2">Correction incluse</h3>
+                                  <p className="text-green-700 mb-4">
+                                    La correction se trouve dans le fichier de l'exercice ci-dessus.
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          ) : currentCorrection ? (
+                            <>
+                              <MediaDisplay
+                                mediaItems={currentCorrection.mediaItems}
+                                externalLinks={currentCorrection.externalLinks}
+                                youtubeLinks={currentCorrection.youtubeLinks}
+                                mediaUrls={currentCorrection.mediaUrls}
+                                isDownloadable={currentCorrection.isDownloadable}
+                                canAccess={canAccess}
+                              />
+                              
+                              {currentCorrection.isDownloadable && (
+                                <div className="flex justify-end">
+                                  <Button 
+                                    variant="outline" 
+                                    onClick={() => {
+                                      const firstMedia = currentCorrection.mediaItems?.[0];
+                                      if (firstMedia?.url) {
+                                        const link = document.createElement('a');
+                                        link.href = firstMedia.url;
+                                        link.download = firstMedia.name || 'correction';
+                                        link.click();
+                                        toast.success('Téléchargement de la correction...');
+                                      }
+                                    }}
+                                    className="gap-2"
+                                  >
+                                    <Download className="h-4 w-4" />
+                                    Télécharger la correction
+                                  </Button>
+                                </div>
+                              )}
+                              
+                              {currentCorrection.description && (
+                                <div className="p-4 rounded-lg bg-blue-50 border border-blue-200">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <Lightbulb className="h-5 w-5 text-blue-600" />
+                                    <h4 className="font-medium text-blue-800">Notes pédagogiques</h4>
+                                  </div>
+                                  <p className="text-blue-700 text-sm">{currentCorrection.description}</p>
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <div className="p-8 text-center">
+                              <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                              <h3 className="font-semibold mb-2">Chargement...</h3>
+                              <p className="text-muted-foreground">
+                                Chargement de la correction en cours
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="p-8 text-center">
+                          <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                          <h3 className="font-semibold mb-2">Accès restreint</h3>
+                          <p className="text-muted-foreground mb-4">
+                            Entrez le code d'accès pour consulter la correction
+                          </p>
+                          <Button onClick={() => setShowCodeModal(true)}>
+                            <Lock className="h-4 w-4 mr-2" />
+                            Entrer le code
+                          </Button>
+                        </div>
+                      )}
+                    </TabsContent>
+                  )}
                 </Tabs>
               </CardContent>
             </Card>
@@ -495,12 +545,13 @@ const ExerciseDetail = () => {
                         Voir le profil
                       </Link>
                     </Button>
-                    <SubscribeButton
-                      targetUserId={exercise.teacherId}
-                      targetUserName={exercise.teacherName}
-                      showCount={true}
-                      className="w-full"
-                    />
+                    <div className="w-full">
+                      <SubscribeButton
+                        targetUserId={exercise.teacherId}
+                        targetUserName={exercise.teacherName}
+                        showCount={true}
+                      />
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -538,10 +589,7 @@ const ExerciseDetail = () => {
                     </Badge>
                   </div>
                   
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Vues</span>
-                    <span className="font-medium">{exercise.views || 0}</span>
-                  </div>
+
                   
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">Téléchargement</span>
