@@ -108,7 +108,7 @@ export const Footer = () => {
         </div>
 
         <div className="mt-12 border-t border-purple-200 pt-8 text-center text-sm text-gray-500">
-          <p>&copy; {new Date().getFullYear()} Studnet. Tous droits réservés.</p>
+          <p>&copy; {new Date().getFullYear()} Sahel Soft Edge. Tous droits réservés.</p>
         </div>
       </div>
 

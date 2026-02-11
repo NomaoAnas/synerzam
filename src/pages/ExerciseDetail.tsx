@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
@@ -27,9 +28,25 @@ import {
   Calendar,
   CheckCircle,
   Flag,
-  Play,
+  Eye,
+  User,
+  BookOpen,
+  Clock,
+  ChevronRight,
+  Share2,
+  Award,
+  Target,
+  Lightbulb,
+  BarChart3,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Progress } from '@/components/ui/progress';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 const contentTypeIcons = {
   pdf: FileText,
@@ -54,6 +71,7 @@ const ExerciseDetail = () => {
   const [showReportModal, setShowReportModal] = useState(false);
   const [hasAccess, setHasAccess] = useState(false);
   const [hasViewed, setHasViewed] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
 
   useEffect(() => {
     if (exercises.length === 0) {
@@ -61,7 +79,6 @@ const ExerciseDetail = () => {
     }
   }, [exercises.length, fetchPublicExercises]);
 
-  // Track view once per session
   useEffect(() => {
     if (exercise && !hasViewed && id) {
       trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
@@ -70,17 +87,100 @@ const ExerciseDetail = () => {
     }
   }, [exercise, hasViewed, id, user, incrementViewCount]);
 
+  const handleCodeSubmit = (code: string) => {
+    if (exercise && code === exercise.invitationCode) {
+      setHasAccess(true);
+      setShowCodeModal(false);
+      toast.success('Accès autorisé !');
+    } else {
+      toast.error('Code incorrect');
+    }
+  };
+
+  const handleAccessContent = (type: 'exercise' | 'correction') => {
+    if (!exercise) return;
+    
+    if (!canAccess) {
+      setShowCodeModal(true);
+      return;
+    }
+    
+    if (type === 'exercise') {
+      if (exercise.mediaItems && exercise.mediaItems.length > 0) {
+        window.open(exercise.mediaItems[0].url, '_blank', 'noopener,noreferrer');
+      } else if (exercise.externalLinks && exercise.externalLinks.length > 0) {
+        window.open(exercise.externalLinks[0], '_blank', 'noopener,noreferrer');
+      } else if (exercise.mediaUrls && exercise.mediaUrls.length > 0) {
+        window.open(exercise.mediaUrls[0], '_blank', 'noopener,noreferrer');
+      }
+      toast.success('Ouverture de l\'exercice...');
+    } else if (type === 'correction' && exercise.correctionUrl) {
+      window.open(exercise.correctionUrl, '_blank', 'noopener,noreferrer');
+      toast.success('Ouverture de la correction...');
+    }
+  };
+
+  const handleDownload = (type: 'exercise' | 'correction' = 'exercise') => {
+    if (!exercise) return;
+    
+    if (type === 'exercise') {
+      const firstMedia = exercise.mediaItems?.[0];
+      if (firstMedia?.url) {
+        const link = document.createElement('a');
+        link.href = firstMedia.url;
+        link.download = firstMedia.name || 'exercice';
+        link.click();
+        toast.success('Téléchargement de l\'exercice...');
+      }
+    } else if (type === 'correction' && exercise.correctionUrl) {
+      const link = document.createElement('a');
+      link.href = exercise.correctionUrl;
+      link.download = 'correction';
+      link.click();
+      toast.success('Téléchargement de la correction...');
+    }
+  };
+
+  const handleShare = async () => {
+    if (!exercise) return;
+    
+    setIsSharing(true);
+    const shareData = {
+      title: `Exercice: ${exercise.title}`,
+      text: exercise.description?.substring(0, 100) + '...',
+      url: window.location.href,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success('Lien copié dans le presse-papier !');
+      }
+    } catch (error) {
+      console.error('Error sharing:', error);
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
   if (!exercise) {
     return (
       <PageWrapper withWhiteContainer>
-        <div className="text-center py-20">
-          <FileText className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
+        <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
+          <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-6">
+            <BookOpen className="h-10 w-10 text-muted-foreground" />
+          </div>
           <h1 className="text-2xl font-bold mb-2">Exercice non trouvé</h1>
-          <p className="text-muted-foreground mb-6">
+          <p className="text-muted-foreground mb-6 max-w-md">
             L'exercice demandé n'existe pas ou n'est pas accessible.
           </p>
-          <Button asChild>
-            <Link to="/exercises">Retour aux exercices</Link>
+          <Button asChild className="px-6">
+            <Link to="/exercises" className="flex items-center gap-2">
+              <ArrowLeft className="h-4 w-4" />
+              Retour aux exercices
+            </Link>
           </Button>
         </div>
       </PageWrapper>
@@ -91,222 +191,419 @@ const ExerciseDetail = () => {
   const isPrivate = exercise.visibility === 'private';
   const canAccess = !isPrivate || hasAccess;
 
-  const handleCodeSubmit = (code: string) => {
-    if (code === exercise.invitationCode) {
-      setHasAccess(true);
-      setShowCodeModal(false);
-      toast.success('Accès autorisé !');
-    } else {
-      toast.error('Code incorrect');
-    }
-  };
-
-  const handleAccessContent = (type: 'exercise' | 'correction') => {
-    if (!canAccess) {
-      setShowCodeModal(true);
-      return;
-    }
-    toast.success(`Ouverture ${type === 'exercise' ? 'de l\'exercice' : 'de la correction'}...`);
-  };
-
   return (
     <PageWrapper withWhiteContainer>
-      <div>
-        <Button variant="ghost" asChild className="mb-6">
-          <Link to="/exercises" className="flex items-center gap-2">
-            <ArrowLeft className="h-4 w-4" />
-            Retour aux exercices
-          </Link>
-      </Button>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        {/* Breadcrumb */}
+        <nav className="mb-6 lg:mb-8">
+          <ol className="flex items-center text-sm text-muted-foreground">
+            <li>
+              <Link to="/exercises" className="hover:text-primary transition-colors">
+                Exercices
+              </Link>
+            </li>
+            <ChevronRight className="h-4 w-4 mx-2" />
+            <li className="font-medium text-primary truncate max-w-xs md:max-w-md">
+              {exercise.title}
+            </li>
+          </ol>
+        </nav>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        {/* Main Content */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card className="shadow-card">
-            <CardContent className="pt-6">
-              <div className="flex flex-wrap items-center gap-3 mb-4">
-                <Badge variant="outline" className="text-sm">
-                  {exercise.discipline}
-                </Badge>
-                <Badge variant="secondary" className="gap-1">
-                  <ContentIcon className="h-3 w-3" />
-                  {contentTypeLabels[exercise.typeFile] || exercise.typeFile}
-                </Badge>
-                {exercise.visibility === 'public' ? (
-                  <Badge className="badge-public">
-                    <Globe className="mr-1 h-3 w-3" />
-                    Public
+        <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6 lg:space-y-8">
+            {/* Hero Section */}
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-6 lg:p-8 border border-primary/10">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -translate-y-16 translate-x-16"></div>
+              <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full translate-y-12 -translate-x-12"></div>
+              
+              <div className="relative">
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20">
+                    {exercise.discipline}
                   </Badge>
-                ) : (
-                  <Badge className="badge-private">
-                    <Lock className="mr-1 h-3 w-3" />
-                    Privé
+                  <Badge variant="outline" className="flex items-center gap-1.5">
+                    <ContentIcon className="h-3.5 w-3.5" />
+                    {contentTypeLabels[exercise.typeFile] || exercise.typeFile}
                   </Badge>
-                )}
+                  {isPrivate ? (
+                    <Badge variant="outline" className="border-orange-200 text-orange-700 bg-orange-50">
+                      <Lock className="h-3.5 w-3.5 mr-1" />
+                      Privé
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" className="border-green-200 text-green-700 bg-green-50">
+                      <Globe className="h-3.5 w-3.5 mr-1" />
+                      Public
+                    </Badge>
+                  )}
+                </div>
+
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight mb-4">
+                  {exercise.title}
+                </h1>
+
+                <p className="text-lg text-muted-foreground leading-relaxed mb-6">
+                  {exercise.description}
+                </p>
+
+                {/* Stats */}
+                <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-6">
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="h-4 w-4" />
+                    <span>
+                      Publié le {new Date(exercise.createdAt).toLocaleDateString('fr-FR')}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Eye className="h-4 w-4" />
+                    <span>{exercise.views || 0} vues</span>
+                  </div>
+                </div>
+
+                {/* Quick Actions */}
+                <div className="flex flex-wrap gap-3">
+                  {canAccess ? (
+                    <>
+                      <Button 
+                        size="lg" 
+                        onClick={() => handleAccessContent('exercise')}
+                        className="bg-primary hover:bg-primary/90 shadow-lg"
+                      >
+                        <FileText className="h-5 w-5 mr-2" />
+                        Voir l'exercice
+                      </Button>
+                      
+                      {exercise.isDownloadable && (
+                        <Button 
+                          size="lg" 
+                          variant="outline" 
+                          onClick={() => handleDownload('exercise')}
+                          className="border-primary/20 hover:border-primary hover:bg-primary/5"
+                        >
+                          <Download className="h-5 w-5 mr-2" />
+                          Télécharger
+                        </Button>
+                      )}
+
+                      <Button 
+                        size="lg" 
+                        variant="ghost" 
+                        onClick={handleShare}
+                        disabled={isSharing}
+                      >
+                        <Share2 className="h-5 w-5 mr-2" />
+                        Partager
+                      </Button>
+                    </>
+                  ) : (
+                    <Button 
+                      size="lg" 
+                      onClick={() => setShowCodeModal(true)}
+                      className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white"
+                    >
+                      <Lock className="h-5 w-5 mr-2" />
+                      Entrer le code d'accès
+                    </Button>
+                  )}
+                </div>
               </div>
+            </div>
 
-              <h1 className="text-2xl md:text-3xl font-bold font-display mb-4">
-                {exercise.title}
-              </h1>
-
-              <p className="text-muted-foreground leading-relaxed mb-6">
-                {exercise.description}
-              </p>
-
-              <div className="flex items-center gap-2 text-success mb-6">
-                <CheckCircle className="h-5 w-5" />
-                <span className="font-medium">Correction disponible</span>
-              </div>
-
-              {canAccess ? (
+            {/* Content Tabs */}
+            <Card className="border shadow-sm hover:shadow-md transition-shadow">
+              <CardContent className="p-0">
                 <Tabs defaultValue="exercise" className="w-full">
-                  <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="exercise" className="gap-2">
-                      <ContentIcon className="h-4 w-4" />
-                      Exercice
-                    </TabsTrigger>
-                    <TabsTrigger value="correction" className="gap-2">
-                      <CheckCircle className="h-4 w-4" />
-                      Correction
-                    </TabsTrigger>
-                  </TabsList>
-                  <TabsContent value="exercise" className="mt-6 space-y-4">
-                    {canAccess && (
-                      <MediaDisplay
-                        mediaItems={exercise.mediaItems}
-                        externalLinks={exercise.externalLinks}
-                        youtubeLinks={exercise.youtubeLinks}
-                        mediaUrls={exercise.mediaUrls}
-                        isDownloadable={exercise.isDownloadable}
-                        canAccess={canAccess}
-                      />
-                    )}
-                  </TabsContent>
-                  <TabsContent value="correction" className="mt-6">
-                    {exercise.hasCorrection ? (
-                      <div className="p-6 rounded-lg bg-success/5 border border-success/20 text-center">
-                        <CheckCircle className="mx-auto h-12 w-12 text-success mb-4" />
-                        <h3 className="font-semibold mb-2">Correction disponible</h3>
-                        <p className="text-sm text-muted-foreground mb-4">
-                          Consultez la correction de cet exercice
-                        </p>
-                        <div className="flex flex-wrap justify-center gap-3">
-                          <Button onClick={() => handleAccessContent('correction')} className="bg-success text-success-foreground hover:bg-success/90">
-                            <ExternalLink className="h-4 w-4 mr-2" />
-                            Consulter la correction
-                          </Button>
+                  <TabsList className="w-full grid grid-cols-2 h-14 rounded-none border-b bg-muted/30">
+                    <TabsTrigger 
+                      value="exercise" 
+                      className="data-[state=active]:bg-background data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary h-full"
+                    >
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-5 w-5" />
+                        <div className="text-left">
+                          <div className="font-semibold">Exercice</div>
+                          <div className="text-xs text-muted-foreground">Consulter l'énoncé</div>
                         </div>
                       </div>
+                    </TabsTrigger>
+                    <TabsTrigger 
+                      value="correction" 
+                      className="data-[state=active]:bg-background data-[state=active]:shadow-none rounded-none border-b-2 border-transparent data-[state=active]:border-primary h-full"
+                    >
+                      <div className="flex items-center gap-2">
+                        <CheckCircle className="h-5 w-5" />
+                        <div className="text-left">
+                          <div className="font-semibold">Correction</div>
+                          <div className="text-xs text-muted-foreground">{exercise.hasCorrection ? 'Disponible' : 'Non disponible'}</div>
+                        </div>
+                      </div>
+                    </TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="exercise" className="p-6">
+                    <div className="mb-6">
+                      <h2 className="text-xl font-semibold mb-2 flex items-center gap-2">
+                        <Target className="h-5 w-5 text-primary" />
+                        Énoncé de l'exercice
+                      </h2>
+                      <p className="text-muted-foreground">Consultez et téléchargez l'exercice complet</p>
+                    </div>
+                    
+                    {canAccess ? (
+                      <div className="space-y-6">
+                        <MediaDisplay
+                          mediaItems={exercise.mediaItems}
+                          externalLinks={exercise.externalLinks}
+                          youtubeLinks={exercise.youtubeLinks}
+                          mediaUrls={exercise.mediaUrls}
+                          isDownloadable={exercise.isDownloadable}
+                          canAccess={canAccess}
+                        />
+                        
+                        {exercise.isDownloadable && (
+                          <div className="flex justify-end">
+                            <Button 
+                              variant="outline" 
+                              onClick={() => handleDownload('exercise')}
+                              className="gap-2"
+                            >
+                              <Download className="h-4 w-4" />
+                              Télécharger l'exercice
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                     ) : (
-                      <div className="p-6 rounded-lg bg-muted/30 border border-muted text-center">
-                        <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                        <h3 className="font-semibold mb-2">Pas de correction</h3>
-                        <p className="text-sm text-muted-foreground">
+                      <div className="p-8 text-center">
+                        <Lock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                        <h3 className="font-semibold mb-2">Accès restreint</h3>
+                        <p className="text-muted-foreground mb-4">
+                          Entrez le code d'accès pour consulter cet exercice
+                        </p>
+                        <Button onClick={() => setShowCodeModal(true)}>
+                          <Lock className="h-4 w-4 mr-2" />
+                          Entrer le code
+                        </Button>
+                      </div>
+                    )}
+                  </TabsContent>
+                  
+                  <TabsContent value="correction" className="p-6">
+                    <div className="mb-6">
+                      <h2 className="text-xl font-semibold mb-2 flex items-center gap-2">
+                        <CheckCircle className="h-5 w-5 text-green-600" />
+                        Correction de l'exercice
+                      </h2>
+                      <p className="text-muted-foreground">Consultez la solution complète</p>
+                    </div>
+                    
+                    {exercise.hasCorrection ? (
+                      <div className="space-y-6">
+                        <div className="p-6 rounded-lg bg-green-50 border border-green-200">
+                          <div className="flex items-start gap-4">
+                            <div className="flex-shrink-0">
+                              <CheckCircle className="h-10 w-10 text-green-600" />
+                            </div>
+                            <div>
+                              <h3 className="font-semibold text-green-800 mb-2">Correction disponible</h3>
+                              <p className="text-green-700 mb-4">
+                                {exercise.correctionIncluded 
+                                  ? 'La correction est incluse dans le fichier de l\'exercice' 
+                                  : 'La correction est disponible dans un fichier séparé'}
+                              </p>
+                              <div className="flex flex-wrap gap-3">
+                                <Button 
+                                  onClick={() => handleAccessContent('correction')}
+                                  className="bg-green-600 hover:bg-green-700"
+                                >
+                                  <ExternalLink className="h-4 w-4 mr-2" />
+                                  Consulter la correction
+                                </Button>
+                                {exercise.correctionUrl && (
+                                  <Button 
+                                    variant="outline" 
+                                    onClick={() => handleDownload('correction')}
+                                    className="border-green-200 text-green-700 hover:bg-green-50"
+                                  >
+                                    <Download className="h-4 w-4 mr-2" />
+                                    Télécharger
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {exercise.correctionNotes && (
+                          <div className="p-4 rounded-lg bg-blue-50 border border-blue-200">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Lightbulb className="h-5 w-5 text-blue-600" />
+                              <h4 className="font-medium text-blue-800">Notes pédagogiques</h4>
+                            </div>
+                            <p className="text-blue-700 text-sm">{exercise.correctionNotes}</p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="p-8 text-center">
+                        <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                        <h3 className="font-semibold mb-2">Correction non disponible</h3>
+                        <p className="text-muted-foreground">
                           Aucune correction n'est disponible pour cet exercice
                         </p>
                       </div>
                     )}
                   </TabsContent>
                 </Tabs>
-              ) : (
-                <Button size="lg" onClick={() => setShowCodeModal(true)} className="gradient-secondary">
-                  <Lock className="h-4 w-4 mr-2" />
-                  Entrer le code d'accès
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-          <CommentSection contentType="exercise" contentId={exercise.id} />
-        </div>
+              </CardContent>
+            </Card>
 
-        {/* Sidebar */}
-        <div className="space-y-6">
-          <Card className="shadow-soft">
-            <CardContent className="pt-6">
-              <h3 className="font-semibold mb-4">Créé par</h3>
-              <Link to={`/profile/${exercise.teacherId}`} className="flex items-center gap-3 group">
-                <Avatar className="h-12 w-12">
-                  <AvatarImage src={exercise.teacherAvatar} alt={exercise.teacherName} />
-                  <AvatarFallback className="gradient-primary text-primary-foreground">
-                    {exercise.teacherName.split(' ').map((n) => n[0]).join('')}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-medium group-hover:text-primary transition-colors">
-                    {exercise.teacherName}
-                  </p>
-                  <p className="text-sm text-muted-foreground">Enseignant</p>
-                </div>
-              </Link>
+            {/* Comment Section */}
+            <Card className="border shadow-sm">
+              <CardContent className="p-6">
+                <CommentSection contentType="exercise" contentId={exercise.id} />
+              </CardContent>
+            </Card>
+          </div>
 
-              <Button variant="outline" className="w-full mt-4" asChild>
-                <Link to={`/profile/${exercise.teacherId}`}>
-                  Voir le profil
-                </Link>
-              </Button>
-              
-              <div className="mt-3">
-                <SubscribeButton
-                  targetUserId={exercise.teacherId}
-                  targetUserName={exercise.teacherName}
-                  showCount={true}
-                />
-              </div>
-            </CardContent>
-          </Card>
+          {/* Sidebar */}
+          <div className="space-y-6 lg:space-y-8">
+            {/* Author Card */}
+            <Card className="border shadow-sm">
+              <CardContent className="p-6">
+                <h3 className="font-semibold text-lg mb-4">Créé par</h3>
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-14 w-14 border-2 border-primary/10">
+                      <AvatarImage src={exercise.teacherAvatar} alt={exercise.teacherName} />
+                      <AvatarFallback className="bg-primary/10 text-primary">
+                        <User className="h-6 w-6" />
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <h4 className="font-semibold">{exercise.teacherName}</h4>
+                    </div>
+                  </div>
+                  
+                  <Separator />
+                  
+                  <div className="space-y-3">
+                    <Button variant="outline" className="w-full" asChild>
+                      <Link to={`/profile/${exercise.teacherId}`} className="flex items-center justify-center gap-2">
+                        <User className="h-4 w-4" />
+                        Voir le profil
+                      </Link>
+                    </Button>
+                    <SubscribeButton
+                      targetUserId={exercise.teacherId}
+                      targetUserName={exercise.teacherName}
+                      showCount={true}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
 
-          {/* Details Card */}
-          <Card className="shadow-soft">
-            <CardContent className="pt-6">
-              <h3 className="font-semibold mb-4">Informations</h3>
-              <div className="space-y-3 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Calendar className="h-4 w-4" />
-                  <span>
-                    Publié le{' '}
-                    {new Date(exercise.createdAt).toLocaleDateString('fr-FR', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    })}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <ContentIcon className="h-4 w-4" />
-                  <span>Exercice : {contentTypeLabels[exercise.typeFile] || exercise.typeFile}</span>
-                </div>
-                {exercise.hasCorrection && (
-                  <div className="flex items-center gap-2 text-success">
-                    <CheckCircle className="h-4 w-4" />
-                    <span>
-                      {exercise.correctionIncluded 
-                        ? 'Correction incluse dans le fichier' 
-                        : 'Correction séparée disponible'}
+            {/* Exercise Details */}
+            <Card className="border shadow-sm">
+              <CardContent className="p-6">
+                <h3 className="font-semibold text-lg mb-4">Informations</h3>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Type</span>
+                    <span className="font-medium flex items-center gap-1.5">
+                      <ContentIcon className="h-4 w-4" />
+                      {contentTypeLabels[exercise.typeFile] || exercise.typeFile}
                     </span>
                   </div>
-                )}
-                {isPrivate && (
-                  <div className="flex items-center gap-2 text-warning">
-                    <Lock className="h-4 w-4" />
-                    <span>Code d'accès requis</span>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Discipline</span>
+                    <span className="font-medium">{exercise.discipline}</span>
                   </div>
-                )}
-              </div>
-              
-              {/* Bouton de signalement */}
-              <div className="mt-6 pt-6 border-t">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowReportModal(true)}
-                  className="w-full text-muted-foreground hover:text-orange-600"
-                >
-                  <Flag className="h-4 w-4 mr-2" />
-                  Signaler cet exercice
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Visibilité</span>
+                    <Badge variant={isPrivate ? "outline" : "secondary"} className={isPrivate ? "bg-orange-50 text-orange-700 border-orange-200" : ""}>
+                      {isPrivate ? 'Privé' : 'Public'}
+                    </Badge>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Correction</span>
+                    <Badge variant={exercise.hasCorrection ? "outline" : "secondary"} className={exercise.hasCorrection ? "bg-green-50 text-green-700 border-green-200" : "bg-muted"}>
+                      {exercise.hasCorrection ? 'Disponible' : 'Non disponible'}
+                    </Badge>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Vues</span>
+                    <span className="font-medium">{exercise.views || 0}</span>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Téléchargement</span>
+                    <Badge variant={exercise.isDownloadable ? "outline" : "secondary"} className={exercise.isDownloadable ? "bg-blue-50 text-blue-700 border-blue-200" : "bg-muted"}>
+                      {exercise.isDownloadable ? 'Autorisé' : 'Interdit'}
+                    </Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Quick Actions */}
+            <Card className="border shadow-sm">
+              <CardContent className="p-6">
+                <h3 className="font-semibold text-lg mb-4">Actions rapides</h3>
+                <div className="space-y-3">
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start"
+                    onClick={() => setShowReportModal(true)}
+                  >
+                    <Flag className="h-4 w-4 mr-3" />
+                    Signaler cet exercice
+                  </Button>
+                  
+                  <Button 
+                    variant="outline" 
+                    className="w-full justify-start"
+                    onClick={handleShare}
+                    disabled={isSharing}
+                  >
+                    <Share2 className="h-4 w-4 mr-3" />
+                    Partager cet exercice
+                  </Button>
+                  
+                  {exercise.isDownloadable && canAccess && (
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => handleDownload('exercise')}
+                    >
+                      <Download className="h-4 w-4 mr-3" />
+                      Télécharger l'exercice
+                    </Button>
+                  )}
+                  
+                  {exercise.hasCorrection && canAccess && (
+                    <Button 
+                      variant="outline" 
+                      className="w-full justify-start"
+                      onClick={() => handleAccessContent('correction')}
+                    >
+                      <CheckCircle className="h-4 w-4 mr-3" />
+                      Voir la correction
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+           
+          </div>
         </div>
       </div>
 
@@ -324,7 +621,6 @@ const ExerciseDetail = () => {
         contentId={exercise.id}
         contentTitle={exercise.title}
       />
-      </div>
     </PageWrapper>
   );
 };
