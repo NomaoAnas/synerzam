@@ -1,115 +1,131 @@
 import { useEffect, useState } from 'react';
-import { CourseCard } from '@/components/cards/CourseCard';
-import { ExerciseCard } from '@/components/cards/ExerciseCard';
-import { TestCard } from '@/components/cards/TestCard';
+import { Link } from 'react-router-dom';
+import { collection, getCountFromServer } from 'firebase/firestore';
+import { ArrowRight } from 'lucide-react';
+import { db } from '@/services/firebase';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
-import { useTestStore } from '@/store/testStore';
-import { BookOpen, FileEdit, ClipboardList, Users } from 'lucide-react';
-import { HeroSection } from '@/components/home/HeroSection';
-import { ContentSection } from '@/components/home/ContentSection';
-import { CTASection } from '@/components/home/CTASection';
-import { collection, getCountFromServer } from 'firebase/firestore';
-import { db } from '@/services/firebase';
+import { HeroSection, type HeroStats } from '@/components/home/HeroSection';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { ContentGrid } from '@/components/cards/ContentGrid';
+import { DisciplineShelf } from '@/components/home/DisciplineShelf';
+import { Button } from '@/components/ui/button';
 
 const Index = () => {
-  const { courses, fetchPublicCourses } = useCourseStore();
-  const { exercises, fetchPublicExercises } = useExerciseStore();
-  const { tests, fetchPublicTests } = useTestStore();
-  
-  const [stats, setStats] = useState([
-    { icon: BookOpen, label: 'Cours', value: 0, color: 'text-primary' },
-    { icon: FileEdit, label: 'Exercices', value: 0, color: 'text-secondary' },
-    { icon: ClipboardList, label: 'Tests', value: 0, color: 'text-success' },
-    { icon: Users, label: 'Utilisateurs', value: 0, color: 'text-warning' },
-  ]);
+  const { courses, fetchPublicCourses, loading: coursesLoading } = useCourseStore();
+  const { exercises, fetchPublicExercises, loading: exercisesLoading } = useExerciseStore();
+  const [stats, setStats] = useState<HeroStats>();
 
   useEffect(() => {
     fetchPublicCourses();
     fetchPublicExercises();
-    fetchPublicTests();
-    
-    // Récupérer les statistiques depuis Firestore
-    const fetchStats = async () => {
+  }, [fetchPublicCourses, fetchPublicExercises]);
+
+  useEffect(() => {
+    const loadCounts = async () => {
       try {
-        const [coursesSnap, exercisesSnap, testsSnap, usersSnap] = await Promise.all([
+        const [coursesCount, exercisesCount, usersCount] = await Promise.all([
           getCountFromServer(collection(db, 'courses')),
           getCountFromServer(collection(db, 'exercises')),
-          getCountFromServer(collection(db, 'tests')),
           getCountFromServer(collection(db, 'users')),
         ]);
 
-        setStats([
-          { icon: BookOpen, label: 'Cours', value: coursesSnap.data().count, color: 'text-primary' },
-          { icon: FileEdit, label: 'Exercices', value: exercisesSnap.data().count, color: 'text-secondary' },
-          { icon: ClipboardList, label: 'Tests', value: testsSnap.data().count, color: 'text-success' },
-          { icon: Users, label: 'Utilisateurs', value: usersSnap.data().count, color: 'text-warning' },
-        ]);
+        setStats({
+          documents: coursesCount.data().count + exercisesCount.data().count,
+          contributors: usersCount.data().count,
+        });
       } catch (error) {
-        console.error('Erreur lors de la récupération des statistiques:', error);
+        // Le bandeau de chiffres est facultatif : on le masque plutôt que d'échouer.
+        console.error('Chargement des compteurs impossible', error);
       }
     };
 
-    fetchStats();
-  }, [fetchPublicCourses, fetchPublicExercises, fetchPublicTests]);
+    loadCounts();
+  }, []);
 
-  // Get the 3 most recent items
-  const recentCourses = courses.slice(0, 3);
+  const recentCourses = courses.slice(0, 6);
   const recentExercises = exercises.slice(0, 3);
-  const recentTests = tests.slice(0, 3);
 
   return (
-    <div className="flex flex-col bg-gradient-to-b from-purple-50 via-purple-25 to-white min-h-screen">
-      {/* Hero Section with Stats */}
+    <>
       <HeroSection stats={stats} />
 
-      {/* Recent Courses */}
-      {recentCourses.length > 0 && (
-        <ContentSection
-          title="Cours récents"
-          description="Découvrez les derniers cours publiés par nos enseignants"
-          linkTo="/courses"
-          linkText="Voir tous les cours"
-          bgClass="bg-transparent"
-        >
-          {recentCourses.map((course) => (
-            <CourseCard key={course.id} course={course} />
-          ))}
-        </ContentSection>
-      )}
+      <div className="page-container py-16 md:py-20">
+        <section aria-labelledby="derniers-cours">
+          <SectionHeading
+            title="Derniers cours déposés"
+            description="Les documents les plus récemment partagés par la communauté."
+            linkTo="/courses"
+            linkLabel="Tous les cours"
+          />
+          <ContentGrid
+            kind="course"
+            items={recentCourses}
+            loading={coursesLoading && courses.length === 0}
+            skeletonCount={6}
+            emptyTitle="La bibliothèque est encore vide"
+            emptyDescription="Soyez la première personne à déposer un cours : il sera visible ici."
+            emptyAction={
+              <Button asChild>
+                <Link to="/dashboard?action=publish">Publier un cours</Link>
+              </Button>
+            }
+          />
+        </section>
 
-      {/* Recent Exercises */}
-      {recentExercises.length > 0 && (
-        <ContentSection
-          title="Exercices corrigés"
-          description="Pratiquez avec des exercices accompagnés de corrections détaillées"
-          linkTo="/exercises"
-          linkText="Voir tous les exercices"
-          bgClass="bg-transparent"
-        >
-          {recentExercises.map((exercise) => (
-            <ExerciseCard key={exercise.id} exercise={exercise} />
-          ))}
-        </ContentSection>
-      )}
+        <section className="mt-20" aria-labelledby="disciplines">
+          <SectionHeading title="Par discipline" description="Trouvez directement la matière qui vous intéresse." />
+          <DisciplineShelf />
+        </section>
 
-      {/* Recent Tests */}
-      {recentTests.length > 0 && (
-        <ContentSection
-          title="Tests en ligne"
-          description="Évaluez vos connaissances avec nos QCM interactifs"
-          linkTo="/tests"
-          linkText="Voir tous les tests"
-          bgClass="bg-transparent"
-        >
-          {recentTests.map((test) => (
-            <TestCard key={test.id} test={test} />
-          ))}
-        </ContentSection>
-      )}
+        {(exercisesLoading || recentExercises.length > 0) && (
+          <section className="mt-20" aria-labelledby="derniers-exercices">
+            <SectionHeading
+              title="Exercices corrigés"
+              description="Des énoncés accompagnés de leur correction, pour s'entraîner seul."
+              linkTo="/exercises"
+              linkLabel="Tous les exercices"
+            />
+            <ContentGrid
+              kind="exercise"
+              items={recentExercises}
+              loading={exercisesLoading && exercises.length === 0}
+              skeletonCount={3}
+            />
+          </section>
+        )}
 
-      
-    </div>
+        {/* Invitation à contribuer, en aplat d'encre */}
+        <section className="mt-20 overflow-hidden rounded-lg bg-ink px-6 py-12 text-ink-foreground md:px-12 md:py-16">
+          <div className="max-w-2xl">
+            <span className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-ink-foreground/50">
+              Contribuer
+            </span>
+            <h2 className="mt-3 text-ink-foreground">Un document utile dort sur votre ordinateur ?</h2>
+            <p className="mt-4 text-base leading-relaxed text-ink-foreground/75">
+              Déposez-le en quelques minutes. Vous choisissez s'il est public ou réservé aux personnes à qui
+              vous donnez le code d'accès, et s'il peut être téléchargé.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link to="/dashboard?action=publish">
+                  Publier un document
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-ink-foreground/25 bg-transparent text-ink-foreground hover:bg-ink-foreground/10 hover:text-ink-foreground"
+              >
+                <Link to="/courses">Explorer d'abord</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </>
   );
 };
 

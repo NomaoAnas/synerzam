@@ -1,226 +1,152 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useAuthStore } from '@/store/authStore';
-import { useCourseStore } from '@/store/courseStore';
-import { statisticsService } from '@/services/statisticsService';
-import type { CourseStatistics, ExerciseStatistics, TestStatistics } from '@/types';
-import { useExerciseStore } from '@/store/exerciseStore';
-import { useTestStore } from '@/store/testStore';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PublishCourseModal } from '@/components/modals/PublishCourseModal';
 import { PublishExerciseModal } from '@/components/modals/PublishExerciseModal';
-import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
+import { PublishChoiceDialog } from '@/components/modals/PublishChoiceDialog';
+import { DashboardSidebar, type DashboardSection } from '@/components/dashboard/DashboardSidebar';
 import { OverviewSection } from '@/components/dashboard/OverviewSection';
 import { CoursesSection } from '@/components/dashboard/CoursesSection';
 import { ExercisesSection } from '@/components/dashboard/ExercisesSection';
-import { TestsSection } from '@/components/dashboard/TestsSection';
-import { AnalyticsSection } from '@/components/dashboard/AnalyticsSection';
-import { UserTestsSection } from '@/components/dashboard/UserTestsSection';
-import { Menu, X } from 'lucide-react';
+import { useAuthStore } from '@/store/authStore';
+import { useCourseStore } from '@/store/courseStore';
+import { useExerciseStore } from '@/store/exerciseStore';
+import { useContentStats } from '@/hooks/useContentStats';
 
-type Section = 'overview' | 'analytics' | 'courses' | 'exercises' | 'tests' | 'passed-tests';
+const SECTIONS: DashboardSection[] = ['overview', 'courses', 'exercises'];
 
 export default function Dashboard() {
   const { user } = useAuthStore();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [choiceOpen, setChoiceOpen] = useState(false);
   const [publishCourseOpen, setPublishCourseOpen] = useState(false);
   const [publishExerciseOpen, setPublishExerciseOpen] = useState(false);
-  const [allStatistics, setAllStatistics] = useState<{
-    courses: Map<string, CourseStatistics>;
-    exercises: Map<string, ExerciseStatistics>;
-    tests: Map<string, TestStatistics>;
-  }>({ courses: new Map(), exercises: new Map(), tests: new Map() });
-  
+
   const { courses, fetchTeacherCourses, loading: coursesLoading } = useCourseStore();
   const { exercises, fetchTeacherExercises, loading: exercisesLoading } = useExerciseStore();
-  const { tests, fetchTeacherTests, loading: testsLoading } = useTestStore();
 
-  const currentSection = (searchParams.get('section') || 'overview') as Section;
+  const requested = searchParams.get('section') as DashboardSection | null;
+  const section: DashboardSection = requested && SECTIONS.includes(requested) ? requested : 'overview';
+
+  const refresh = useCallback(() => {
+    if (!user?.id) return;
+    fetchTeacherCourses(user.id);
+    fetchTeacherExercises(user.id);
+  }, [user?.id, fetchTeacherCourses, fetchTeacherExercises]);
 
   useEffect(() => {
-    
-    if (user?.id) {
-      fetchTeacherCourses(user.id);
-      fetchTeacherExercises(user.id);
-      fetchTeacherTests(user.id);
-    }
-  }, [user?.id, fetchTeacherCourses, fetchTeacherExercises, fetchTeacherTests]);
+    refresh();
+  }, [refresh]);
 
-  // Charger les statistiques pour tous les contenus
+  // La barre de navigation renvoie ici avec ?action=publish
   useEffect(() => {
-    const loadAllStats = async () => {
-      const courseStats = new Map<string, CourseStatistics>();
-      const exerciseStats = new Map<string, ExerciseStatistics>();
-      const testStats = new Map<string, TestStatistics>();
+    if (searchParams.get('action') !== 'publish') return;
+    setChoiceOpen(true);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete('action');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [searchParams, setSearchParams]);
 
-      await Promise.all([
-        ...courses.map(async c => {
-          const stats = await statisticsService.getCourseStatistics(c.id);
-          courseStats.set(c.id, stats);
-        }),
-        ...exercises.map(async e => {
-          const stats = await statisticsService.getExerciseStatistics(e.id);
-          exerciseStats.set(e.id, stats);
-        }),
-        ...tests.map(async t => {
-          const stats = await statisticsService.getTestStatistics(t.id);
-          testStats.set(t.id, stats);
-        })
-      ]);
+  const courseStats = useContentStats(
+    'courseStatistics',
+    useMemo(() => courses.map((course) => course.id), [courses]),
+  );
+  const exerciseStats = useContentStats(
+    'exerciseStatistics',
+    useMemo(() => exercises.map((exercise) => exercise.id), [exercises]),
+  );
 
-      setAllStatistics({ courses: courseStats, exercises: exerciseStats, tests: testStats });
-    };
-
-    if (courses.length > 0 || exercises.length > 0 || tests.length > 0) {
-      loadAllStats();
-    }
-  }, [courses, exercises, tests]);
-
-  
-
-  const setSection = (section: Section) => {
-    setSearchParams({ section });
-    setSidebarOpen(false);
-    // Scroll automatique vers le haut du contenu principal
-    const mainContent = document.querySelector('main');
-    if (mainContent) {
-      mainContent.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  // Stats calculation avec les statistiques séparées
-  const stats = {
-    totalCourses: courses.length,
-    totalExercises: exercises.length,
-    totalTests: tests.length,
-    totalViews: Array.from(allStatistics.courses.values()).reduce((sum, s) => sum + (s.viewsCount || 0), 0) +
-                Array.from(allStatistics.exercises.values()).reduce((sum, s) => sum + (s.viewsCount || 0), 0) +
-                Array.from(allStatistics.tests.values()).reduce((sum, s) => sum + (s.viewsCount || 0), 0),
-    totalDownloads: Array.from(allStatistics.courses.values()).reduce((sum, s) => sum + (s.downloadCount || 0), 0) +
-                    Array.from(allStatistics.exercises.values()).reduce((sum, s) => sum + (s.downloadCount || 0), 0),
-    totalLikes: Array.from(allStatistics.courses.values()).reduce((sum, s) => sum + (s.likeCount || 0), 0) +
-                Array.from(allStatistics.exercises.values()).reduce((sum, s) => sum + (s.likeCount || 0), 0) +
-                Array.from(allStatistics.tests.values()).reduce((sum, s) => sum + (s.likeCount || 0), 0),
-    totalParticipants: Array.from(allStatistics.tests.values()).reduce((sum, s) => sum + (s.participantCount || 0), 0),
-  };
-
-  const handleCourseSuccess = () => {
-    if (user?.id) {
-      fetchTeacherCourses(user.id);
-    }
-  };
-
-  const handleExerciseSuccess = () => {
-    if (user?.id) {
-      fetchTeacherExercises(user.id);
-    }
+  const goTo = (next: DashboardSection) => {
+    setSearchParams({ section: next });
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
   return (
-    <div className="h-screen flex flex-col bg-violet-50">
-      {/* Mobile Header */}
-      <div className="lg:hidden flex-shrink-0 bg-white border-b border-border shadow-sm">
-        <div className="flex items-center justify-between p-4">
-          <h1 className="text-xl font-bold text-violet-600">
-            Tableau de bord
-          </h1>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="lg:hidden"
-          >
-            {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+    <div className="flex min-h-[calc(100vh-4rem)]">
+      <DashboardSidebar
+        currentSection={section}
+        coursesCount={courses.length}
+        exercisesCount={exercises.length}
+        onSectionChange={goTo}
+        sidebarOpen={sidebarOpen}
+        onCloseSidebar={() => setSidebarOpen(false)}
+      />
+
+      <div className="min-w-0 flex-1">
+        <div className="border-b border-border px-4 py-3 lg:hidden">
+          <Button variant="outline" size="sm" onClick={() => setSidebarOpen(true)}>
+            <Menu className="h-4 w-4" aria-hidden />
+            Sections
           </Button>
+        </div>
+
+        <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+          {section === 'overview' && (
+            <OverviewSection
+              userName={user?.firstName}
+              courses={courses}
+              exercises={exercises}
+              courseStats={courseStats}
+              exerciseStats={exerciseStats}
+              onPublish={() => setChoiceOpen(true)}
+            />
+          )}
+
+          {section === 'courses' && (
+            <CoursesSection
+              courses={courses}
+              loading={coursesLoading && courses.length === 0}
+              stats={courseStats}
+              onPublishCourse={() => setPublishCourseOpen(true)}
+              onChanged={refresh}
+            />
+          )}
+
+          {section === 'exercises' && (
+            <ExercisesSection
+              exercises={exercises}
+              loading={exercisesLoading && exercises.length === 0}
+              stats={exerciseStats}
+              onPublishExercise={() => setPublishExerciseOpen(true)}
+              onChanged={refresh}
+            />
+          )}
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
-        <PublishCourseModal 
-          open={publishCourseOpen} 
-          onOpenChange={setPublishCourseOpen}
-          onSuccess={handleCourseSuccess}
-        />
-        <PublishExerciseModal 
-          open={publishExerciseOpen} 
-          onOpenChange={setPublishExerciseOpen}
-          onSuccess={handleExerciseSuccess}
-        />
+      <PublishChoiceDialog
+        open={choiceOpen}
+        onOpenChange={setChoiceOpen}
+        onChoose={(kind) => {
+          setChoiceOpen(false);
+          if (kind === 'course') setPublishCourseOpen(true);
+          else setPublishExerciseOpen(true);
+        }}
+      />
 
-        {/* Sidebar Component */}
-        <DashboardSidebar
-          currentSection={currentSection}
-          coursesCount={courses.length}
-          exercisesCount={exercises.length}
-          testsCount={tests.length}
-          onSectionChange={setSection}
-          sidebarOpen={sidebarOpen}
-          onCloseSidebar={() => setSidebarOpen(false)}
-        />
-
-        {/* Overlay for mobile */}
-        {sidebarOpen && (
-          <div
-            className="fixed inset-0 bg-black/50 z-20 lg:hidden"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )}
-
-        {/* Main Content - Scrollable */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-8 bg-violet-50">
-          <div className="max-w-7xl mx-auto">
-            {/* Overview Section */}
-            {currentSection === 'overview' && (
-              <OverviewSection
-                userName={user?.firstName}
-                stats={stats}
-                courses={courses}
-                exercises={exercises}
-                tests={tests}
-              />
-            )}
-
-            {/* Analytics Section */}
-            {currentSection === 'analytics' && user?.id && (
-              <AnalyticsSection userId={user.id} />
-            )}
-
-            {/* Courses Section */}
-            {currentSection === 'courses' && (
-              <CoursesSection
-                courses={courses}
-                loading={coursesLoading}
-                onPublishCourse={() => setPublishCourseOpen(true)}
-              />
-            )}
-
-            {/* Exercises Section */}
-            {currentSection === 'exercises' && (
-              <ExercisesSection
-                exercises={exercises}
-                loading={exercisesLoading}
-                onPublishExercise={() => setPublishExerciseOpen(true)}
-              />
-            )}
-
-            {/* Tests Section */}
-            {currentSection === 'tests' && (
-              <TestsSection
-                tests={tests}
-                loading={testsLoading}
-                onPublishTest={() => navigate('/dashboard/publish-test')}
-              />
-            )}
-
-            {/* Passed Tests Section - Tests that user has taken */}
-            {currentSection === 'passed-tests' && user?.id && (
-              <UserTestsSection userId={user.id} />
-            )}
-          </div>
-        </main>
-      </div>
+      <PublishCourseModal
+        open={publishCourseOpen}
+        onOpenChange={setPublishCourseOpen}
+        onSuccess={() => {
+          refresh();
+          goTo('courses');
+        }}
+      />
+      <PublishExerciseModal
+        open={publishExerciseOpen}
+        onOpenChange={setPublishExerciseOpen}
+        onSuccess={() => {
+          refresh();
+          goTo('exercises');
+        }}
+      />
     </div>
   );
 }

@@ -2,125 +2,159 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@600;700;800&display=swap');
-
-/* Educational Platform Design System */
+/* ============================================================
+   RabaNet — Design System « Bibliothèque chaleureuse »
+   Papier chaud · encre profonde · accent terracotta
+   RÈGLE : aucune couleur en dur dans les composants.
+   Tout passe par les tokens ci-dessous.
+   ============================================================ */
 
 @layer base {
   :root {
-    /* Core Colors - Educational Blue Theme */
-    --background: 210 20% 98%;
-    --foreground: 220 30% 15%;
+    /* --- Surfaces : papier chaud --- */
+    --background: 36 33% 96%;      /* papier */
+    --foreground: 24 18% 14%;      /* encre */
 
-    --card: 0 0% 100%;
-    --card-foreground: 220 30% 15%;
+    --card: 40 40% 99%;
+    --card-foreground: 24 18% 14%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 30% 15%;
+    --popover: 40 40% 99%;
+    --popover-foreground: 24 18% 14%;
 
-    /* Primary - Blue 700 */
-    --primary: 271 63% 34%;
-    --primary-foreground: 0 0% 100%;
+    /* Surface intermédiaire (bandeaux, aplats de section) */
+    --surface: 34 30% 93%;
+    --surface-foreground: 24 18% 14%;
 
-    /* Secondary - Warm Orange Accent */
-    --secondary: 32 95% 55%;
-    --secondary-foreground: 0 0% 100%;
+    /* --- Accent principal : terracotta --- */
+    --primary: 16 60% 42%;
+    --primary-foreground: 40 40% 99%;
 
-    /* Muted surfaces */
-    --muted: 210 20% 95%;
-    --muted-foreground: 220 15% 45%;
+    /* --- Encre profonde : ancrage sombre (hero, footer) --- */
+    --ink: 192 30% 15%;
+    --ink-foreground: 36 33% 96%;
 
-    /* Accent - Light Blue */
-    --accent: 210 100% 96%;
-    --accent-foreground: 217 91% 33%;
+    /* --- Sable : surfaces secondaires --- */
+    --secondary: 34 38% 89%;
+    --secondary-foreground: 24 22% 20%;
 
-    /* Success - Green for correct answers */
-    --success: 152 69% 40%;
-    --success-foreground: 0 0% 100%;
+    --muted: 34 24% 92%;
+    --muted-foreground: 26 10% 42%;
 
-    /* Warning - Amber */
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --accent: 34 44% 90%;
+    --accent-foreground: 16 60% 34%;
 
-    /* Destructive - Red */
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
+    /* --- Sémantique --- */
+    --success: 152 40% 30%;
+    --success-foreground: 40 40% 99%;
 
-    --border: 214 20% 88%;
-    --input: 214 20% 88%;
-    --ring: 217 91% 33%;
+    --warning: 33 78% 42%;
+    --warning-foreground: 40 40% 99%;
 
-    --radius: 0.75rem;
+    --destructive: 4 62% 44%;
+    --destructive-foreground: 40 40% 99%;
 
-    /* Sidebar */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 220 30% 25%;
-    --sidebar-primary: 217 91% 33%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 210 100% 96%;
-    --sidebar-accent-foreground: 217 91% 33%;
-    --sidebar-border: 214 20% 92%;
-    --sidebar-ring: 217 91% 33%;
+    /* --- Traits --- */
+    --border: 32 20% 85%;
+    --input: 32 20% 82%;
+    --ring: 16 60% 42%;
 
-    /* Custom educational tokens */
-    --gradient-primary: linear-gradient(135deg, hsl(217 91% 33%) 0%, hsl(232 65% 45%) 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(32 95% 55%) 0%, hsl(20 90% 50%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(217 91% 33%) 0%, hsl(232 65% 45%) 50%, hsl(280 70% 35%) 100%);
-    --shadow-soft: 0 2px 8px -2px hsl(220 30% 15% / 0.08), 0 4px 16px -4px hsl(220 30% 15% / 0.12);
-    --shadow-card: 0 1px 3px hsl(220 30% 15% / 0.06), 0 4px 12px hsl(220 30% 15% / 0.08);
-    --shadow-elevated: 0 8px 24px -4px hsl(220 30% 15% / 0.12), 0 16px 48px -8px hsl(220 30% 15% / 0.16);
+    --radius: 0.5rem;
+
+    /* --- Disciplines (palette catégorielle chaude, harmonisée) --- */
+    --d-mathematique: 16 58% 44%;
+    --d-physique:     212 38% 40%;
+    --d-chimie:       94 32% 32%;
+    --d-biologie:     158 34% 32%;
+    --d-histoire:     38 62% 38%;
+    --d-geographie:   188 42% 32%;
+    --d-francais:     344 40% 40%;
+    --d-anglais:      252 32% 46%;
+    --d-philosophie:  28 14% 38%;
+    --d-informatique: 202 44% 36%;
+    --d-autre:        30 16% 44%;
+
+    /* --- Élévation : ombres chaudes, discrètes --- */
+    --shadow-sm: 0 1px 2px hsl(24 25% 18% / 0.06);
+    --shadow-md: 0 1px 2px hsl(24 25% 18% / 0.05), 0 6px 16px -8px hsl(24 25% 18% / 0.14);
+    --shadow-lg: 0 2px 4px hsl(24 25% 18% / 0.05), 0 16px 40px -14px hsl(24 25% 18% / 0.22);
+
+    /* --- Sidebar (dashboard) --- */
+    --sidebar-background: 34 30% 93%;
+    --sidebar-foreground: 24 18% 20%;
+    --sidebar-primary: 16 60% 42%;
+    --sidebar-primary-foreground: 40 40% 99%;
+    --sidebar-accent: 34 38% 88%;
+    --sidebar-accent-foreground: 16 60% 34%;
+    --sidebar-border: 32 20% 84%;
+    --sidebar-ring: 16 60% 42%;
   }
 
   .dark {
-    --background: 222 47% 8%;
-    --foreground: 210 20% 98%;
+    /* Sombre chaud — jamais bleu-noir */
+    --background: 24 12% 9%;
+    --foreground: 36 25% 92%;
 
-    --card: 222 47% 11%;
-    --card-foreground: 210 20% 98%;
+    --card: 24 11% 12%;
+    --card-foreground: 36 25% 92%;
 
-    --popover: 222 47% 11%;
-    --popover-foreground: 210 20% 98%;
+    --popover: 24 11% 12%;
+    --popover-foreground: 36 25% 92%;
 
-    --primary: 217 91% 50%;
-    --primary-foreground: 0 0% 100%;
+    --surface: 24 10% 14%;
+    --surface-foreground: 36 25% 92%;
 
-    --secondary: 32 95% 55%;
-    --secondary-foreground: 0 0% 100%;
+    --primary: 18 68% 55%;
+    --primary-foreground: 24 30% 10%;
 
-    --muted: 222 47% 15%;
-    --muted-foreground: 215 20% 65%;
+    --ink: 192 22% 12%;
+    --ink-foreground: 36 25% 92%;
 
-    --accent: 222 47% 15%;
-    --accent-foreground: 217 91% 60%;
+    --secondary: 24 10% 18%;
+    --secondary-foreground: 36 25% 90%;
 
-    --success: 152 69% 45%;
-    --success-foreground: 0 0% 100%;
+    --muted: 24 10% 16%;
+    --muted-foreground: 30 8% 62%;
 
-    --warning: 38 92% 55%;
-    --warning-foreground: 0 0% 100%;
+    --accent: 24 12% 20%;
+    --accent-foreground: 18 68% 62%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 100%;
+    --success: 152 38% 44%;
+    --success-foreground: 24 30% 10%;
 
-    --border: 222 47% 18%;
-    --input: 222 47% 18%;
-    --ring: 217 91% 50%;
+    --warning: 33 72% 55%;
+    --warning-foreground: 24 30% 10%;
 
-    --sidebar-background: 222 47% 10%;
-    --sidebar-foreground: 210 20% 90%;
-    --sidebar-primary: 217 91% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 47% 15%;
-    --sidebar-accent-foreground: 217 91% 60%;
-    --sidebar-border: 222 47% 18%;
-    --sidebar-ring: 217 91% 50%;
+    --destructive: 4 58% 52%;
+    --destructive-foreground: 36 25% 95%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(217 91% 45%) 0%, hsl(232 65% 50%) 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(32 95% 55%) 0%, hsl(20 90% 50%) 100%);
-    --gradient-hero: linear-gradient(135deg, hsl(217 91% 45%) 0%, hsl(232 65% 50%) 50%, hsl(280 70% 45%) 100%);
-    --shadow-soft: 0 2px 8px -2px hsl(0 0% 0% / 0.3), 0 4px 16px -4px hsl(0 0% 0% / 0.4);
-    --shadow-card: 0 1px 3px hsl(0 0% 0% / 0.2), 0 4px 12px hsl(0 0% 0% / 0.3);
-    --shadow-elevated: 0 8px 24px -4px hsl(0 0% 0% / 0.4), 0 16px 48px -8px hsl(0 0% 0% / 0.5);
+    --border: 24 10% 20%;
+    --input: 24 10% 24%;
+    --ring: 18 68% 55%;
+
+    --d-mathematique: 16 62% 58%;
+    --d-physique:     212 46% 62%;
+    --d-chimie:       94 32% 52%;
+    --d-biologie:     158 36% 50%;
+    --d-histoire:     38 62% 56%;
+    --d-geographie:   188 42% 52%;
+    --d-francais:     344 46% 62%;
+    --d-anglais:      252 40% 66%;
+    --d-philosophie:  28 16% 58%;
+    --d-informatique: 202 48% 56%;
+    --d-autre:        30 16% 58%;
+
+    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);
+    --shadow-md: 0 1px 2px hsl(0 0% 0% / 0.3), 0 6px 16px -8px hsl(0 0% 0% / 0.5);
+    --shadow-lg: 0 2px 4px hsl(0 0% 0% / 0.3), 0 16px 40px -14px hsl(0 0% 0% / 0.6);
+
+    --sidebar-background: 24 10% 12%;
+    --sidebar-foreground: 36 20% 86%;
+    --sidebar-primary: 18 68% 55%;
+    --sidebar-primary-foreground: 24 30% 10%;
+    --sidebar-accent: 24 10% 18%;
+    --sidebar-accent-foreground: 18 68% 62%;
+    --sidebar-border: 24 10% 20%;
+    --sidebar-ring: 18 68% 55%;
   }
 }
 
@@ -129,75 +163,105 @@
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+  html {
+    -webkit-text-size-adjust: 100%;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: theme('fontFamily.sans');
+    font-feature-settings: 'kern', 'liga', 'calt';
+  }
+
+  /* Typographie éditoriale : serif à contraste pour les titres */
+  h1, h2, h3, h4 {
+    font-family: theme('fontFamily.display');
+    @apply text-foreground;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  h1 { @apply text-3xl md:text-4xl lg:text-[2.75rem] lg:leading-[1.1]; }
+  h2 { @apply text-2xl md:text-3xl; }
+  h3 { @apply text-lg md:text-xl; }
+
+  p { text-wrap: pretty; }
+
+  /* Focus visible cohérent sur tout le site (accessibilité) */
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background rounded-sm;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.18);
+    color: hsl(var(--foreground));
+  }
+
+  /* Barre de défilement discrète, accordée au papier */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border));
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: hsl(var(--muted-foreground) / 0.5); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
-  .gradient-primary {
-    background: var(--gradient-primary);
+  /* Conteneur de page standard */
+  .page-container {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
   }
 
-  .gradient-secondary {
-    background: var(--gradient-secondary);
-  }
-
-  .gradient-hero {
-    background: var(--gradient-hero);
-  }
-
-  .shadow-soft {
-    box-shadow: var(--shadow-soft);
-  }
-
-  .shadow-card {
-    box-shadow: var(--shadow-card);
-  }
-
-  .shadow-elevated {
-    box-shadow: var(--shadow-elevated);
+  /* Carte : plate, cernée d'un filet — pas d'ombre au repos */
+  .surface-card {
+    @apply rounded-lg border border-border bg-card;
   }
 
   .card-hover {
-    @apply transition-all duration-300 ease-out;
+    @apply transition-[border-color,box-shadow,transform] duration-200 ease-out;
   }
-
   .card-hover:hover {
-    @apply -translate-y-1;
-    box-shadow: var(--shadow-elevated);
+    border-color: hsl(var(--primary) / 0.45);
+    box-shadow: var(--shadow-md);
   }
 
-  .btn-primary {
-    @apply bg-primary text-primary-foreground hover:opacity-90 transition-all duration-200;
+  /* Filet de séparation éditorial */
+  .hairline { @apply border-t border-border; }
+
+  /* Sur-titre de section : petites capitales espacées */
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground;
   }
 
-  .btn-secondary {
-    @apply bg-secondary text-secondary-foreground hover:opacity-90 transition-all duration-200;
+  /* Lien de texte souligné à l'ancienne */
+  .link-underline {
+    @apply text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:decoration-primary;
   }
 
-  .input-field {
-    @apply border-input bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all duration-200;
+  /* Filet décoratif court, en remplacement des « blobs » */
+  .rule-accent {
+    @apply block h-px w-12 bg-primary;
   }
+}
 
-  .badge-public {
-    @apply bg-success/10 text-success border border-success/20;
-  }
-
-  .badge-private {
-    @apply bg-warning/10 text-warning border border-warning/20;
-  }
-
-  .section-title {
-    @apply text-2xl md:text-3xl font-bold text-foreground tracking-tight;
-  }
-
-  .page-container {
-    @apply container mx-auto px-4 py-8 max-w-7xl;
-  }
+@layer utilities {
+  .text-ink { color: hsl(var(--ink)); }
+  .bg-ink { background-color: hsl(var(--ink)); }
+  .font-numeric { font-variant-numeric: tabular-nums; }
 }

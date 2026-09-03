@@ -1,11 +1,8 @@
 User-agent: *
 Allow: /
 
-# Sitemap
 Sitemap: https://rabanet.vercel.app/sitemap.xml
 
-# Disallow private pages
+# Espaces personnels : rien d'utile à indexer
 Disallow: /dashboard
-Disallow: /profile
 Disallow: /settings
-Disallow: /admin

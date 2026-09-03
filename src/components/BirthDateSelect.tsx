@@ -76,11 +76,11 @@ export const BirthDateSelect = ({ value, onChange }: BirthDateSelectProps) => {
     }
   }, [month, year, maxDays]);
 
-  const selectClassName = "w-full border-2 border-purple-200 rounded-lg px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none cursor-pointer bg-white text-gray-700 font-medium";
+  const selectClassName = "w-full border-2 border-border rounded-lg px-4 py-3 focus:border-primary focus:ring-2 focus:ring-ring transition-all appearance-none cursor-pointer bg-card text-foreground font-medium";
 
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-purple-600">
+      <label className="block text-sm font-medium text-primary">
         Date de naissance
       </label>
       <div className="grid grid-cols-3 gap-3">
@@ -99,7 +99,7 @@ export const BirthDateSelect = ({ value, onChange }: BirthDateSelectProps) => {
               </option>
             ))}
           </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-purple-600">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
             </svg>
@@ -121,7 +121,7 @@ export const BirthDateSelect = ({ value, onChange }: BirthDateSelectProps) => {
               </option>
             ))}
           </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-purple-600">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
             </svg>
@@ -143,7 +143,7 @@ export const BirthDateSelect = ({ value, onChange }: BirthDateSelectProps) => {
               </option>
             ))}
           </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-purple-600">
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
             </svg>

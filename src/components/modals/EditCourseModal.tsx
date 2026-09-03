@@ -203,13 +203,13 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             
             {/* Afficher le code d'invitation si privé */}
             {visibility === 'private' && invitationCode && (
-              <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <Label className="text-sm font-semibold text-yellow-800">Code d'invitation</Label>
+              <div className="mt-3 p-3 bg-warning/10 border border-warning/25 rounded-lg">
+                <Label className="text-sm font-semibold text-warning">Code d'invitation</Label>
                 <div className="flex items-center gap-2 mt-2">
                   <Input
                     value={invitationCode}
                     readOnly
-                    className="bg-white font-mono text-lg font-bold tracking-wider"
+                    className="bg-card font-mono text-lg font-bold tracking-wider"
                   />
                   <Button
                     type="button"
@@ -223,7 +223,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
                     Copier
                   </Button>
                 </div>
-                <p className="text-xs text-yellow-700 mt-2">
+                <p className="text-xs text-warning mt-2">
                   Partagez ce code avec les personnes qui doivent accéder à ce cours
                 </p>
               </div>
@@ -248,9 +248,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
               <Label>Fichiers existants</Label>
               <div className="space-y-2">
                 {existingFiles.map((file, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                  <div key={index} className="flex items-center justify-between p-2 bg-muted rounded">
                     <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-gray-500" />
+                      <FileText className="w-4 h-4 text-muted-foreground" />
                       <span className="text-sm truncate">{file.name}</span>
                     </div>
                     <Button
@@ -282,9 +282,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             {newFiles.length > 0 && (
               <div className="space-y-2 mt-2">
                 {newFiles.map((file, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 bg-green-50 rounded">
+                  <div key={index} className="flex items-center justify-between p-2 bg-success/10 rounded">
                     <div className="flex items-center gap-2">
-                      <Upload className="w-4 h-4 text-green-600" />
+                      <Upload className="w-4 h-4 text-success" />
                       <span className="text-sm truncate">{file.name}</span>
                     </div>
                     <Button
@@ -324,9 +324,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             {existingLinks.length > 0 && (
               <div className="space-y-2 mt-2">
                 {existingLinks.map((link, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 bg-blue-50 rounded">
+                  <div key={index} className="flex items-center justify-between p-2 bg-accent rounded">
                     <div className="flex items-center gap-2">
-                      <LinkIcon className="w-4 h-4 text-blue-600" />
+                      <LinkIcon className="w-4 h-4 text-primary" />
                       <span className="text-sm truncate">{link}</span>
                     </div>
                     <Button
@@ -348,7 +348,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
               Annuler
             </Button>
-            <Button type="submit" disabled={loading} className="bg-violet-600 hover:bg-violet-700">
+            <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90">
               {loading ? 'Modification...' : 'Modifier'}
             </Button>
           </div>

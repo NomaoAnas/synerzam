@@ -8,20 +8,19 @@ const Privacy = () => {
       <div className="page-container py-12 animate-fade-in">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
-          <div className="text-center mb-12">
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-purple-600 mb-6">
-              <Shield className="h-8 w-8 text-white" />
+          <header className="mb-12 border-b border-border pb-8">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="rule-accent" aria-hidden />
+              <span className="eyebrow">Mentions légales</span>
             </div>
-            <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-              Politique de Confidentialité
-            </h1>
-            <p className="text-lg text-muted-foreground">
+            <h1>Politique de confidentialité</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
               Dernière mise à jour : {new Date().toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' })}
             </p>
-          </div>
+          </header>
 
           {/* Introduction */}
-          <Card className="mb-6 border-violet-200">
+          <Card className="mb-6 border-border">
             <CardContent className="pt-6">
               <p className="text-muted-foreground leading-relaxed">
                 Chez RabaNet, nous prenons la protection de vos données personnelles très au sérieux. 
@@ -36,7 +35,7 @@ const Privacy = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <Database className="h-5 w-5 text-violet-600" />
+                  <Database className="h-5 w-5 text-primary" />
                   1. Données que nous collectons
                 </CardTitle>
               </CardHeader>
@@ -66,7 +65,7 @@ const Privacy = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <Eye className="h-5 w-5 text-violet-600" />
+                  <Eye className="h-5 w-5 text-primary" />
                   2. Utilisation de vos données
                 </CardTitle>
               </CardHeader>
@@ -89,7 +88,7 @@ const Privacy = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <Lock className="h-5 w-5 text-violet-600" />
+                  <Lock className="h-5 w-5 text-primary" />
                   3. Protection de vos données
                 </CardTitle>
               </CardHeader>
@@ -110,7 +109,7 @@ const Privacy = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <UserCheck className="h-5 w-5 text-violet-600" />
+                  <UserCheck className="h-5 w-5 text-primary" />
                   4. Vos droits
                 </CardTitle>
               </CardHeader>
@@ -134,7 +133,7 @@ const Privacy = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <AlertCircle className="h-5 w-5 text-violet-600" />
+                  <AlertCircle className="h-5 w-5 text-primary" />
                   5. Cookies et technologies similaires
                 </CardTitle>
               </CardHeader>
@@ -157,7 +156,7 @@ const Privacy = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <Shield className="h-5 w-5 text-violet-600" />
+                  <Shield className="h-5 w-5 text-primary" />
                   6. Partage de données
                 </CardTitle>
               </CardHeader>
@@ -176,7 +175,7 @@ const Privacy = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <AlertCircle className="h-5 w-5 text-violet-600" />
+                  <AlertCircle className="h-5 w-5 text-primary" />
                   7. Conservation des données
                 </CardTitle>
               </CardHeader>
@@ -207,7 +206,7 @@ const Privacy = () => {
           </div>
 
           {/* Footer note */}
-          <Card className="mt-8 bg-gradient-to-r from-violet-50 to-purple-50 border-violet-200">
+          <Card className="mt-8 bg-accent border-border">
             <CardContent className="pt-6">
               <p className="text-sm text-center text-muted-foreground">
                 Cette politique de confidentialité peut être mise à jour périodiquement. 

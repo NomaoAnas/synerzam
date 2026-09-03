@@ -8,20 +8,19 @@ const Terms = () => {
       <div className="page-container py-12 animate-fade-in">
         <div className="max-w-4xl mx-auto">
           {/* Header */}
-          <div className="text-center mb-12">
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-violet-600 to-purple-600 mb-6">
-              <Scale className="h-8 w-8 text-white" />
+          <header className="mb-12 border-b border-border pb-8">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="rule-accent" aria-hidden />
+              <span className="eyebrow">Mentions légales</span>
             </div>
-            <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-              Conditions d'Utilisation
-            </h1>
-            <p className="text-lg text-muted-foreground">
+            <h1>Conditions d'utilisation</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
               Dernière mise à jour : {new Date().toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' })}
             </p>
-          </div>
+          </header>
 
           {/* Introduction */}
-          <Card className="mb-6 border-violet-200 shadow-lg">
+          <Card className="mb-6 border-border shadow-lg">
             <CardContent className="pt-6">
               <p className="text-muted-foreground leading-relaxed">
                 Bienvenue sur Studnet ! En utilisant notre plateforme, vous acceptez les présentes conditions d'utilisation. 
@@ -32,10 +31,10 @@ const Terms = () => {
 
           {/* Sections */}
           <div className="space-y-6">
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <FileText className="h-5 w-5 text-violet-600" />
+                  <FileText className="h-5 w-5 text-primary" />
                   1. Acceptation des conditions
                 </CardTitle>
               </CardHeader>
@@ -48,10 +47,10 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <UserCheck className="h-5 w-5 text-violet-600" />
+                  <UserCheck className="h-5 w-5 text-primary" />
                   2. Inscription et compte utilisateur
                 </CardTitle>
               </CardHeader>
@@ -75,10 +74,10 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <BookOpen className="h-5 w-5 text-violet-600" />
+                  <BookOpen className="h-5 w-5 text-primary" />
                   3. Utilisation de la plateforme
                 </CardTitle>
               </CardHeader>
@@ -97,10 +96,10 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <Shield className="h-5 w-5 text-violet-600" />
+                  <Shield className="h-5 w-5 text-primary" />
                   4. Propriété intellectuelle
                 </CardTitle>
               </CardHeader>
@@ -123,10 +122,10 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle className="flex items-center gap-3">
-                  <AlertTriangle className="h-5 w-5 text-violet-600" />
+                  <AlertTriangle className="h-5 w-5 text-primary" />
                   5. Contenu inapproprié et modération
                 </CardTitle>
               </CardHeader>
@@ -147,7 +146,7 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle>6. Limitation de responsabilité</CardTitle>
               </CardHeader>
@@ -168,7 +167,7 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle>7. Suspension et résiliation</CardTitle>
               </CardHeader>
@@ -189,7 +188,7 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle>8. Modifications des conditions</CardTitle>
               </CardHeader>
@@ -202,7 +201,7 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle>9. Droit applicable</CardTitle>
               </CardHeader>
@@ -214,7 +213,7 @@ const Terms = () => {
               </CardContent>
             </Card>
 
-            <Card className="border-violet-200 hover:shadow-lg transition-shadow">
+            <Card className="border-border hover:shadow-lg transition-shadow">
               <CardHeader>
                 <CardTitle>10. Contact</CardTitle>
               </CardHeader>
@@ -232,7 +231,7 @@ const Terms = () => {
           </div>
 
           {/* Footer note */}
-          <Card className="mt-8 bg-gradient-to-r from-violet-50 to-purple-50 border-violet-200">
+          <Card className="mt-8 bg-accent border-border">
             <CardContent className="pt-6">
               <p className="text-sm text-center text-muted-foreground">
                 En utilisant Studnet, vous reconnaissez avoir lu, compris et accepté ces conditions d'utilisation.

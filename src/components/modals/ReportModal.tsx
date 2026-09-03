@@ -90,7 +90,7 @@ export const ReportModal = ({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-orange-500" />
+            <AlertCircle className="h-5 w-5 text-warning" />
             Signaler ce contenu
           </DialogTitle>
           <DialogDescription>
@@ -139,7 +139,7 @@ export const ReportModal = ({
           <Button
             onClick={handleSubmit}
             disabled={loading || !selectedReason}
-            className="bg-orange-600 hover:bg-orange-700"
+            className="bg-warning hover:bg-warning"
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Envoyer le signalement

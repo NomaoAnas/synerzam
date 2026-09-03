@@ -563,9 +563,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 {externalLinks.length > 0 && (
                   <div className="space-y-2 mt-4">
                     {externalLinks.map((link, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-accent dark:bg-accent">
                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-primary" />
                           <span className="text-sm truncate">{link}</span>
                         </div>
                         <Button type="button" variant="ghost" size="sm" onClick={() => removeExternalLink(index)}>
@@ -599,9 +599,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   <div className="space-y-2 mt-4">
                     {youtubeLinks.map((link, index) => (
                       <div key={index} className="space-y-2">
-                        <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-950/20">
+                        <div className="flex items-center justify-between p-3 border rounded-lg bg-destructive/10 dark:bg-destructive/15">
                           <div className="flex items-center gap-2">
-                            <Youtube className="h-4 w-4 text-red-600" />
+                            <Youtube className="h-4 w-4 text-destructive" />
                             <span className="text-sm">Vidéo YouTube {index + 1}</span>
                           </div>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeYoutubeLink(index)}>
@@ -792,9 +792,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 {correctionExternalLinks.length > 0 && (
                   <div className="space-y-2 mt-4">
                     {correctionExternalLinks.map((link, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-accent dark:bg-accent">
                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-primary" />
                           <span className="text-sm truncate">{link}</span>
                         </div>
                         <Button type="button" variant="ghost" size="sm" onClick={() => removeCorrectionExternalLink(index)}>
@@ -828,9 +828,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   <div className="space-y-2 mt-4">
                     {correctionYoutubeLinks.map((link, index) => (
                       <div key={index} className="space-y-2">
-                        <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-950/20">
+                        <div className="flex items-center justify-between p-3 border rounded-lg bg-destructive/10 dark:bg-destructive/15">
                           <div className="flex items-center gap-2">
-                            <Youtube className="h-4 w-4 text-red-600" />
+                            <Youtube className="h-4 w-4 text-destructive" />
                             <span className="text-sm">Vidéo YouTube {index + 1}</span>
                           </div>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeCorrectionYoutubeLink(index)}>
@@ -905,7 +905,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 type="button"
                 onClick={() => setCurrentStep(currentStep + 1)}
                 disabled={currentStep === 1 && !canGoToStep2()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 Suivant
                 <ChevronRight className="h-4 w-4 ml-2" />
@@ -914,7 +914,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
               <Button
                 type="submit"
                 disabled={isSubmitting || isUploading || !canGoToStep3()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 {isSubmitting ? (
                   <>
@@ -930,7 +930,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 type="button"
                 onClick={() => setCurrentStep(3)}
                 disabled={!canGoToStep3()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 Suivant (Correction)
                 <ChevronRight className="h-4 w-4 ml-2" />
@@ -939,7 +939,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
               <Button
                 type="submit"
                 disabled={isSubmitting || isUploading || !canGoToStep4()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 {isSubmitting ? (
                   <>

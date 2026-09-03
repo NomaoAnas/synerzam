@@ -72,7 +72,7 @@ export const InvitationCodeModal = ({
             <Button type="button" variant="outline" onClick={onClose}>
               Annuler
             </Button>
-            <Button type="submit" className="gradient-primary">
+            <Button type="submit" className="">
               Accéder
             </Button>
           </div>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { AuthLayout } from "@/components/layout/AuthLayout";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -177,28 +178,34 @@ export default function Register() {
 
 
   return (
-    <div className="min-h-[calc(100vh-6rem)] flex items-center justify-center relative overflow-hidden">
-      {/* Background avec gradient violet comme Hero */}
-      <div className="absolute inset-0 bg-gradient-to-br from-purple-50 via-white to-purple-100"></div>
-      
-      {/* Illustrations flottantes */}
-      <div className="absolute -top-10 left-10 w-24 h-24 rounded-full bg-purple-200/30 animate-float"></div>
-      <div className="absolute top-1/4 right-10 w-36 h-36 rounded-full bg-purple-300/20 animate-float" style={{ animationDelay: "0.5s" }}></div>
-      <div className="absolute bottom-10 left-1/4 w-28 h-28 rounded-full bg-purple-400/20 animate-float" style={{ animationDelay: "1s" }}></div>
-      <div className="absolute top-1/2 left-2/3 w-20 h-20 rounded-full bg-purple-300/25 animate-float" style={{ animationDelay: "1.2s" }}></div>
-
-      {/* Card principale */}
-      <div className="w-full max-w-md bg-white/90 backdrop-blur-sm rounded-2xl shadow-md p-8 relative z-10 border border-purple-100">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-purple-600 mb-2">Créer un compte</h1>
-          <p className="text-gray-600">Rejoignez Studnet aujourd'hui</p>
-        </div>
-
-        {/* Indicateur d'étape */}
-        <div className="flex justify-center gap-2 mb-6">
-          <div className={`h-2 w-16 rounded-full ${step === 1 ? 'bg-purple-600' : 'bg-purple-200'}`}></div>
-          <div className={`h-2 w-16 rounded-full ${step === 2 ? 'bg-purple-600' : 'bg-purple-200'}`}></div>
-        </div>
+    <AuthLayout
+      eyebrow="Inscription"
+      title="Créer un compte"
+      description="Quelques informations, et vous pourrez publier vos premiers documents."
+      footer={
+        <p className="text-muted-foreground">
+          Déjà un compte ?{" "}
+          <Link to="/login" className="font-medium text-primary hover:underline">
+            Se connecter
+          </Link>
+        </p>
+      }
+    >
+      <div>
+        {/* Progression : étape 1 sur 2 */}
+        <ol className="mb-8 flex items-center gap-2" aria-label="Progression de l'inscription">
+          {[1, 2].map((index) => (
+            <li key={index} className="flex flex-1 flex-col gap-1.5">
+              <span
+                className={`h-1 rounded-full ${step >= index ? 'bg-primary' : 'bg-border'}`}
+                aria-hidden
+              />
+              <span className={`text-xs ${step === index ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>
+                {index === 1 ? 'Identité' : 'Profil et accès'}
+              </span>
+            </li>
+          ))}
+        </ol>
 
         {/* Bouton de connexion Google - Afficher uniquement à l'étape 1 et si pas déjà connecté avec Google */}
         {step === 1 && !isGoogleAuth && (
@@ -207,7 +214,7 @@ export default function Register() {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full border-2 border-gray-200 hover:border-purple-300 hover:bg-purple-50 py-6 font-medium"
+                className="w-full border-2 border-border hover:border-border hover:bg-accent py-6 font-medium"
                 onClick={handleGoogleSignup}
                 disabled={loading}
               >
@@ -224,10 +231,10 @@ export default function Register() {
             {/* Séparateur */}
             <div className="relative mb-6">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-purple-200"></div>
+                <div className="w-full border-t border-border"></div>
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-white text-gray-500 font-medium">Ou avec email</span>
+                <span className="px-4 bg-card text-muted-foreground font-medium">Ou avec email</span>
               </div>
             </div>
           </>
@@ -243,7 +250,7 @@ export default function Register() {
                     <Input
                       id="firstName"
                       type="text"
-                      className={`peer px-4 py-3 w-full border-2 ${errors.firstName ? 'border-red-500' : 'border'} rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-white`}
+                      className={`peer px-4 py-3 w-full border-2 ${errors.firstName ? 'border-destructive/25' : 'border-border'} rounded-lg focus:border-primary focus:ring-2 focus:ring-ring transition-all bg-card`}
                       placeholder=" "
                       value={formData.firstName}
                       onChange={(e) => {
@@ -254,16 +261,16 @@ export default function Register() {
                     />
                     <label
                       htmlFor="firstName"
-                      className={`absolute left-4 -translate-y-1/2 text-gray-500 transition-all duration-200 pointer-events-none bg-white px-1 ${
+                      className={`absolute left-4 -translate-y-1/2 text-muted-foreground transition-all duration-200 pointer-events-none bg-card px-1 ${
                         formData.firstName || errors.firstName
-                          ? 'top-0 text-xs text-purple-600'
+                          ? 'top-0 text-xs text-primary'
                           : 'top-1/2'
-                      } peer-focus:top-0 peer-focus:text-xs peer-focus:text-purple-600`}
+                      } peer-focus:top-0 peer-focus:text-xs peer-focus:text-primary`}
                     >
                       <User className="inline mr-1 h-3 w-3" />
                       Prénom
                     </label>
-                    {errors.firstName && <p className="text-red-500 text-xs mt-1">{errors.firstName}</p>}
+                    {errors.firstName && <p className="text-destructive text-xs mt-1">{errors.firstName}</p>}
                   </div>
 
                   {/* Nom avec label flottant */}
@@ -271,7 +278,7 @@ export default function Register() {
                     <Input
                       id="lastName"
                       type="text"
-                      className={`peer px-4 py-3 w-full border-2 ${errors.lastName ? 'border-red-500' : 'border'} rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-white`}
+                      className={`peer px-4 py-3 w-full border-2 ${errors.lastName ? 'border-destructive/25' : 'border-border'} rounded-lg focus:border-primary focus:ring-2 focus:ring-ring transition-all bg-card`}
                       placeholder=" "
                       value={formData.lastName}
                       onChange={(e) => {
@@ -282,16 +289,16 @@ export default function Register() {
                     />
                     <label
                       htmlFor="lastName"
-                      className={`absolute left-4 -translate-y-1/2 text-gray-500 transition-all duration-200 pointer-events-none bg-white px-1 ${
+                      className={`absolute left-4 -translate-y-1/2 text-muted-foreground transition-all duration-200 pointer-events-none bg-card px-1 ${
                         formData.lastName || errors.lastName
-                          ? 'top-0 text-xs text-purple-600'
+                          ? 'top-0 text-xs text-primary'
                           : 'top-1/2'
-                      } peer-focus:top-0 peer-focus:text-xs peer-focus:text-purple-600`}
+                      } peer-focus:top-0 peer-focus:text-xs peer-focus:text-primary`}
                     >
                       <User className="inline mr-1 h-3 w-3" />
                       Nom
                     </label>
-                    {errors.lastName && <p className="text-red-500 text-xs mt-1">{errors.lastName}</p>}
+                    {errors.lastName && <p className="text-destructive text-xs mt-1">{errors.lastName}</p>}
                   </div>
                 </div>
 
@@ -300,7 +307,7 @@ export default function Register() {
               <Input
                 id="email"
                 type="email"
-                className={`peer px-4 py-3 w-full border-2 ${errors.email ? 'border-red-500' : 'border'} rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-white`}
+                className={`peer px-4 py-3 w-full border-2 ${errors.email ? 'border-destructive/25' : 'border-border'} rounded-lg focus:border-primary focus:ring-2 focus:ring-ring transition-all bg-card`}
                 placeholder=" "
                 value={formData.email}
                 onChange={(e) => {
@@ -311,22 +318,22 @@ export default function Register() {
               />
               <label
                 htmlFor="email"
-                className={`absolute left-4 -translate-y-1/2 text-gray-500 transition-all duration-200 pointer-events-none bg-white px-1 ${
+                className={`absolute left-4 -translate-y-1/2 text-muted-foreground transition-all duration-200 pointer-events-none bg-card px-1 ${
                   formData.email || errors.email
-                    ? 'top-0 text-xs text-purple-600'
+                    ? 'top-0 text-xs text-primary'
                     : 'top-1/2'
-                } peer-focus:top-0 peer-focus:text-xs peer-focus:text-purple-600`}
+                } peer-focus:top-0 peer-focus:text-xs peer-focus:text-primary`}
               >
                 <Mail className="inline mr-1 h-3 w-3" />
                 Adresse email
               </label>
-              {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+              {errors.email && <p className="text-destructive text-xs mt-1">{errors.email}</p>}
             </div>
 
             {/* Sélecteur de statut */}
             <div className="relative">
               <select
-                className={`w-full border-2 ${errors.status ? 'border-red-500' : 'border'} rounded-lg px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none cursor-pointer bg-white text-gray-700 font-medium`}
+                className={`w-full border-2 ${errors.status ? 'border-destructive/25' : 'border-border'} rounded-lg px-4 py-3 focus:border-primary focus:ring-2 focus:ring-ring transition-all appearance-none cursor-pointer bg-card text-foreground font-medium`}
                 value={formData.status}
                 onChange={(e) => {
                   setFormData({ ...formData, status: e.target.value, studyLevel: "" });
@@ -338,17 +345,17 @@ export default function Register() {
                 <option value="etudiant">Étudiant(e)</option>
                 <option value="eleve">Élève</option>
               </select>
-              <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-purple-600">
+              <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </div>
-              {errors.status && <p className="text-red-500 text-xs mt-1">{errors.status}</p>}
+              {errors.status && <p className="text-destructive text-xs mt-1">{errors.status}</p>}
             </div>
 
             {/* Sexe - Radio buttons */}
             <div className="flex items-center gap-6">
-                <span className="font-medium text-gray-700">Sexe :</span>
+                <span className="font-medium text-foreground">Sexe :</span>
                 
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -359,9 +366,9 @@ export default function Register() {
                     onChange={(e) =>
                       setFormData({ ...formData, gender: e.target.value })
                     }
-                    className="w-4 h-4 text-purple-600 accent-purple-600 focus:ring-purple-500"
+                    className="w-4 h-4 text-primary accent-primary focus:ring-ring"
                   />
-                  <span className="text-gray-700">Homme</span>
+                  <span className="text-foreground">Homme</span>
                 </label>
 
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -373,19 +380,19 @@ export default function Register() {
                     onChange={(e) =>
                       setFormData({ ...formData, gender: e.target.value })
                     }
-                    className="w-4 h-4 text-purple-600 accent-purple-600 focus:ring-purple-500"
+                    className="w-4 h-4 text-primary accent-primary focus:ring-ring"
                   />
-                  <span className="text-gray-700">Femme</span>
+                  <span className="text-foreground">Femme</span>
                 </label>
             </div>
 
             {errors.gender && (
-              <p className="text-red-500 text-xs mt-1">{errors.gender}</p>
+              <p className="text-destructive text-xs mt-1">{errors.gender}</p>
             )}
 
             <Button 
               onClick={nextStep}
-              className="w-full bg-gradient-to-r from-purple-600 to-purple-800 hover:opacity-90 text-white font-semibold py-6 rounded-lg shadow-lg transition-all"
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 rounded-lg shadow-lg transition-all"
             >
               Continuer
             </Button>
@@ -404,14 +411,14 @@ export default function Register() {
                   setErrors({ ...errors, dateOfBirth: "" });
                 }}
               />
-              {errors.dateOfBirth && <p className="text-red-500 text-xs mt-1">{errors.dateOfBirth}</p>}
+              {errors.dateOfBirth && <p className="text-destructive text-xs mt-1">{errors.dateOfBirth}</p>}
             </div>
 
             {/* Niveau d'étude - pour étudiants et élèves */}
             {formData.status === 'etudiant' && (
               <div className="relative">
                 <select
-                  className={`w-full border-2 ${errors.studyLevel ? 'border-red-500' : 'border-purple-200'} rounded-lg px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none cursor-pointer bg-white text-gray-700 font-medium`}
+                  className={`w-full border-2 ${errors.studyLevel ? 'border-destructive/25' : 'border-border'} rounded-lg px-4 py-3 focus:border-primary focus:ring-2 focus:ring-ring transition-all appearance-none cursor-pointer bg-card text-foreground font-medium`}
                   value={formData.studyLevel}
                   onChange={(e) => {
                     setFormData({ ...formData, studyLevel: e.target.value });
@@ -423,12 +430,12 @@ export default function Register() {
                   <option value="master">Master</option>
                   <option value="doctorat">Doctorat</option>
                 </select>
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-purple-600">
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </div>
-                {errors.studyLevel && <p className="text-red-500 text-xs mt-1">{errors.studyLevel}</p>}
+                {errors.studyLevel && <p className="text-destructive text-xs mt-1">{errors.studyLevel}</p>}
               </div>
             )}
 
@@ -436,7 +443,7 @@ export default function Register() {
             {formData.status === 'eleve' && (
               <div className="relative">
                 <select
-                  className={`w-full border-2 ${errors.studyLevel ? 'border-red-500' : 'border-purple-200'} rounded-lg px-4 py-3 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all appearance-none cursor-pointer bg-white text-gray-700 font-medium`}
+                  className={`w-full border-2 ${errors.studyLevel ? 'border-destructive/25' : 'border-border'} rounded-lg px-4 py-3 focus:border-primary focus:ring-2 focus:ring-ring transition-all appearance-none cursor-pointer bg-card text-foreground font-medium`}
                   value={formData.studyLevel}
                   onChange={(e) => {
                     setFormData({ ...formData, studyLevel: e.target.value });
@@ -447,12 +454,12 @@ export default function Register() {
                   <option value="college">Collège</option>
                   <option value="lycee">Lycée</option>
                 </select>
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-purple-600">
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </div>
-                {errors.studyLevel && <p className="text-red-500 text-xs mt-1">{errors.studyLevel}</p>}
+                {errors.studyLevel && <p className="text-destructive text-xs mt-1">{errors.studyLevel}</p>}
               </div>
             )}
 
@@ -463,7 +470,7 @@ export default function Register() {
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    className={`peer px-4 py-3 pr-10 w-full border-2 ${errors.password ? 'border-red-500' : 'border-purple-200'} rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-white`}
+                    className={`peer px-4 py-3 pr-10 w-full border-2 ${errors.password ? 'border-destructive/25' : 'border-border'} rounded-lg focus:border-primary focus:ring-2 focus:ring-ring transition-all bg-card`}
                     placeholder=" "
                     value={formData.password}
                     onChange={(e) => {
@@ -474,22 +481,22 @@ export default function Register() {
                   />
                   <label
                     htmlFor="password"
-                    className={`absolute left-4 -translate-y-1/2 text-gray-500 transition-all duration-200 pointer-events-none bg-white px-1 ${
+                    className={`absolute left-4 -translate-y-1/2 text-muted-foreground transition-all duration-200 pointer-events-none bg-card px-1 ${
                       formData.password || errors.password
-                        ? 'top-0 text-xs text-purple-600'
+                        ? 'top-0 text-xs text-primary'
                         : 'top-1/2'
-                    } peer-focus:top-0 peer-focus:text-xs peer-focus:text-purple-600`}
+                    } peer-focus:top-0 peer-focus:text-xs peer-focus:text-primary`}
                   >
                     Mot de passe (min. 6 caractères)
                   </label>
                   <button
                     type="button"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-purple-600"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary"
                     onClick={() => setShowPassword(!showPassword)}
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
-                  {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
+                  {errors.password && <p className="text-destructive text-xs mt-1">{errors.password}</p>}
                 </div>
 
                 {/* Confirmer mot de passe */}
@@ -497,7 +504,7 @@ export default function Register() {
                   <Input
                     id="confirmPassword"
                     type="password"
-                    className={`peer px-4 py-3 w-full border-2 ${errors.confirmPassword ? 'border-red-500' : 'border-purple-200'} rounded-lg focus:border-purple-500 focus:ring-2 focus:ring-purple-200 transition-all bg-white`}
+                    className={`peer px-4 py-3 w-full border-2 ${errors.confirmPassword ? 'border-destructive/25' : 'border-border'} rounded-lg focus:border-primary focus:ring-2 focus:ring-ring transition-all bg-card`}
                     placeholder=" "
                     value={formData.confirmPassword}
                 onChange={(e) => {
@@ -508,22 +515,22 @@ export default function Register() {
               />
               <label
                 htmlFor="confirmPassword"
-                className={`absolute left-4 -translate-y-1/2 text-gray-500 transition-all duration-200 pointer-events-none bg-white px-1 ${
+                className={`absolute left-4 -translate-y-1/2 text-muted-foreground transition-all duration-200 pointer-events-none bg-card px-1 ${
                   formData.confirmPassword || errors.confirmPassword
-                    ? 'top-0 text-xs text-purple-600'
+                    ? 'top-0 text-xs text-primary'
                     : 'top-1/2'
-                } peer-focus:top-0 peer-focus:text-xs peer-focus:text-purple-600`}
+                } peer-focus:top-0 peer-focus:text-xs peer-focus:text-primary`}
               >
                 Confirmer le mot de passe
               </label>
-              {errors.confirmPassword && <p className="text-red-500 text-xs mt-1">{errors.confirmPassword}</p>}
+              {errors.confirmPassword && <p className="text-destructive text-xs mt-1">{errors.confirmPassword}</p>}
             </div>
               </>
             )}
 
             <Button 
               type="submit"
-              className="w-full bg-gradient-to-r from-purple-600 to-purple-800 hover:opacity-90 text-white font-semibold py-6 rounded-lg shadow-lg transition-all"
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 rounded-lg shadow-lg transition-all"
               disabled={loading}
             >
               {loading ? (isGoogleAuth ? "Finalisation..." : "Création...") : (isGoogleAuth ? "Finaliser mon profil" : "Créer le compte")}
@@ -531,7 +538,7 @@ export default function Register() {
 
             <button
               type="button"
-              className="text-sm text-purple-600 hover:text-purple-800 w-full font-medium"
+              className="text-sm text-primary hover:text-primary w-full font-medium"
               onClick={() => setStep(1)}
             >
               ← Retour
@@ -539,23 +546,7 @@ export default function Register() {
           </form>
         )}
 
-        <p className="text-center text-sm mt-6 text-gray-600">
-          Déjà un compte ?{" "}
-          <Link to="/login" className="text-purple-600 hover:text-purple-800 font-semibold">
-            Se connecter
-          </Link>
-        </p>
       </div>
-
-      <style>{`
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-20px); }
-        }
-        .animate-float {
-          animation: float 3s ease-in-out infinite;
-        }
-      `}</style>
-    </div>
+    </AuthLayout>
   );
 }

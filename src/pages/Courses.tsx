@@ -1,92 +1,89 @@
-import { useState, useEffect } from 'react';
-import { CourseCard } from '@/components/cards/CourseCard';
-import { ContentFilters } from '@/components/filters/ContentFilters';
-import { PageWrapper } from '@/components/layout/PageWrapper';
-import { BookOpen, Loader2 } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import { useCourseStore } from '@/store/courseStore';
-import { Course } from '@/types';
+import { useAuthStore } from '@/store/authStore';
+import { useContentFilters, applyFilters } from '@/hooks/useContentFilters';
+import { useContentStats } from '@/hooks/useContentStats';
+import { PageHeader } from '@/components/common/PageHeader';
+import { ContentFilters } from '@/components/filters/ContentFilters';
+import { ContentGrid } from '@/components/cards/ContentGrid';
+import { Button } from '@/components/ui/button';
 
 const Courses = () => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [visibilityFilter, setVisibilityFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-
   const { courses, loading, fetchPublicCourses } = useCourseStore();
+  const { isAuthenticated } = useAuthStore();
+  const { filters, setFilter, reset, activeCount } = useContentFilters();
 
   useEffect(() => {
     fetchPublicCourses();
   }, [fetchPublicCourses]);
 
-  const filteredCourses = courses.filter((course) => {
-    const matchesSearch =
-      searchQuery === '' ||
-      course.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      course.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      course.teacherName.toLowerCase().includes(searchQuery.toLowerCase());
+  const ids = useMemo(() => courses.map((course) => course.id), [courses]);
+  const stats = useContentStats('courseStatistics', ids);
 
-    const matchesVisibility =
-      visibilityFilter === 'all' || course.visibility === visibilityFilter;
+  const visible = useMemo(
+    () => applyFilters({ items: courses, filters, stats }),
+    [courses, filters, stats],
+  );
 
-    const matchesCategory =
-      categoryFilter === 'all' || course.discipline === categoryFilter;
-
-    return matchesSearch && matchesVisibility && matchesCategory;
-  });
+  const isEmptyLibrary = courses.length === 0;
 
   return (
-    <PageWrapper withWhiteContainer>
-      <div className="animate-fade-in">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-primary">
-            <BookOpen className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <h1 className="section-title">Cours</h1>
-        </div>
-        <p className="text-muted-foreground">
-          Explorez notre bibliothèque de cours créés par des enseignants qualifiés
-        </p>
-      </div>
+    <div className="page-container py-10 md:py-14">
+      <PageHeader
+        eyebrow="Bibliothèque"
+        title="Cours"
+        description="Les cours déposés par la communauté : supports de leçon, synthèses et documents de révision."
+        actions={
+          isAuthenticated && (
+            <Button asChild>
+              <Link to="/dashboard?action=publish">
+                <Plus className="h-4 w-4" aria-hidden />
+                Publier un cours
+              </Link>
+            </Button>
+          )
+        }
+      />
 
-      {/* Filters */}
-      <div className="mb-8">
+      <div className="mt-8">
         <ContentFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          visibilityFilter={visibilityFilter}
-          onVisibilityChange={setVisibilityFilter}
-          categoryFilter={categoryFilter}
-          onCategoryChange={setCategoryFilter}
+          filters={filters}
+          onChange={setFilter}
+          onReset={reset}
+          activeCount={activeCount}
+          resultCount={visible.length}
         />
       </div>
 
-      {/* Results */}
-      {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : filteredCourses.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredCourses.map((course) => (
-            <CourseCard key={course.id} course={course} />
-          ))}
-        </div>
-      ) : (
-        <div className="py-20 text-center">
-          <BookOpen className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">
-            {courses.length === 0 ? 'Aucun cours disponible' : 'Aucun cours trouvé'}
-          </h3>
-          <p className="text-muted-foreground">
-            {courses.length === 0 
-              ? 'Aucun cours n\'a encore été publié' 
-              : 'Essayez de modifier vos critères de recherche'}
-          </p>
-        </div>
-      )}
+      <div className="mt-8">
+        <ContentGrid
+          kind="course"
+          items={visible}
+          stats={stats}
+          loading={loading && isEmptyLibrary}
+          skeletonCount={9}
+          emptyTitle={isEmptyLibrary ? 'Aucun cours publié pour le moment' : 'Aucun cours ne correspond'}
+          emptyDescription={
+            isEmptyLibrary
+              ? "La bibliothèque attend son premier document. Le vôtre y a toute sa place."
+              : 'Élargissez la recherche ou retirez un filtre pour voir plus de résultats.'
+          }
+          emptyAction={
+            isEmptyLibrary ? (
+              <Button asChild>
+                <Link to="/dashboard?action=publish">Publier un cours</Link>
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={reset}>
+                Effacer les filtres
+              </Button>
+            )
+          }
+        />
       </div>
-    </PageWrapper>
+    </div>
   );
 };
 

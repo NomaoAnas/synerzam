@@ -1,245 +1,189 @@
-import { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { doc, getDoc } from 'firebase/firestore';
+import { MapPin, UserX } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CourseCard } from '@/components/cards/CourseCard';
-import { ExerciseCard } from '@/components/cards/ExerciseCard';
-import { TestCard } from '@/components/cards/TestCard';
-import { PageWrapper } from '@/components/layout/PageWrapper';
+import { Button } from '@/components/ui/button';
+import { ContentGrid } from '@/components/cards/ContentGrid';
+import { SectionHeading } from '@/components/common/SectionHeading';
+import { EmptyState } from '@/components/common/EmptyState';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
-import { useTestStore } from '@/store/testStore';
-import { useAuthStore } from '@/store/authStore';
-import { messageService } from '@/services/messageService';
-import { toast } from 'sonner';
-import { doc, getDoc } from 'firebase/firestore';
+import { useContentStats } from '@/hooks/useContentStats';
 import { db } from '@/services/firebase';
-import { User } from '@/types';
-import {
-  MessageSquare,
-  BookOpen,
-  FileEdit,
-  ClipboardList,
-  User as UserIcon,
-} from 'lucide-react';
+import { formatDate, initials } from '@/lib/content';
+import type { User } from '@/types';
+import { cn } from '@/lib/utils';
+
+const ROLE_LABELS: Record<string, string> = {
+  teacher: 'Enseignant',
+  student: 'Étudiant',
+  pupil: 'Élève',
+};
 
 const Profile = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { user } = useAuthStore();
   const { courses, fetchPublicCourses } = useCourseStore();
   const { exercises, fetchPublicExercises } = useExerciseStore();
-  const { tests, fetchPublicTests } = useTestStore();
-  const [profileUser, setProfileUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchPublicCourses();
     fetchPublicExercises();
-    fetchPublicTests();
-  }, [fetchPublicCourses, fetchPublicExercises, fetchPublicTests]);
+  }, [fetchPublicCourses, fetchPublicExercises]);
 
   useEffect(() => {
-    const fetchUserProfile = async () => {
-      if (!id) return;
-      
-      try {
-        const userDoc = await getDoc(doc(db, 'users', id));
-        if (userDoc.exists()) {
-          setProfileUser({ id: userDoc.id, ...userDoc.data() } as User);
-        }
-      } catch (error) {
-        console.error('Erreur lors de la récupération du profil:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (!id) return;
+    let cancelled = false;
 
-    fetchUserProfile();
+    getDoc(doc(db, 'users', id))
+      .then((snapshot) => {
+        if (cancelled) return;
+        setProfile(snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as User) : null);
+      })
+      .catch((error) => console.error('Chargement du profil impossible', error))
+      .finally(() => !cancelled && setLoading(false));
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
-  // Filter content by user ID
-  const userCourses = courses.filter((c) => c.teacherId === id);
-  const userExercises = exercises.filter((e) => e.teacherId === id);
-  const userTests = tests.filter((t) => t.teacherId === id);
+  const userCourses = useMemo(() => courses.filter((course) => course.teacherId === id), [courses, id]);
+  const userExercises = useMemo(
+    () => exercises.filter((exercise) => exercise.teacherId === id),
+    [exercises, id],
+  );
 
-  const handleSendMessage = async () => {
-    if (!user) {
-      toast.error('Vous devez être connecté pour envoyer un message');
-      navigate('/login');
-      return;
-    }
+  const courseStats = useContentStats(
+    'courseStatistics',
+    useMemo(() => userCourses.map((course) => course.id), [userCourses]),
+  );
+  const exerciseStats = useContentStats(
+    'exerciseStatistics',
+    useMemo(() => userExercises.map((exercise) => exercise.id), [userExercises]),
+  );
 
-    if (!id) {
-      toast.error('Impossible de trouver l\'utilisateur');
-      return;
-    }
-
-    if (user.id === id) {
-      toast.error('Vous ne pouvez pas vous envoyer de message à vous-même');
-      return;
-    }
-
-    try {
-      const conversationId = await messageService.getOrCreateConversation(user.id, id);
-      navigate(`/messages?conversation=${conversationId}`);
-    } catch (error) {
-      console.error('Error creating conversation:', error);
-      toast.error('Erreur lors de la création de la conversation');
-    }
-  };
-
-  if (!profileUser && !loading) {
+  if (loading) {
     return (
-      <PageWrapper>
-        <div className="page-container text-center py-20">
-          <UserIcon className="mx-auto h-16 w-16 text-muted-foreground/50 mb-4" />
-          <h1 className="text-2xl font-bold mb-2">Profil non trouvé</h1>
-          <p className="text-muted-foreground mb-6">
-            Le profil demandé n'existe pas ou n'est pas accessible.
-          </p>
-          <Button asChild>
-            <Link to="/">Retour à l'accueil</Link>
-          </Button>
+      <div className="page-container animate-pulse py-14" aria-hidden>
+        <div className="flex items-center gap-5">
+          <div className="h-20 w-20 rounded-full bg-muted" />
+          <div className="space-y-2">
+            <div className="h-7 w-56 rounded bg-muted" />
+            <div className="h-4 w-32 rounded bg-muted" />
+          </div>
         </div>
-      </PageWrapper>
+      </div>
     );
   }
 
-  const stats = [
-    { icon: BookOpen, label: 'Cours', value: userCourses.length, color: 'text-primary' },
-    { icon: FileEdit, label: 'Exercices', value: userExercises.length, color: 'text-secondary' },
-    { icon: ClipboardList, label: 'Tests', value: userTests.length, color: 'text-success' },
-  ];
+  if (!profile) {
+    return (
+      <div className="page-container py-20">
+        <EmptyState
+          icon={UserX}
+          title="Profil introuvable"
+          description="Ce membre n'existe pas ou son profil n'est plus accessible."
+          action={
+            <Button asChild>
+              <Link to="/">Retour à l'accueil</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  const fullName = `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim();
+  const location = [profile.showCity && profile.city, profile.showCountry && profile.country]
+    .filter(Boolean)
+    .join(', ');
+  const total = userCourses.length + userExercises.length;
 
   return (
-    <PageWrapper>
-      <div className="page-container">
-        {/* Profile Header */}
-        <Card className="mb-8 overflow-hidden">
-          {/* Banner */}
-          {profileUser?.bannerImage ? (
-            <div className="h-32 relative">
-              <img
-                src={profileUser.bannerImage}
-                alt="Bannière"
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/20" />
-            </div>
-          ) : (
-            <div className="h-32 gradient-hero" />
-          )}
-          
-          <CardContent className="relative pt-0 pb-6">
-            <div className="flex flex-col md:flex-row md:items-end gap-6 -mt-16">
-              <Avatar className="h-32 w-32 border-4 border-card shadow-elevated">
-                <AvatarImage src={profileUser?.avatar} alt={profileUser?.firstName} />
-                <AvatarFallback className="text-3xl gradient-primary text-primary-foreground">
-                  {profileUser?.firstName?.[0]}{profileUser?.lastName?.[0]}
-                </AvatarFallback>
-              </Avatar>
+    <>
+      {/* Bandeau d'identité */}
+      <header className="border-b border-border bg-surface">
+        <div className="page-container py-12">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <Avatar className="h-20 w-20 border border-border">
+              <AvatarImage src={profile.avatar} alt="" />
+              <AvatarFallback className="bg-secondary font-display text-2xl font-semibold text-secondary-foreground">
+                {initials(fullName)}
+              </AvatarFallback>
+            </Avatar>
 
-              <div className="flex-1">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                  <div>
-                    <h1 className="text-2xl md:text-3xl font-bold font-display">
-                      {profileUser?.firstName} {profileUser?.lastName}
-                    </h1>
-                    <Badge className="mt-2 gradient-primary text-primary-foreground border-0 capitalize">
-                      {profileUser?.role === 'teacher' ? 'Enseignant' : profileUser?.role === 'student' ? 'Étudiant' : 'Élève'}
-                    </Badge>
-                  </div>
-                  {user?.id !== id && (
-                    <Button className="gradient-primary self-start md:self-auto" onClick={handleSendMessage}>
-                      <MessageSquare className="h-4 w-4 mr-2" />
-                      Envoyer un message
-                    </Button>
+            <div className="min-w-0">
+              <span className="eyebrow">{ROLE_LABELS[profile.role] ?? 'Membre'}</span>
+              <h1 className="mt-1.5">{fullName || 'Membre'}</h1>
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span className="font-numeric">
+                  {total} {total > 1 ? 'documents partagés' : 'document partagé'}
+                </span>
+                {location && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5" aria-hidden />
+                      {location}
+                    </span>
+                  </>
+                )}
+                {profile.createdAt && (
+                  <>
+                    <span aria-hidden>·</span>
+                    <span>Inscrit {formatDate(profile.createdAt)}</span>
+                  </>
+                )}
+              </p>
+            </div>
+          </div>
+
+          {profile.showInterests && profile.interests && profile.interests.length > 0 && (
+            <ul className="mt-6 flex flex-wrap gap-2">
+              {profile.interests.map((interest) => (
+                <li
+                  key={interest}
+                  className={cn(
+                    'rounded-full border border-border bg-background px-3 py-1 text-xs font-medium capitalize',
                   )}
-                </div>
-              </div>
-            </div>
+                >
+                  {interest}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </header>
 
-            {/* Stats */}
-            <div className="mt-8 grid grid-cols-3 gap-4">
-              {stats.map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={stat.label} className="text-center p-4 rounded-xl bg-muted/50">
-                    <Icon className={`mx-auto h-6 w-6 ${stat.color} mb-2`} />
-                    <p className="text-2xl font-bold">{stat.value}</p>
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Content Tabs */}
-        <Tabs defaultValue="courses" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-grid">
-            <TabsTrigger value="courses" className="gap-2">
-              <BookOpen className="h-4 w-4" />
-              Cours ({userCourses.length})
-            </TabsTrigger>
-            <TabsTrigger value="exercises" className="gap-2">
-              <FileEdit className="h-4 w-4" />
-              Exercices ({userExercises.length})
-            </TabsTrigger>
-            <TabsTrigger value="tests" className="gap-2">
-              <ClipboardList className="h-4 w-4" />
-              Tests ({userTests.length})
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="courses">
-            {userCourses.length > 0 ? (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {userCourses.map((course) => (
-                  <CourseCard key={course.id} course={course} />
-                ))}
-              </div>
-            ) : (
-              <div className="py-12 text-center text-muted-foreground">
-                Aucun cours publié pour le moment
-              </div>
+      <div className="page-container space-y-16 py-14">
+        {total === 0 ? (
+          <EmptyState
+            icon={UserX}
+            title="Aucun document public"
+            description={`${profile.firstName ?? 'Ce membre'} n'a pas encore partagé de document accessible publiquement.`}
+          />
+        ) : (
+          <>
+            {userCourses.length > 0 && (
+              <section>
+                <SectionHeading title="Cours" description={`${userCourses.length} publiés`} />
+                <ContentGrid kind="course" items={userCourses} stats={courseStats} />
+              </section>
             )}
-          </TabsContent>
 
-          <TabsContent value="exercises">
-            {userExercises.length > 0 ? (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {userExercises.map((exercise) => (
-                  <ExerciseCard key={exercise.id} exercise={exercise} />
-                ))}
-              </div>
-            ) : (
-              <div className="py-12 text-center text-muted-foreground">
-                Aucun exercice publié pour le moment
-              </div>
+            {userExercises.length > 0 && (
+              <section>
+                <SectionHeading title="Exercices" description={`${userExercises.length} publiés`} />
+                <ContentGrid kind="exercise" items={userExercises} stats={exerciseStats} />
+              </section>
             )}
-          </TabsContent>
-
-          <TabsContent value="tests">
-            {userTests.length > 0 ? (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {userTests.map((test) => (
-                  <TestCard key={test.id} test={test} />
-                ))}
-              </div>
-            ) : (
-              <div className="py-12 text-center text-muted-foreground">
-                Aucun test publié pour le moment
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+          </>
+        )}
       </div>
-    </PageWrapper>
+    </>
   );
 };
 

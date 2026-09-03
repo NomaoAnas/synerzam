@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,108 +9,140 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Search, X } from 'lucide-react';
-
-const disciplines = [
-  'mathematique',
-  'chimie',
-  'physique',
-  'biologie',
-  'histoire',
-  'geographie',
-  'francais',
-  'anglais',
-  'philosophie',
-  'informatique',
-  'autre',
-];
+import { DISCIPLINES, FILE_TYPES, getDiscipline, getFileType } from '@/lib/content';
+import { SORT_OPTIONS, type FilterState } from '@/hooks/useContentFilters';
 
 interface ContentFiltersProps {
-  searchQuery: string;
-  onSearchChange: (query: string) => void;
-  visibilityFilter: string;
-  onVisibilityChange: (value: string) => void;
-  categoryFilter: string;
-  onCategoryChange: (value: string) => void;
+  filters: FilterState;
+  onChange: (key: keyof FilterState, value: string) => void;
+  onReset: () => void;
+  activeCount: number;
+  /** Nombre de documents après filtrage, affiché à droite. */
+  resultCount: number;
 }
 
+/** Barre de filtres d'une liste : recherche, discipline, format, tri. */
 export const ContentFilters = ({
-  searchQuery,
-  onSearchChange,
-  visibilityFilter,
-  onVisibilityChange,
-  categoryFilter,
-  onCategoryChange,
+  filters,
+  onChange,
+  onReset,
+  activeCount,
+  resultCount,
 }: ContentFiltersProps) => {
-  const [localSearch, setLocalSearch] = useState(searchQuery);
+  const [term, setTerm] = useState(filters.search);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSearchChange(localSearch);
-  };
-
-  const clearFilters = () => {
-    setLocalSearch('');
-    onSearchChange('');
-    onVisibilityChange('all');
-    onCategoryChange('all');
-  };
-
-  const hasFilters = searchQuery || visibilityFilter !== 'all' || categoryFilter !== 'all';
+  // Recherche différée : filtrer à chaque frappe ferait sautiller la grille.
+  useEffect(() => setTerm(filters.search), [filters.search]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (term !== filters.search) onChange('search', term);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [term]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="space-y-3">
-      {/* Search Form */}
-      <form onSubmit={handleSearchSubmit} className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+    <div className="border-y border-border py-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="relative lg:max-w-sm lg:flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
           <Input
-            type="text"
-            placeholder="Rechercher par nom ou enseignant..."
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            className="pl-10"
+            type="search"
+            value={term}
+            onChange={(event) => setTerm(event.target.value)}
+            placeholder="Titre, auteur, mot-clé…"
+            aria-label="Filtrer les documents"
+            className="bg-surface pl-9"
           />
         </div>
-        <Button type="submit" className="bg-violet-600 hover:bg-violet-700">
-          <Search className="h-4 w-4" />
-        </Button>
-      </form>
 
-      {/* Filters Row */}
-      <div className="flex flex-col sm:flex-row gap-2">
-        <Select value={categoryFilter} onValueChange={onCategoryChange}>
-          <SelectTrigger className="w-full sm:w-[180px]">
-            <SelectValue placeholder="Discipline" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Toutes disciplines</SelectItem>
-            {disciplines.map((discipline) => (
-              <SelectItem key={discipline} value={discipline}>
-                {discipline.charAt(0).toUpperCase() + discipline.slice(1)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-wrap items-center gap-2">
+          <SlidersHorizontal className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
 
-        <Select value={visibilityFilter} onValueChange={onVisibilityChange}>
-          <SelectTrigger className="w-full sm:w-[140px]">
-            <SelectValue placeholder="Visibilité" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Toutes</SelectItem>
-            <SelectItem value="public">Publique</SelectItem>
-            <SelectItem value="private">Privée</SelectItem>
-          </SelectContent>
-        </Select>
+          <Select value={filters.discipline} onValueChange={(value) => onChange('discipline', value)}>
+            <SelectTrigger className="w-[170px] bg-surface" aria-label="Filtrer par discipline">
+              <SelectValue placeholder="Discipline" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Toutes disciplines</SelectItem>
+              {DISCIPLINES.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        {hasFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters} className="text-muted-foreground w-full sm:w-auto">
-            <X className="h-4 w-4 mr-1" />
-            Effacer
-          </Button>
-        )}
+          <Select value={filters.fileType} onValueChange={(value) => onChange('fileType', value)}>
+            <SelectTrigger className="w-[140px] bg-surface" aria-label="Filtrer par format">
+              <SelectValue placeholder="Format" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tous formats</SelectItem>
+              {FILE_TYPES.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={filters.sort} onValueChange={(value) => onChange('sort', value)}>
+            <SelectTrigger className="w-[165px] bg-surface" aria-label="Trier les documents">
+              <SelectValue placeholder="Trier" />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <p className="text-sm text-muted-foreground lg:ml-auto" aria-live="polite">
+          <span className="font-numeric font-medium text-foreground">{resultCount}</span>{' '}
+          {resultCount > 1 ? 'documents' : 'document'}
+        </p>
       </div>
+
+      {/* Rappel des filtres actifs, chacun retirable */}
+      {activeCount > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {filters.search && (
+            <FilterChip label={`« ${filters.search} »`} onRemove={() => onChange('search', '')} />
+          )}
+          {filters.discipline !== 'all' && (
+            <FilterChip
+              label={getDiscipline(filters.discipline).label}
+              onRemove={() => onChange('discipline', 'all')}
+            />
+          )}
+          {filters.fileType !== 'all' && (
+            <FilterChip label={getFileType(filters.fileType).label} onRemove={() => onChange('fileType', 'all')} />
+          )}
+          <Button variant="ghost" size="sm" onClick={onReset} className="h-7 px-2 text-xs text-muted-foreground">
+            Tout effacer
+          </Button>
+        </div>
+      )}
     </div>
   );
 };
+
+const FilterChip = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface py-1 pl-3 pr-1.5 text-xs font-medium">
+    {label}
+    <button
+      type="button"
+      onClick={onRemove}
+      aria-label={`Retirer le filtre ${label}`}
+      className="grid h-4 w-4 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
+    >
+      <X className="h-3 w-3" aria-hidden />
+    </button>
+  </span>
+);

@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
-import { useTestStore } from '@/store/testStore';
 import { PageWrapper } from '@/components/layout/PageWrapper';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,7 +39,6 @@ const Settings = () => {
   const { user, logout } = useAuthStore();
   const { courses } = useCourseStore();
   const { exercises } = useExerciseStore();
-  const { tests } = useTestStore();
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -201,51 +199,11 @@ const Settings = () => {
         }
       }
 
-      // 3. Supprimer tous les tests de l'utilisateur
-      console.log('Suppression des tests...');
-      for (const test of tests) {
-        if (test.teacherId === userId) {
-          await deleteDoc(doc(db, 'tests', test.id));
-          
-          // Supprimer les participants au test
-          const participantsQuery = query(
-            collection(db, 'testParticipants'),
-            where('testId', '==', test.id)
-          );
-          const participantsSnapshot = await getDocs(participantsQuery);
-          for (const participantDoc of participantsSnapshot.docs) {
-            await deleteDoc(participantDoc.ref);
-          }
-        }
-      }
-
-      // 4. Supprimer les conversations de l'utilisateur
-      console.log('Suppression des conversations...');
-      const conversationsQuery = query(
-        collection(db, 'conversations'),
-        where('participants', 'array-contains', userId)
-      );
-      const conversationsSnapshot = await getDocs(conversationsQuery);
-      for (const convDoc of conversationsSnapshot.docs) {
-        // Supprimer tous les messages de cette conversation
-        const messagesQuery = query(
-          collection(db, 'messages'),
-          where('conversationId', '==', convDoc.id)
-        );
-        const messagesSnapshot = await getDocs(messagesQuery);
-        for (const msgDoc of messagesSnapshot.docs) {
-          await deleteDoc(msgDoc.ref);
-        }
-        
-        // Supprimer la conversation
-        await deleteDoc(convDoc.ref);
-      }
-
-      // 5. Supprimer le document utilisateur
+      // 3. Supprimer le document utilisateur
       console.log('Suppression du profil utilisateur...');
       await deleteDoc(doc(db, 'users', userId));
 
-      // 6. Supprimer le compte Firebase Auth
+      // 4. Supprimer le compte Firebase Auth
       console.log('Suppression du compte Firebase Auth...');
       if (currentUser) {
         await deleteUser(currentUser);
@@ -312,7 +270,7 @@ const Settings = () => {
               <div className="flex items-center gap-4">
                 <Avatar className="h-24 w-24">
                   <AvatarImage src={user.avatar} alt={user.firstName} />
-                  <AvatarFallback className="text-2xl gradient-primary text-primary-foreground">
+                  <AvatarFallback className="text-2xl text-primary-foreground">
                     {user.firstName[0]}{user.lastName[0]}
                   </AvatarFallback>
                 </Avatar>
@@ -362,7 +320,7 @@ const Settings = () => {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-r from-violet-100 to-purple-100 flex items-center justify-center">
+                    <div className="w-full h-full bg-accent flex items-center justify-center">
                       <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
                     </div>
                   )}
@@ -444,8 +402,6 @@ const Settings = () => {
                 <li>• Votre profil utilisateur</li>
                 <li>• Tous vos cours publiés</li>
                 <li>• Tous vos exercices et corrections</li>
-                <li>• Tous vos tests et résultats</li>
-                <li>• Toutes vos conversations et messages</li>
               </ul>
               <Button
                 variant="destructive"
@@ -476,8 +432,6 @@ const Settings = () => {
                 <li>Votre compte utilisateur</li>
                 <li><strong>{courses.filter((c) => c.teacherId === user.id).length}</strong> cours</li>
                 <li><strong>{exercises.filter((e) => e.teacherId === user.id).length}</strong> exercices</li>
-                <li><strong>{tests.filter((t) => t.teacherId === user.id).length}</strong> tests</li>
-                <li>Toutes vos conversations</li>
               </ul>
               <p className="text-destructive font-medium mt-4">
                 Vous ne pourrez pas récupérer ces données !
@@ -538,8 +492,8 @@ const Settings = () => {
                 </div>
               )}
               {isGoogleUser && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <p className="text-sm text-blue-800">
+                <div className="bg-accent border border-border rounded-lg p-3">
+                  <p className="text-sm text-primary">
                     ℹ️ Vous serez invité à vous reconnecter avec Google pour confirmer la suppression.
                   </p>
                 </div>

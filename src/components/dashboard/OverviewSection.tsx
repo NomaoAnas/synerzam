@@ -1,250 +1,135 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  BookOpen,
-  FileEdit,
-  ClipboardList,
-  Eye,
-  Download,
-  Users,
-  Heart,
-  TrendingUp,
-} from 'lucide-react';
-import { Course, Exercise, Test } from '@/types';
-import {
-  BarChart,
-  Bar,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from 'recharts';
+import { Link } from 'react-router-dom';
+import { BookOpen, Download, Eye, FileEdit, Heart, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/common/EmptyState';
+import { formatCount, formatDate, getDiscipline } from '@/lib/content';
+import type { ContentStatsMap } from '@/hooks/useContentStats';
+import type { Course, Exercise } from '@/types';
+import { cn } from '@/lib/utils';
 
 interface OverviewSectionProps {
   userName?: string;
-  stats: {
-    totalCourses: number;
-    totalExercises: number;
-    totalTests: number;
-    totalViews: number;
-    totalDownloads: number;
-    totalLikes: number;
-    totalParticipants: number;
-  };
   courses: Course[];
   exercises: Exercise[];
-  tests: Test[];
+  courseStats: ContentStatsMap;
+  exerciseStats: ContentStatsMap;
+  onPublish: () => void;
 }
 
-const COLORS = ['#8b5cf6', '#ec4899', '#10b981', '#f59e0b', '#3b82f6'];
+const sum = (stats: ContentStatsMap, key: 'viewsCount' | 'downloadCount' | 'likeCount') =>
+  Object.values(stats).reduce((total, entry) => total + (entry[key] ?? 0), 0);
 
 export function OverviewSection({
   userName,
-  stats,
   courses,
   exercises,
-  tests,
+  courseStats,
+  exerciseStats,
+  onPublish,
 }: OverviewSectionProps) {
-  // Data for content distribution pie chart
-  const contentDistribution = [
-    { name: 'Cours', value: stats.totalCourses, color: '#8b5cf6' },
-    { name: 'Exercices', value: stats.totalExercises, color: '#10b981' },
-    { name: 'Tests', value: stats.totalTests, color: '#f59e0b' },
-  ].filter(item => item.value > 0);
+  const totals = {
+    documents: courses.length + exercises.length,
+    views: sum(courseStats, 'viewsCount') + sum(exerciseStats, 'viewsCount'),
+    downloads: sum(courseStats, 'downloadCount') + sum(exerciseStats, 'downloadCount'),
+    likes: sum(courseStats, 'likeCount') + sum(exerciseStats, 'likeCount'),
+  };
 
-  // Data for engagement bar chart
-  const engagementData = [
-    { name: 'Vues', value: stats.totalViews },
-    { name: 'J\'aimes', value: stats.totalLikes },
-    { name: 'Téléchargements', value: stats.totalDownloads },
-    { name: 'Participants', value: stats.totalParticipants },
-  ];
-
-  // Recent activity line chart (last 7 items)
-  const recentCourses = [...courses]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 7)
-    .reverse();
-  
-  const activityData = recentCourses.map(course => ({
-    name: new Date(course.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }),
-    Vues: course.viewsCount || 0,
-    Likes: course.likeCount || 0,
-  }));
-
-  // Top performing content
-  const topCourses = [...courses]
-    .sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0))
+  // Les documents les plus consultés, cours et exercices confondus
+  const ranked = [
+    ...courses.map((course) => ({ item: course, href: `/courses/${course.id}`, stats: courseStats[course.id] })),
+    ...exercises.map((exercise) => ({
+      item: exercise,
+      href: `/exercises/${exercise.id}`,
+      stats: exerciseStats[exercise.id],
+    })),
+  ]
+    .sort((a, b) => (b.stats?.viewsCount ?? 0) - (a.stats?.viewsCount ?? 0))
     .slice(0, 5);
 
   return (
-    <div className="space-y-6">
+    <section className="space-y-10">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl">Bonjour{userName ? `, ${userName}` : ''}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            {totals.documents > 0
+              ? `Vous partagez ${totals.documents} ${totals.documents > 1 ? 'documents' : 'document'}.`
+              : "Votre espace est prêt : il n'attend que votre premier document."}
+          </p>
+        </div>
+        <Button onClick={onPublish}>
+          <Plus className="h-4 w-4" aria-hidden />
+          Publier
+        </Button>
+      </div>
+
+      {/* Chiffres clés : quatre nombres, pas de graphique décoratif */}
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:grid-cols-4">
+        <Figure icon={BookOpen} label="Documents" value={totals.documents} />
+        <Figure icon={Eye} label="Consultations" value={totals.views} />
+        <Figure icon={Download} label="Téléchargements" value={totals.downloads} />
+        <Figure icon={Heart} label="Mentions j'aime" value={totals.likes} />
+      </dl>
+
       <div>
-        <h1 className="text-3xl font-bold mb-2">Bienvenue, {userName} ! 👋</h1>
-        <p className="text-muted-foreground">
-          Voici un aperçu de votre activité d'enseignement
-        </p>
-      </div>
+        <h2 className="mb-4 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          Vos documents les plus consultés
+        </h2>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="border-l-4 border-l-violet-500 hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Cours publiés</p>
-                <p className="text-3xl font-bold text-violet-600">{stats.totalCourses}</p>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-violet-100 flex items-center justify-center">
-                <BookOpen className="w-6 h-6 text-violet-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-emerald-500 hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Exercices</p>
-                <p className="text-3xl font-bold text-emerald-600">{stats.totalExercises}</p>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
-                <FileEdit className="w-6 h-6 text-emerald-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-orange-500 hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Tests</p>
-                <p className="text-3xl font-bold text-orange-600">{stats.totalTests}</p>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center">
-                <ClipboardList className="w-6 h-6 text-orange-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-l-4 border-l-blue-500 hover:shadow-lg transition-shadow">
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Vues totales</p>
-                <p className="text-3xl font-bold text-blue-600">{stats.totalViews}</p>
-              </div>
-              <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
-                <Eye className="w-6 h-6 text-blue-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Statistiques d'engagement */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Statistiques d'engagement</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={engagementData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-              <XAxis dataKey="name" stroke="#6b7280" />
-              <YAxis stroke="#6b7280" />
-              <Tooltip />
-              <Bar dataKey="value" radius={[8, 8, 0, 0]}>
-                <Cell fill="#8b5cf6" />
-                <Cell fill="#ec4899" />
-                <Cell fill="#10b981" />
-                <Cell fill="#f59e0b" />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
-
-      {/* Activity & Top Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Activity */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <TrendingUp className="w-5 h-5" />
-              Activité récente
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {activityData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <LineChart data={activityData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="name" stroke="#6b7280" />
-                  <YAxis stroke="#6b7280" />
-                  <Tooltip />
-                  <Legend />
-                  <Line type="monotone" dataKey="Vues" stroke="#8b5cf6" strokeWidth={3} dot={{ fill: '#8b5cf6', r: 4 }} />
-                  <Line type="monotone" dataKey="Likes" stroke="#ec4899" strokeWidth={3} dot={{ fill: '#ec4899', r: 4 }} />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[250px] flex items-center justify-center text-muted-foreground">
-                Aucune donnée disponible
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Top Performing Content */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Top 5 cours les plus vus</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {topCourses.length > 0 ? (
-              <div className="space-y-4">
-                {topCourses.map((course, index) => (
-                  <div key={course.id} className="flex items-center gap-3">
-                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-violet-100 text-violet-600 flex items-center justify-center font-bold">
-                      {index + 1}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{course.title}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {course.discipline}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-3 text-sm">
-                      <span className="flex items-center gap-1">
-                        <Eye className="w-4 h-4" />
-                        {course.viewsCount || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Heart className="w-4 h-4" />
-                        {course.likeCount || 0}
-                      </span>
-                    </div>
+        {ranked.length === 0 ? (
+          <EmptyState
+            icon={FileEdit}
+            title="Rien à afficher pour l'instant"
+            description="Dès votre premier document publié, vous verrez ici ce qui intéresse le plus les visiteurs."
+            action={<Button onClick={onPublish}>Publier un document</Button>}
+          />
+        ) : (
+          <ol className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+            {ranked.map(({ item, href, stats }, index) => {
+              const subject = getDiscipline(item.discipline);
+              return (
+                <li key={item.id} className="flex items-center gap-4 bg-card px-5 py-3.5">
+                  <span className="w-5 shrink-0 font-display text-lg text-muted-foreground font-numeric">
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Link to={href} className="block truncate font-medium transition-colors hover:text-primary">
+                      {item.title}
+                    </Link>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      <span className={cn('font-medium', subject.text)}>{subject.label}</span>
+                      <span aria-hidden> · </span>
+                      {formatDate(item.publishedAt || item.createdAt)}
+                    </p>
                   </div>
-                ))}
-              </div>
-            ) : (
-              <div className="h-[250px] flex items-center justify-center text-muted-foreground">
-                Aucun cours disponible
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                  <span className="flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground font-numeric">
+                    <Eye className="h-4 w-4" aria-hidden />
+                    {formatCount(stats?.viewsCount)}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </div>
-    </div>
+    </section>
   );
 }
+
+const Figure = ({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Eye;
+  label: string;
+  value: number;
+}) => (
+  <div className="bg-card p-5">
+    <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Icon className="h-4 w-4" aria-hidden />
+      {label}
+    </dt>
+    <dd className="mt-2 font-display text-3xl font-semibold font-numeric">{formatCount(value)}</dd>
+  </div>
+);
