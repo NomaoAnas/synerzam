@@ -65,13 +65,13 @@
     --d-physique:     212 38% 40%;
     --d-chimie:       94 32% 32%;
     --d-biologie:     158 34% 32%;
-    --d-histoire:     38 62% 38%;
+    --d-histoire:     38 62% 35%;
     --d-geographie:   188 42% 32%;
     --d-francais:     344 40% 40%;
     --d-anglais:      252 32% 46%;
     --d-philosophie:  28 14% 38%;
     --d-informatique: 202 44% 36%;
-    --d-autre:        30 16% 44%;
+    --d-autre:        30 16% 43%;
 
     /* --- Élévation : ombres chaudes, discrètes --- */
     --shadow-sm: 0 1px 2px hsl(24 25% 18% / 0.06);
