@@ -41,6 +41,7 @@ export const DocumentHeader = ({
   likes = 0,
 }: DocumentHeaderProps) => {
   const subject = getDiscipline(discipline);
+  const SubjectIcon = subject.icon;
   const file = getFileType(fileType);
 
   return (
@@ -56,14 +57,15 @@ export const DocumentHeader = ({
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
         <Link
           to={`${backTo}?discipline=${subject.value}`}
-          className={cn('font-semibold uppercase tracking-wider hover:underline', subject.text)}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold uppercase tracking-wider text-primary-foreground transition-transform hover:-translate-y-0.5',
+            subject.solid,
+          )}
         >
+          <SubjectIcon className="h-3.5 w-3.5" aria-hidden />
           {subject.label}
         </Link>
-        <span className="text-border" aria-hidden>
-          ·
-        </span>
-        <span className="text-muted-foreground">{file.label}</span>
+        <span className="font-medium text-muted-foreground">{file.label}</span>
         {publishedAt && (
           <>
             <span className="text-border" aria-hidden>

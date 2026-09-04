@@ -15,11 +15,11 @@ export default {
     },
     extend: {
       fontFamily: {
-        // Serif éditorial : porte l'identité (titres, chiffres clés)
-        display: ["Fraunces", "Georgia", "Times New Roman", "serif"],
-        // Sans humaniste : lisibilité de l'interface et des textes longs
-        sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        // Grotesque à caractère : porte les titres, jamais le texte courant
+        display: ["Bricolage Grotesque", "Segoe UI", "system-ui", "sans-serif"],
+        // Sans neutre et très lisible pour l'interface et les textes longs
+        sans: ["Public Sans", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
         border: token("border"),
@@ -39,6 +39,7 @@ export default {
         // Surfaces propres au thème
         surface: { DEFAULT: token("surface"), foreground: token("surface-foreground") },
         ink: { DEFAULT: token("ink"), foreground: token("ink-foreground") },
+        highlight: { DEFAULT: token("highlight"), foreground: token("highlight-foreground") },
         // Disciplines — une couleur par matière, utilisable en /10, /20…
         discipline: {
           mathematique: token("d-mathematique"),
@@ -66,8 +67,8 @@ export default {
       },
       borderRadius: {
         lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 4px)",
+        sm: "calc(var(--radius) - 7px)",
       },
       boxShadow: {
         warm: "var(--shadow-sm)",

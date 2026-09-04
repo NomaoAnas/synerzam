@@ -39,8 +39,13 @@ Firebase (authentification, Firestore) · Appwrite (stockage des fichiers)
 
 ## Système de design
 
-Direction « bibliothèque chaleureuse » : papier chaud, encre profonde, accent terracotta.
-Typographie éditoriale — **Fraunces** pour les titres, **Inter** pour l'interface.
+Direction « vif, couleur par matière » : il n'y a pas de couleur de marque dominante — la
+couleur vient des onze disciplines, portées en aplats francs. L'encre profonde tient les actions,
+et le surligneur (classe `.marker`) sert de signature. Typographie : **Bricolage Grotesque** pour
+les titres, **Public Sans** pour l'interface.
+
+Les couleurs de matière sont vérifiées en contraste : les onze passent AA avec le texte posé
+dessus, en thème clair comme en thème sombre.
 
 **Toutes les couleurs passent par les jetons définis dans [`src/index.css`](src/index.css)**
 (`bg-primary`, `text-muted-foreground`, `bg-ink`, `text-discipline-physique`…). Aucune classe de

@@ -28,7 +28,7 @@ export const AuthLayout = ({ eyebrow, title, description, children, footer }: Au
     <div className="flex items-center justify-center px-4 py-14 sm:px-8">
       <div className="w-full max-w-sm">
         <div className="mb-2 flex items-center gap-3">
-          <span className="rule-accent" aria-hidden />
+          <span className="marker-rule" aria-hidden />
           <span className="eyebrow">{eyebrow}</span>
         </div>
         <h1 className="text-2xl md:text-3xl">{title}</h1>

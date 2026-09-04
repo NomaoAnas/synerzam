@@ -10,7 +10,7 @@ const Terms = () => {
           {/* Header */}
           <header className="mb-12 border-b border-border pb-8">
             <div className="mb-3 flex items-center gap-3">
-              <span className="rule-accent" aria-hidden />
+              <span className="marker-rule" aria-hidden />
               <span className="eyebrow">Mentions légales</span>
             </div>
             <h1>Conditions d'utilisation</h1>
