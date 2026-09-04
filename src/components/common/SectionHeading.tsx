@@ -15,7 +15,6 @@ export const SectionHeading = ({ title, description, linkTo, linkLabel, classNam
   <div className={cn('mb-8 border-b border-border pb-4', className)}>
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <span className="marker-rule mb-3" aria-hidden />
         <h2 className="text-xl md:text-2xl">{title}</h2>
         {description && <p className="mt-1.5 text-sm text-muted-foreground">{description}</p>}
       </div>

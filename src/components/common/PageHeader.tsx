@@ -17,7 +17,7 @@ export const PageHeader = ({ eyebrow, title, description, actions, className }: 
     <div className="max-w-2xl">
       {eyebrow && (
         <div className="mb-3 flex items-center gap-3">
-          <span className="marker-rule" aria-hidden />
+          <span className="rule-accent" aria-hidden />
           <span className="eyebrow">{eyebrow}</span>
         </div>
       )}
