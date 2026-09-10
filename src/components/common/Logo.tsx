@@ -8,25 +8,23 @@ interface LogoProps {
   size?: 'sm' | 'md';
 }
 
-/**
- * Logotype RabaNet : monogramme sérif dans un cartouche terracotta.
- * Dessiné en code — il suit le thème et reste net à toute échelle.
- */
+/** Logotype RabaNet : le monogramme dessiné, suivi du nom. */
 export const Logo = ({ className, markOnly = false, size = 'md' }: LogoProps) => (
   <Link
     to="/"
     aria-label="RabaNet — accueil"
-    className={cn('group inline-flex items-center gap-2.5', className)}
+    className={cn('group inline-flex items-center gap-2', className)}
   >
-    <span
-      aria-hidden
+    <img
+      src="/logo.png"
+      alt=""
+      width={40}
+      height={40}
       className={cn(
-        'grid shrink-0 place-items-center rounded-[6px] bg-primary font-display font-semibold leading-none text-primary-foreground transition-transform duration-200 group-hover:-rotate-3',
-        size === 'md' ? 'h-9 w-9 text-lg' : 'h-7 w-7 text-sm',
+        'shrink-0 object-contain transition-transform duration-200 group-hover:-rotate-6',
+        size === 'md' ? 'h-10 w-10' : 'h-8 w-8',
       )}
-    >
-      R
-    </span>
+    />
     {!markOnly && (
       <span
         className={cn(

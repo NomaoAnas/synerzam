@@ -2,18 +2,28 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/store/authStore';
-import { DISCIPLINES, formatCount } from '@/lib/content';
+import { ContentCover } from '@/components/common/ContentCover';
+import { DISCIPLINES, formatCount, getDiscipline } from '@/lib/content';
+import type { Course } from '@/types';
+import { cn } from '@/lib/utils';
 
 export interface HeroStats {
   documents: number;
   contributors: number;
 }
 
+interface HeroSectionProps {
+  stats?: HeroStats;
+  /** Documents réels montrés en pile : le fonds est sa propre vitrine. */
+  recent?: Course[];
+}
+
 const QUICK_DISCIPLINES = DISCIPLINES.filter((d) => d.value !== 'autre').slice(0, 6);
 
-export const HeroSection = ({ stats }: { stats?: HeroStats }) => {
+const TILT = [-2.5, 1.5, -0.75];
+
+export const HeroSection = ({ stats, recent = [] }: HeroSectionProps) => {
   const [term, setTerm] = useState('');
   const { isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
@@ -24,111 +34,140 @@ export const HeroSection = ({ stats }: { stats?: HeroStats }) => {
     navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/courses');
   };
 
+  const stack = recent.slice(0, 3);
+  const hasCount = Boolean(stats && stats.documents > 0);
+
   return (
     <section className="border-b border-border bg-surface">
-      <div className="page-container py-16 md:py-24">
-        <div className="max-w-3xl">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="rule-accent" aria-hidden />
-            <span className="eyebrow">Bibliothèque partagée</span>
-          </div>
-
-          <h1 className="max-w-2xl">
-            Le savoir circule mieux
-            <br className="hidden sm:block" /> quand on le{' '}
-            <span className="text-primary">partage</span>.
+      <div className="page-container grid gap-12 py-14 md:py-20 lg:grid-cols-12 lg:gap-10">
+        <div className="lg:col-span-7">
+          {/*
+            Le titre énonce le fonds lui-même. Un chiffre réel dit mieux ce
+            qu'est ce site qu'une formule sur le partage du savoir.
+          */}
+          <h1>
+            {hasCount ? (
+              <>
+                <span className="font-numeric text-primary">{formatCount(stats!.documents)}</span> documents
+                déposés par des élèves et des enseignants.
+              </>
+            ) : (
+              <>Une bibliothèque de cours et d'exercices, tenue par ceux qui les écrivent.</>
+            )}
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            Cours, exercices et corrigés déposés par des enseignants et des élèves. Cherchez ce dont vous
-            avez besoin, téléchargez-le, et ajoutez le vôtre.
+          <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
+            Cherchez ce dont vous avez besoin, consultez-le sur place, téléchargez-le. Puis ajoutez le
+            vôtre.
           </p>
 
-          {/* La recherche est l'entrée principale du site */}
-          <form onSubmit={submit} className="mt-8 max-w-xl" role="search">
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden
-                />
-                <Input
-                  type="search"
-                  value={term}
-                  onChange={(event) => setTerm(event.target.value)}
-                  placeholder="Suites numériques, cinématique, conjugaison…"
-                  aria-label="Rechercher un document"
-                  className="h-12 bg-background pl-10 text-base"
-                />
-              </div>
-              <Button type="submit" size="lg" className="h-12 shrink-0 px-6">
-                Rechercher
+          <form onSubmit={submit} className="mt-8 max-w-lg" role="search">
+            <div className="flex items-stretch rounded-md border-2 border-foreground/85 bg-card">
+              <Search
+                className="pointer-events-none ml-4 h-5 w-5 shrink-0 self-center text-muted-foreground"
+                aria-hidden
+              />
+              <input
+                type="search"
+                value={term}
+                onChange={(event) => setTerm(event.target.value)}
+                placeholder="Suites numériques, cinématique, conjugaison…"
+                aria-label="Chercher un document"
+                className="min-w-0 flex-1 bg-transparent px-3 py-3.5 text-base outline-none placeholder:text-muted-foreground"
+              />
+              <Button type="submit" className="m-1 shrink-0 px-5">
+                Chercher
               </Button>
             </div>
           </form>
 
-          {/* Accès direct aux disciplines : des mots, pas des pastilles à emoji */}
-          <nav className="mt-6 flex flex-wrap items-center gap-x-1 gap-y-2 text-sm" aria-label="Disciplines">
-            <span className="mr-1 text-muted-foreground">Parcourir&nbsp;:</span>
-            {QUICK_DISCIPLINES.map(({ value, label }, index) => (
-              <span key={value} className="flex items-center">
-                <Link
-                  to={`/courses?discipline=${value}`}
-                  className="rounded px-1.5 py-0.5 font-medium text-foreground underline decoration-border decoration-1 underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
-                >
-                  {label}
-                </Link>
-                {index < QUICK_DISCIPLINES.length - 1 && (
-                  <span className="text-border" aria-hidden>
-                    ·
-                  </span>
-                )}
-              </span>
+          <nav className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-sm" aria-label="Disciplines">
+            {QUICK_DISCIPLINES.map(({ value, label, text }) => (
+              <Link
+                key={value}
+                to={`/courses?discipline=${value}`}
+                className={cn('font-medium underline decoration-1 underline-offset-4 hover:decoration-2', text)}
+              >
+                {label}
+              </Link>
             ))}
+            <Link to="/courses" className="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+              toutes les disciplines
+            </Link>
           </nav>
 
           {!isAuthenticated && (
             <p className="mt-8 text-sm text-muted-foreground">
-              Vous avez des documents à partager ?{' '}
-              <Link to="/register" className="group inline-flex items-center gap-1 font-medium text-primary hover:underline">
+              <Link
+                to="/register"
+                className="group inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
                 Créez un compte gratuit
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
-              </Link>
+              </Link>{' '}
+              pour déposer vos propres documents.
             </p>
           )}
         </div>
+
+        {/* Les trois derniers dépôts, empilés — de vrais documents, cliquables */}
+        {stack.length > 0 && (
+          <div className="hidden lg:col-span-5 lg:block">
+            <ul className="relative mx-auto max-w-[17rem]">
+              {stack.map((course, index) => {
+                const subject = getDiscipline(course.discipline);
+                return (
+                  <li
+                    key={course.id}
+                    className={cn('transition-transform duration-200 hover:z-10', index > 0 && '-mt-14')}
+                    style={{ transform: `rotate(${TILT[index]}deg)`, zIndex: index }}
+                  >
+                    <Link
+                      to={`/courses/${course.id}`}
+                      className="block overflow-hidden rounded-lg border border-border bg-card shadow-warm-md transition-transform duration-200 hover:-translate-y-1.5"
+                    >
+                      <ContentCover
+                        title={course.title}
+                        discipline={course.discipline}
+                        fileType={course.typeFile}
+                        imageUrl={course.mainImageUrl}
+                        className="aspect-[16/9] w-full border-b border-border"
+                      />
+                      <div className="p-4">
+                        <span className={cn('text-xs font-semibold uppercase tracking-wider', subject.text)}>
+                          {subject.label}
+                        </span>
+                        <p className="mt-1 line-clamp-2 text-sm font-semibold leading-snug">{course.title}</p>
+                        <p className="mt-1.5 truncate text-xs text-muted-foreground">{course.teacherName}</p>
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </div>
 
-      {/* Bandeau de chiffres : une ligne réglée, pas quatre cartes */}
       {stats && stats.documents > 0 && (
         <div className="border-t border-border">
-          <dl className="page-container flex flex-wrap items-center gap-x-8 gap-y-2 py-4 text-sm">
-            <div className="flex items-baseline gap-2">
-              <dt className="sr-only">Documents disponibles</dt>
-              <dd className="font-display text-lg font-semibold text-foreground font-numeric">
-                {formatCount(stats.documents)}
-              </dd>
-              <span className="text-muted-foreground">documents</span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <dt className="sr-only">Disciplines couvertes</dt>
-              <dd className="font-display text-lg font-semibold text-foreground font-numeric">
-                {DISCIPLINES.length}
-              </dd>
-              <span className="text-muted-foreground">disciplines</span>
-            </div>
-            <div className="flex items-baseline gap-2">
-              <dt className="sr-only">Membres contributeurs</dt>
-              <dd className="font-display text-lg font-semibold text-foreground font-numeric">
-                {formatCount(stats.contributors)}
-              </dd>
-              <span className="text-muted-foreground">membres</span>
-            </div>
+          <dl className="page-container flex flex-wrap items-center gap-x-8 gap-y-2 py-3.5 text-sm">
+            <Figure value={formatCount(stats.documents)} label="documents" />
+            <Figure value={String(DISCIPLINES.length)} label="disciplines" />
+            <Figure value={formatCount(stats.contributors)} label="membres" />
           </dl>
         </div>
       )}
     </section>
   );
 };
+
+const Figure = ({ value, label }: { value: string; label: string }) => (
+  <div className="flex items-baseline gap-2">
+    <dt className="sr-only">{label}</dt>
+    <dd className="font-display font-numeric text-lg font-semibold">{value}</dd>
+    <span className="text-muted-foreground">{label}</span>
+  </div>
+);
 
 export default HeroSection;

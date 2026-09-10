@@ -44,12 +44,7 @@ export const AuthLayout = ({ eyebrow, title, description, children, footer }: Au
     <aside className="hidden bg-ink px-12 py-14 text-ink-foreground lg:flex lg:flex-col lg:justify-center">
       <div className="max-w-md">
         <Link to="/" className="inline-flex items-center gap-2.5">
-          <span
-            aria-hidden
-            className="grid h-9 w-9 place-items-center rounded-[6px] bg-primary font-display text-lg font-semibold leading-none text-primary-foreground"
-          >
-            R
-          </span>
+          <img src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
           <span className="font-display text-xl font-semibold tracking-tight">RabaNet</span>
         </Link>
 

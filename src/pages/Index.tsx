@@ -48,7 +48,7 @@ const Index = () => {
 
   return (
     <>
-      <HeroSection stats={stats} />
+      <HeroSection stats={stats} recent={courses} />
 
       <div className="page-container py-16 md:py-20">
         <section aria-labelledby="derniers-cours">

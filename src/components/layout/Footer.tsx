@@ -24,12 +24,7 @@ export const Footer = () => (
         {/* Marque */}
         <div className="md:col-span-4">
           <div className="flex items-center gap-2.5">
-            <span
-              aria-hidden
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-[6px] bg-primary font-display text-lg font-semibold leading-none text-primary-foreground"
-            >
-              R
-            </span>
+            <img src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
             <span className="font-display text-xl font-semibold tracking-tight">RabaNet</span>
           </div>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-foreground/70">
