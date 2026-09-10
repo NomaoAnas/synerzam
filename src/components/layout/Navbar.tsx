@@ -56,6 +56,16 @@ export const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
   const [scope, setScope] = useState('');
+  const [scrolled, setScrolled] = useState(false);
+
+  // Pas de bordure : une ombre légère n'apparaît qu'une fois la page défilée,
+  // quand le contenu commence à passer sous la barre.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     setQuery(searchParams.get('q') ?? '');
@@ -74,8 +84,7 @@ export const Navbar = () => {
 
   return (
     <header className="sticky top-0 z-50 bg-background">
-      {/* Double filet en pied de barre : un repère imprimé plutôt qu'une ombre */}
-      <div className="border-b-2 border-foreground/80 shadow-[0_2px_0_0_hsl(var(--background)),0_3px_0_0_hsl(var(--foreground)/0.8)]">
+      <div className={cn('transition-shadow duration-200', scrolled && 'shadow-warm-md')}>
         <div className="page-container flex h-16 items-center gap-3 sm:gap-5">
           <Logo />
 
@@ -105,7 +114,7 @@ export const Navbar = () => {
           <form
             onSubmit={submitSearch}
             role="search"
-            className="ml-auto hidden max-w-md flex-1 items-stretch rounded-md border border-input bg-card lg:flex"
+            className="ml-auto hidden max-w-md flex-1 items-stretch rounded-md border border-input bg-card transition-colors focus-within:border-primary lg:flex"
           >
             <label className="sr-only" htmlFor="nav-scope">
               Chercher dans
@@ -114,7 +123,7 @@ export const Navbar = () => {
               id="nav-scope"
               value={scope}
               onChange={(event) => setScope(event.target.value)}
-              className="cursor-pointer rounded-l-md border-r border-border bg-surface px-3 text-xs font-medium text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="cursor-pointer rounded-l-md border-r border-border bg-surface px-3 text-xs font-medium text-muted-foreground outline-none"
             >
               {SCOPES.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -256,7 +265,7 @@ export const Navbar = () => {
       </div>
 
       {mobileOpen && (
-        <div className="animate-fade-in border-b border-border bg-background md:hidden">
+        <div className="animate-fade-in bg-background shadow-warm-md md:hidden">
           <nav className="page-container flex flex-col py-3" aria-label="Navigation mobile">
             {SECTIONS.map(({ to, label }) => (
               <Link
