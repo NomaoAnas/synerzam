@@ -6,7 +6,10 @@ const SECTIONS = [
   { to: '/', label: 'Accueil', isActive: (path: string) => path === '/' },
   { to: '/courses', label: 'Cours', isActive: (path: string) => path.startsWith('/courses') },
   { to: '/exercises', label: 'Exercices', isActive: (path: string) => path.startsWith('/exercises') },
+  { to: '/exams', label: "Sujets d'examen", isActive: (path: string) => path.startsWith('/exams') },
 ];
+
+const LISTS = ['/courses', '/exercises', '/exams'];
 
 const BAR_DISCIPLINES = DISCIPLINES.filter((d) => d.value !== 'autre');
 
@@ -15,14 +18,14 @@ const BAR_DISCIPLINES = DISCIPLINES.filter((d) => d.value !== 'autre');
  *
  * Comme sur les grandes bibliothèques en ligne : les sections, puis toutes les
  * matières, toujours à portée de clic. Une matière s'ouvre dans la section en
- * cours (cours ou exercices).
+ * cours (cours, exercices ou sujets d'examen).
  */
 export const CategoryBar = () => {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
 
-  const base = pathname.startsWith('/exercises') ? '/exercises' : '/courses';
-  const onList = pathname === '/courses' || pathname === '/exercises';
+  const base = LISTS.find((list) => pathname.startsWith(list)) ?? '/courses';
+  const onList = LISTS.includes(pathname);
   const activeDiscipline = onList ? params.get('discipline') : null;
 
   return (

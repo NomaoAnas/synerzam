@@ -12,13 +12,17 @@ import { useExerciseStore } from '@/store/exerciseStore';
 import { useContentStats } from '@/hooks/useContentStats';
 import { db } from '@/services/firebase';
 import { formatDate, initials } from '@/lib/content';
+import { isExam } from '@/lib/exams';
 import type { User } from '@/types';
-import { cn } from '@/lib/utils';
 
+/** Libellés des rôles ; les comptes créés avant correction portent encore les valeurs françaises. */
 const ROLE_LABELS: Record<string, string> = {
   teacher: 'Enseignant',
   student: 'Étudiant',
   pupil: 'Élève',
+  enseignant: 'Enseignant',
+  etudiant: 'Étudiant',
+  eleve: 'Élève',
 };
 
 const Profile = () => {
@@ -51,10 +55,9 @@ const Profile = () => {
   }, [id]);
 
   const userCourses = useMemo(() => courses.filter((course) => course.teacherId === id), [courses, id]);
-  const userExercises = useMemo(
-    () => exercises.filter((exercise) => exercise.teacherId === id),
-    [exercises, id],
-  );
+  const userAll = useMemo(() => exercises.filter((exercise) => exercise.teacherId === id), [exercises, id]);
+  const userExercises = useMemo(() => userAll.filter((exercise) => !isExam(exercise)), [userAll]);
+  const userExams = useMemo(() => userAll.filter(isExam), [userAll]);
 
   const courseStats = useContentStats(
     'courseStatistics',
@@ -62,7 +65,7 @@ const Profile = () => {
   );
   const exerciseStats = useContentStats(
     'exerciseStatistics',
-    useMemo(() => userExercises.map((exercise) => exercise.id), [userExercises]),
+    useMemo(() => userAll.map((exercise) => exercise.id), [userAll]),
   );
 
   if (loading) {
@@ -100,7 +103,7 @@ const Profile = () => {
   const location = [profile.showCity && profile.city, profile.showCountry && profile.country]
     .filter(Boolean)
     .join(', ');
-  const total = userCourses.length + userExercises.length;
+  const total = userCourses.length + userAll.length;
 
   return (
     <>
@@ -110,7 +113,7 @@ const Profile = () => {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <Avatar className="h-20 w-20 border border-border">
               <AvatarImage src={profile.avatar} alt="" />
-              <AvatarFallback className="bg-secondary font-display text-2xl font-semibold text-secondary-foreground">
+              <AvatarFallback className="bg-secondary text-2xl font-bold text-secondary-foreground">
                 {initials(fullName)}
               </AvatarFallback>
             </Avatar>
@@ -146,9 +149,7 @@ const Profile = () => {
               {profile.interests.map((interest) => (
                 <li
                   key={interest}
-                  className={cn(
-                    'rounded-full border border-border bg-background px-3 py-1 text-xs font-medium capitalize',
-                  )}
+                  className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium capitalize"
                 >
                   {interest}
                 </li>
@@ -171,6 +172,13 @@ const Profile = () => {
               <section>
                 <SectionHeading title="Cours" description={`${userCourses.length} publiés`} />
                 <ContentGrid kind="course" items={userCourses} stats={courseStats} />
+              </section>
+            )}
+
+            {userExams.length > 0 && (
+              <section>
+                <SectionHeading title="Sujets d'examen" description={`${userExams.length} publiés`} />
+                <ContentGrid kind="exercise" items={userExams} stats={exerciseStats} />
               </section>
             )}
 

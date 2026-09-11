@@ -7,7 +7,7 @@ import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useContentStats } from '@/hooks/useContentStats';
 import { HeroSection, type HeroStats } from '@/components/home/HeroSection';
-import { DisciplineShelf } from '@/components/home/DisciplineShelf';
+import { DisciplineShelf, type DisciplineGroup } from '@/components/home/DisciplineShelf';
 import { Shelf, ShelfItem } from '@/components/documents/Shelf';
 import { CourseCard } from '@/components/cards/CourseCard';
 import { ExerciseCard } from '@/components/cards/ExerciseCard';
@@ -15,6 +15,8 @@ import { ContentCardSkeleton } from '@/components/common/ContentCardSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
 import { DISCIPLINES } from '@/lib/content';
+import { examLabel, isExam } from '@/lib/exams';
+import { resolveThumbnail } from '@/lib/thumbnails';
 import type { Course, Exercise } from '@/types';
 
 type Entry = { kind: 'course'; doc: Course } | { kind: 'exercise'; doc: Exercise };
@@ -53,7 +55,9 @@ const Index = () => {
 
   // La vitrine ne montre que ce que tout le monde peut ouvrir.
   const publicCourses = useMemo(() => courses.filter((c) => c.visibility !== 'private'), [courses]);
-  const publicExercises = useMemo(() => exercises.filter((e) => e.visibility !== 'private'), [exercises]);
+  const publicAll = useMemo(() => exercises.filter((e) => e.visibility !== 'private'), [exercises]);
+  const publicExercises = useMemo(() => publicAll.filter((e) => !isExam(e)), [publicAll]);
+  const publicExams = useMemo(() => publicAll.filter(isExam), [publicAll]);
 
   const courseStats = useContentStats(
     'courseStatistics',
@@ -61,15 +65,15 @@ const Index = () => {
   );
   const exerciseStats = useContentStats(
     'exerciseStatistics',
-    useMemo(() => publicExercises.map((e) => e.id), [publicExercises]),
+    useMemo(() => publicAll.map((e) => e.id), [publicAll]),
   );
 
   const all: Entry[] = useMemo(
     () => [
       ...publicCourses.map((doc) => ({ kind: 'course' as const, doc })),
-      ...publicExercises.map((doc) => ({ kind: 'exercise' as const, doc })),
+      ...publicAll.map((doc) => ({ kind: 'exercise' as const, doc })),
     ],
-    [publicCourses, publicExercises],
+    [publicCourses, publicAll],
   );
 
   const viewsOf = (entry: Entry) =>
@@ -83,27 +87,61 @@ const Index = () => {
     [all, courseStats, exerciseStats],
   );
 
+  // Sujets : les sessions les plus récentes d'abord
+  const recentExams = useMemo(
+    () => [...publicExams].sort((a, b) => (b.exam?.year ?? 0) - (a.exam?.year ?? 0)).slice(0, SHELF_SIZE),
+    [publicExams],
+  );
+
   // Exercices : ceux qui ont une correction passent devant.
   const correctedFirst = useMemo(
     () => [...publicExercises].sort((a, b) => Number(b.hasCorrection) - Number(a.hasCorrection)).slice(0, SHELF_SIZE),
     [publicExercises],
   );
 
-  // Décompte par matière, cours et exercices confondus
-  const disciplineCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const { doc } of all) counts[doc.discipline] = (counts[doc.discipline] ?? 0) + 1;
-    return counts;
+  // Contenu de chaque matière : décompte par type et quelques pages pour l'aperçu
+  const groups: DisciplineGroup[] = useMemo(() => {
+    const byDiscipline = new Map<string, DisciplineGroup>();
+    for (const { value } of DISCIPLINES) {
+      byDiscipline.set(value, { value, counts: { courses: 0, exercises: 0, exams: 0 }, samples: [] });
+    }
+    for (const entry of all) {
+      const group = byDiscipline.get(entry.doc.discipline);
+      if (!group) continue;
+      if (entry.kind === 'course') group.counts.courses += 1;
+      else if (isExam(entry.doc)) group.counts.exams += 1;
+      else group.counts.exercises += 1;
+      group.samples.push({
+        id: entry.doc.id,
+        title: entry.doc.title,
+        typeFile: entry.doc.typeFile,
+        thumbnail: resolveThumbnail(entry.doc),
+        examLabel: entry.kind === 'exercise' && isExam(entry.doc) ? examLabel(entry.doc.exam) : undefined,
+      });
+    }
+    const total = (g: DisciplineGroup) => g.counts.courses + g.counts.exercises + g.counts.exams;
+    return [...byDiscipline.values()]
+      .map((group) => ({
+        ...group,
+        // Les vraies vignettes d'abord : elles font un meilleur aperçu
+        samples: [...group.samples].sort((a, b) => Number(Boolean(b.thumbnail)) - Number(Boolean(a.thumbnail))),
+      }))
+      .filter((group) => group.value !== 'autre' || total(group) > 0)
+      .sort((a, b) => total(b) - total(a));
   }, [all]);
 
   // Un rayon pour chacune des deux matières les mieux fournies
   const featured = useMemo(
     () =>
-      DISCIPLINES.filter((d) => d.value !== 'autre' && (disciplineCounts[d.value] ?? 0) >= 3)
-        .sort((a, b) => (disciplineCounts[b.value] ?? 0) - (disciplineCounts[a.value] ?? 0))
+      groups
+        .filter((g) => g.value !== 'autre' && g.counts.courses + g.counts.exercises + g.counts.exams >= 3)
         .slice(0, 2)
-        .map((d) => ({ ...d, entries: all.filter(({ doc }) => doc.discipline === d.value).slice(0, SHELF_SIZE) })),
-    [all, disciplineCounts],
+        .map((g) => ({
+          value: g.value,
+          label: DISCIPLINES.find((d) => d.value === g.value)?.label ?? g.value,
+          entries: all.filter(({ doc }) => doc.discipline === g.value).slice(0, SHELF_SIZE),
+        })),
+    [groups, all],
   );
 
   const renderEntry = (entry: Entry) => (
@@ -158,6 +196,17 @@ const Index = () => {
           </Shelf>
         )}
 
+        {recentExams.length > 0 && (
+          <Shelf
+            title="Sujets d'examen"
+            description="Bac, brevet, concours : les épreuves des sessions passées, souvent avec leur corrigé."
+            linkTo="/exams"
+            linkLabel="Tous les sujets"
+          >
+            {recentExams.map((doc) => renderEntry({ kind: 'exercise', doc }))}
+          </Shelf>
+        )}
+
         {popular.length >= 3 && (
           <Shelf title="Les plus consultés" description="Ce que les autres lisent en ce moment.">
             {popular.map(renderEntry)}
@@ -176,22 +225,24 @@ const Index = () => {
         )}
 
         {featured.map(({ value, label, entries }) => (
-          <Shelf
-            key={value}
-            title={`En ${label.toLowerCase()}`}
-            linkTo={`/courses?discipline=${value}`}
-            linkLabel={`Tout ${label.toLowerCase().startsWith('h') || /^[aeiou]/i.test(label) ? "l'" : 'le '}rayon`}
-          >
+          <Shelf key={value} title={`En ${label.toLowerCase()}`} linkTo={`/courses?discipline=${value}`} linkLabel="Tout voir">
             {entries.map(renderEntry)}
           </Shelf>
         ))}
 
         {!empty && (
           <section aria-labelledby="explorer-matieres">
-            <h2 id="explorer-matieres" className="mb-4 text-lg md:text-xl">
-              Explorer par matière
-            </h2>
-            <DisciplineShelf counts={disciplineCounts} />
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 id="explorer-matieres" className="text-lg md:text-xl">
+                  Explorer par matière
+                </h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Cours, exercices et sujets d'examen, rangés par discipline.
+                </p>
+              </div>
+            </div>
+            <DisciplineShelf groups={groups} />
           </section>
         )}
 
@@ -199,7 +250,7 @@ const Index = () => {
         <section className="overflow-hidden rounded-2xl bg-ink px-6 py-10 text-ink-foreground md:px-12 md:py-14">
           <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
             <div className="max-w-2xl">
-              <h2 className="text-ink-foreground">Un document utile dort sur votre ordinateur ?</h2>
+              <h2 className="text-ink-foreground">Un cours, un exercice ou un sujet dort sur votre ordinateur ?</h2>
               <p className="mt-3 text-base leading-relaxed text-ink-foreground/75">
                 Déposez-le en quelques minutes. Sa première page devient sa vignette, et vous choisissez s'il
                 est public ou réservé à ceux qui ont le code d'accès.
@@ -218,8 +269,8 @@ const Index = () => {
                 variant="outline"
                 className="rounded-full border-ink-foreground/25 bg-transparent text-ink-foreground hover:bg-ink-foreground/10 hover:text-ink-foreground"
               >
-                <Link to="/courses">
-                  Parcourir
+                <Link to="/exams">
+                  Voir les sujets
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               </Button>

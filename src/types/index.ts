@@ -123,6 +123,10 @@ export interface Exercise {
   correctionId?: string;
   /** Vignette : première page du document, générée au dépôt. */
   mainImageUrl?: string;
+  /** « exam » pour un sujet d'examen ; absent ou « exercise » pour un exercice. */
+  docType?: DocumentKind;
+  /** Sujets d'examen : épreuve, année, session. */
+  exam?: ExamInfo;
   teacherId: string;
   teacherName: string;
   teacherAvatar?: string;
@@ -347,4 +351,17 @@ export interface ViewSyncQueue {
   userId?: string;
   timestamp: number;
   synced: boolean;
+}
+
+// Sujets d'examen : rangés avec les exercices, distingués par docType
+export type DocumentKind = 'exercise' | 'exam';
+export type ExamType = 'bac' | 'brevet' | 'concours' | 'examen' | 'devoir';
+
+export interface ExamInfo {
+  type: ExamType;
+  year: number;
+  /** « Session principale », « Session de contrôle »… */
+  session?: string;
+  /** Section ou série : « Sciences expérimentales »… */
+  track?: string;
 }

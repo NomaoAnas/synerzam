@@ -409,7 +409,12 @@ const Settings = () => {
               </div>
               <div>
                 <Label>Statut</Label>
-                <Input value={user.role === 'teacher' ? 'Enseignant' : user.role === 'student' ? 'Étudiant' : 'Élève'} disabled className="capitalize" />
+                <Input
+                  value={
+                    ({ teacher: 'Enseignant', enseignant: 'Enseignant', student: 'Étudiant', etudiant: 'Étudiant', pupil: 'Élève', eleve: 'Élève' } as Record<string, string>)[user.role] ?? 'Membre'
+                  }
+                  disabled
+                />
               </div>
             </div>
           </CardContent>

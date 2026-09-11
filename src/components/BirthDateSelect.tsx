@@ -1,155 +1,114 @@
-import { useState, useEffect } from 'react';
+import { ReactNode, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface BirthDateSelectProps {
-  value: string; // Format YYYY-MM-DD
+  /** Format AAAA-MM-JJ */
+  value: string;
   onChange: (date: string) => void;
+  /** Identifiant du premier menu, pour qu'un libellé extérieur s'y rattache. */
+  id?: string;
+  invalid?: boolean;
 }
 
-export const BirthDateSelect = ({ value, onChange }: BirthDateSelectProps) => {
-  const [day, setDay] = useState('');
-  const [month, setMonth] = useState('');
-  const [year, setYear] = useState('');
+const MONTHS = [
+  'Janvier',
+  'Février',
+  'Mars',
+  'Avril',
+  'Mai',
+  'Juin',
+  'Juillet',
+  'Août',
+  'Septembre',
+  'Octobre',
+  'Novembre',
+  'Décembre',
+];
 
-  const months = [
-    { value: '01', label: 'Janvier' },
-    { value: '02', label: 'Février' },
-    { value: '03', label: 'Mars' },
-    { value: '04', label: 'Avril' },
-    { value: '05', label: 'Mai' },
-    { value: '06', label: 'Juin' },
-    { value: '07', label: 'Juillet' },
-    { value: '08', label: 'Août' },
-    { value: '09', label: 'Septembre' },
-    { value: '10', label: 'Octobre' },
-    { value: '11', label: 'Novembre' },
-    { value: '12', label: 'Décembre' },
-  ];
+/**
+ * De 8 à 100 ans. La version précédente commençait à 18 ans : les collégiens
+ * et lycéens, public du site, ne pouvaient pas saisir leur vraie date.
+ */
+const YEARS = (() => {
+  const now = new Date().getFullYear();
+  return Array.from({ length: 93 }, (_, index) => now - 8 - index);
+})();
 
-  // Générer les années (18 à 100 ans)
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 83 }, (_, i) => currentYear - 18 - i);
+/** Nombre de jours d'un mois ; sans année, février compte 29 jours. */
+const daysIn = (month: string, year: string) =>
+  month ? new Date(Number(year) || 2000, Number(month), 0).getDate() : 31;
 
-  // Calculer si une année est bissextile
-  const isLeapYear = (year: number) => {
-    return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+const parse = (value: string) => {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? { year: match[1], month: match[2], day: String(Number(match[3])) } : { year: '', month: '', day: '' };
+};
+
+/** Date de naissance en trois menus : jour, mois, année. */
+export const BirthDateSelect = ({ value, onChange, id, invalid }: BirthDateSelectProps) => {
+  const [parts, setParts] = useState(() => parse(value));
+  const maxDays = daysIn(parts.month, parts.year);
+
+  const update = (patch: Partial<typeof parts>) => {
+    const next = { ...parts, ...patch };
+    // Un 31 devient 30 (ou 28) si l'on change pour un mois plus court
+    const max = daysIn(next.month, next.year);
+    if (next.day && Number(next.day) > max) next.day = String(max);
+    setParts(next);
+    if (next.day && next.month && next.year) {
+      onChange(`${next.year}-${next.month}-${next.day.padStart(2, '0')}`);
+    }
   };
 
-  // Obtenir le nombre de jours dans un mois
-  const getDaysInMonth = (month: string, year: string) => {
-    if (!month || !year) return 31;
-    
-    const monthNum = parseInt(month);
-    const yearNum = parseInt(year);
-
-    if ([1, 3, 5, 7, 8, 10, 12].includes(monthNum)) return 31;
-    if ([4, 6, 9, 11].includes(monthNum)) return 30;
-    if (monthNum === 2) return isLeapYear(yearNum) ? 29 : 28;
-    
-    return 31;
-  };
-
-  const maxDays = getDaysInMonth(month, year);
-
-  // Parser la valeur initiale
-  useEffect(() => {
-    if (value && value.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      const [y, m, d] = value.split('-');
-      setYear(y);
-      setMonth(m);
-      setDay(d);
-    }
-  }, []);
-
-  // Mettre à jour la date complète
-  useEffect(() => {
-    if (day && month && year) {
-      const formattedDay = day.padStart(2, '0');
-      const formattedMonth = month.padStart(2, '0');
-      onChange(`${year}-${formattedMonth}-${formattedDay}`);
-    }
-  }, [day, month, year]);
-
-  // Ajuster le jour si nécessaire quand le mois ou l'année change
-  useEffect(() => {
-    if (day && parseInt(day) > maxDays) {
-      setDay(maxDays.toString());
-    }
-  }, [month, year, maxDays]);
-
-  const selectClassName = "w-full border-2 border-border rounded-lg px-4 py-3 focus:border-primary focus:ring-2 focus:ring-ring transition-all appearance-none cursor-pointer bg-card text-foreground font-medium";
+  const selectClass = cn(
+    'h-11 w-full cursor-pointer appearance-none rounded-md border bg-background pl-3 pr-8 text-sm text-foreground outline-none transition-colors focus:border-primary',
+    invalid ? 'border-destructive' : 'border-input',
+  );
 
   return (
-    <div className="space-y-2">
-      <label className="block text-sm font-medium text-primary">
-        Date de naissance
-      </label>
-      <div className="grid grid-cols-3 gap-3">
-        {/* Jour */}
-        <div className="relative">
-          <select
-            value={day}
-            onChange={(e) => setDay(e.target.value)}
-            className={selectClassName}
-            required
-          >
-            <option value="">Jour</option>
-            {Array.from({ length: maxDays }, (_, i) => i + 1).map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </div>
-        </div>
+    <div className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2">
+      <SelectBox>
+        <select id={id} aria-label="Jour" value={parts.day} onChange={(event) => update({ day: event.target.value })} className={selectClass}>
+          <option value="">Jour</option>
+          {Array.from({ length: maxDays }, (_, index) => index + 1).map((day) => (
+            <option key={day} value={day}>
+              {day}
+            </option>
+          ))}
+        </select>
+      </SelectBox>
 
-        {/* Mois */}
-        <div className="relative">
-          <select
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            className={selectClassName}
-            required
-          >
-            <option value="">Mois</option>
-            {months.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </div>
-        </div>
+      <SelectBox>
+        <select aria-label="Mois" value={parts.month} onChange={(event) => update({ month: event.target.value })} className={selectClass}>
+          <option value="">Mois</option>
+          {MONTHS.map((label, index) => (
+            <option key={label} value={String(index + 1).padStart(2, '0')}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </SelectBox>
 
-        {/* Année */}
-        <div className="relative">
-          <select
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-            className={selectClassName}
-            required
-          >
-            <option value="">Année</option>
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-primary">
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-            </svg>
-          </div>
-        </div>
-      </div>
+      <SelectBox>
+        <select aria-label="Année" value={parts.year} onChange={(event) => update({ year: event.target.value })} className={selectClass}>
+          <option value="">Année</option>
+          {YEARS.map((year) => (
+            <option key={year} value={year}>
+              {year}
+            </option>
+          ))}
+        </select>
+      </SelectBox>
     </div>
   );
 };
+
+const SelectBox = ({ children }: { children: ReactNode }) => (
+  <div className="relative">
+    {children}
+    <ChevronDown
+      className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+      aria-hidden
+    />
+  </div>
+);

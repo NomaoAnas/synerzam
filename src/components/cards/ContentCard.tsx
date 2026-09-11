@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Eye, Lock } from 'lucide-react';
+import { CheckCircle2, Eye, GraduationCap, Lock } from 'lucide-react';
 import { DocumentThumb } from '@/components/documents/DocumentThumb';
 import { formatCount, getDiscipline } from '@/lib/content';
 import type { Thumbnail } from '@/lib/thumbnails';
@@ -14,8 +14,10 @@ export interface ContentCardProps {
   thumbnail?: Thumbnail | null;
   authorName: string;
   isPrivate?: boolean;
-  /** Exercices : signale qu'une correction accompagne l'énoncé. */
+  /** Exercices et sujets : signale qu'une correction accompagne l'énoncé. */
   hasCorrection?: boolean;
+  /** Sujets d'examen : « Bac 2024 ». */
+  examLabel?: string;
   stats?: ContentStats;
   className?: string;
 }
@@ -36,6 +38,7 @@ export const ContentCard = ({
   authorName,
   isPrivate,
   hasCorrection,
+  examLabel,
   stats,
   className,
 }: ContentCardProps) => {
@@ -50,15 +53,22 @@ export const ContentCard = ({
             discipline={discipline}
             fileType={fileType}
             thumbnail={thumbnail}
+            examLabel={examLabel}
             className="rounded-[4px] border border-border shadow-warm transition-shadow duration-200 group-hover:shadow-warm-lg"
           />
 
-          {(hasCorrection || isPrivate) && (
+          {(examLabel || hasCorrection || isPrivate) && (
             <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
+              {examLabel && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-ink-foreground shadow-warm">
+                  <GraduationCap className="h-3 w-3" aria-hidden />
+                  {examLabel}
+                </span>
+              )}
               {hasCorrection && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[11px] font-semibold text-success-foreground shadow-warm">
                   <CheckCircle2 className="h-3 w-3" aria-hidden />
-                  Corrigé
+                  {examLabel ? 'Corrigé' : 'Corrigé'}
                 </span>
               )}
               {isPrivate && (

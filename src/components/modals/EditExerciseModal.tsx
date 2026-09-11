@@ -7,7 +7,9 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useExerciseStore } from '@/store/exerciseStore';
-import { Exercise } from '@/types';
+import { Exercise, ExamType } from '@/types';
+import { EXAM_SESSIONS, EXAM_TYPES, examYears, isExam } from '@/lib/exams';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
 
@@ -37,6 +39,13 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
   const [visibility, setVisibility] = useState<'public' | 'private'>(exercise.visibility);
   const [invitationCode, setInvitationCode] = useState(exercise.invitationCode || '');
   const [isDownloadable, setIsDownloadable] = useState(exercise.isDownloadable);
+
+  // Sujet d'examen : informations de l'épreuve, modifiables
+  const examMode = isExam(exercise);
+  const [examType, setExamType] = useState<ExamType | ''>(exercise.exam?.type ?? '');
+  const [examYear, setExamYear] = useState(exercise.exam?.year ? String(exercise.exam.year) : '');
+  const [examSession, setExamSession] = useState(exercise.exam?.session ?? 'none');
+  const [examTrack, setExamTrack] = useState(exercise.exam?.track ?? '');
   
   // Files management
   const [existingFiles, setExistingFiles] = useState(exercise.mediaItems || []);
@@ -53,6 +62,10 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
       setVisibility(exercise.visibility);
       setInvitationCode(exercise.invitationCode || '');
       setIsDownloadable(exercise.isDownloadable);
+      setExamType(exercise.exam?.type ?? '');
+      setExamYear(exercise.exam?.year ? String(exercise.exam.year) : '');
+      setExamSession(exercise.exam?.session ?? 'none');
+      setExamTrack(exercise.exam?.track ?? '');
       setExistingFiles(exercise.mediaItems || []);
       setExistingLinks(exercise.externalLinks || []);
       setNewFiles([]);
@@ -137,10 +150,20 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
         isDownloadable,
         mediaItems: existingFiles,
         externalLinks: existingLinks,
+        ...(examMode && examType && examYear
+          ? {
+              exam: {
+                type: examType,
+                year: Number(examYear),
+                ...(examSession !== 'none' ? { session: examSession } : {}),
+                ...(examTrack.trim() ? { track: examTrack.trim() } : {}),
+              },
+            }
+          : {}),
       };
 
       await updateExercise(exercise.id, updates);
-      toast.success('Exercice modifié avec succès');
+      toast.success(examMode ? 'Sujet modifié' : 'Exercice modifié');
       onOpenChange(false);
       onSuccess?.();
     } catch (error) {
@@ -155,7 +178,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Modifier l'exercice</DialogTitle>
+          <DialogTitle>{examMode ? 'Modifier le sujet' : "Modifier l'exercice"}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -182,6 +205,66 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
               rows={4}
             />
           </div>
+
+          {examMode && (
+            <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="examType">Épreuve</Label>
+                <Select value={examType} onValueChange={(value) => setExamType(value as ExamType)}>
+                  <SelectTrigger id="examType">
+                    <SelectValue placeholder="Bac, concours…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EXAM_TYPES.map((type) => (
+                      <SelectItem key={type.value} value={type.value}>
+                        {type.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="examYear">Année</Label>
+                <Select value={examYear} onValueChange={setExamYear}>
+                  <SelectTrigger id="examYear">
+                    <SelectValue placeholder="Année de l'épreuve" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {examYears().map((year) => (
+                      <SelectItem key={year} value={String(year)}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="examSession">Session</Label>
+                <Select value={examSession} onValueChange={setExamSession}>
+                  <SelectTrigger id="examSession">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Non précisée</SelectItem>
+                    {EXAM_SESSIONS.map((session) => (
+                      <SelectItem key={session} value={session}>
+                        {session}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="examTrack">Section ou série</Label>
+                <Input
+                  id="examTrack"
+                  value={examTrack}
+                  onChange={(event) => setExamTrack(event.target.value)}
+                  placeholder="Ex : Sciences expérimentales"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Visibility */}
           <div className="space-y-2">

@@ -1,61 +1,54 @@
 import { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { BookOpen, Download, Users } from 'lucide-react';
+import { Check } from 'lucide-react';
+import { DocumentWall } from '@/components/auth/DocumentWall';
 
 interface AuthLayoutProps {
-  eyebrow: string;
   title: string;
   description?: string;
   children: ReactNode;
-  /** Lien de bascule affiché en bas du formulaire. */
+  /** Lien de bascule vers l'autre page (connexion ↔ inscription). */
   footer?: ReactNode;
 }
 
-const ARGUMENTS = [
-  { icon: BookOpen, text: 'Déposez vos cours et exercices en quelques minutes.' },
-  { icon: Download, text: 'Téléchargez librement ce que la communauté partage.' },
-  { icon: Users, text: 'Gardez la main : public, ou réservé à qui vous voulez.' },
+const PROMISES = [
+  "Cours, exercices et sujets d'examen déposés par la communauté",
+  'Lecture sur place et téléchargement gratuit',
+  'Vos documents en public, ou réservés à qui a le code',
 ];
 
 /**
  * Gabarit des pages de connexion et d'inscription.
  *
- * Deux colonnes : le formulaire sur le papier, un aplat d'encre à côté pour
- * rappeler ce que le compte apporte.
+ * Le formulaire à gauche, sur fond blanc comme le reste du site. À droite, le
+ * fonds lui-même : un mur de vraies pages qui défilent, avec en surimpression
+ * ce que le compte apporte.
  */
-export const AuthLayout = ({ eyebrow, title, description, children, footer }: AuthLayoutProps) => (
-  <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-2">
-    <div className="flex items-center justify-center px-4 py-14 sm:px-8">
-      <div className="w-full max-w-sm">
-        <div className="mb-2 flex items-center gap-3">
-          <span className="rule-accent" aria-hidden />
-          <span className="eyebrow">{eyebrow}</span>
-        </div>
-        <h1 className="text-2xl md:text-3xl">{title}</h1>
-        {description && <p className="mt-2 text-sm text-muted-foreground">{description}</p>}
+export const AuthLayout = ({ title, description, children, footer }: AuthLayoutProps) => (
+  <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="flex items-center justify-center px-4 py-10 sm:px-8 md:py-14">
+      <div className="w-full max-w-[26rem]">
+        <h1 className="text-[1.75rem] leading-tight md:text-[2rem]">{title}</h1>
+        {description && <p className="mt-2 text-base text-muted-foreground">{description}</p>}
 
         <div className="mt-8">{children}</div>
 
-        {footer && <div className="mt-8 border-t border-border pt-6 text-sm">{footer}</div>}
+        {footer && (
+          <div className="mt-8 border-t border-border pt-6 text-center text-sm text-muted-foreground">{footer}</div>
+        )}
       </div>
     </div>
 
-    {/* Colonne d'encre : masquée sur petit écran, où elle n'apporterait rien */}
-    <aside className="hidden bg-ink px-12 py-14 text-ink-foreground lg:flex lg:flex-col lg:justify-center">
-      <div className="max-w-md">
-        <Link to="/" className="inline-flex items-center gap-2.5">
-          <img src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
-          <span className="font-display text-xl font-semibold tracking-tight">RabaNet</span>
-        </Link>
+    <aside className="relative hidden overflow-hidden bg-surface lg:block" aria-label="Ce que propose RabaNet">
+      <DocumentWall />
 
-        <p className="mt-10 font-display text-2xl leading-snug">
-          Un document utile ne vaut que s'il circule.
-        </p>
-
-        <ul className="mt-10 space-y-5">
-          {ARGUMENTS.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-start gap-3.5 text-sm text-ink-foreground/75">
-              <Icon className="mt-0.5 h-[1.15rem] w-[1.15rem] shrink-0 text-primary" aria-hidden />
+      <div className="absolute inset-x-10 bottom-10 rounded-2xl border border-border bg-background/90 p-6 shadow-warm-lg backdrop-blur-md">
+        <p className="text-xl font-bold leading-snug">La bibliothèque de ceux qui apprennent.</p>
+        <ul className="mt-4 space-y-2">
+          {PROMISES.map((text) => (
+            <li key={text} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+              <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden />
+              </span>
               {text}
             </li>
           ))}

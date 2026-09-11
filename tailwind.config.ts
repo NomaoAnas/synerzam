@@ -99,9 +99,17 @@ export default {
           from: { opacity: "0" },
           to: { opacity: "1" },
         },
+        // La colonne est dupliquée : remonter de moitié la ramène à son point
+        // de départ, sans à-coup.
+        "marquee-up": {
+          from: { transform: "translateY(0)" },
+          to: { transform: "translateY(-50%)" },
+        },
       },
       animation: {
         "page-in": "page-in 0.25s ease-out both",
+        // Mur de documents des pages de connexion : défilement lent et continu
+        "marquee-up": "marquee-up 50s linear infinite",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.35s ease-out both",

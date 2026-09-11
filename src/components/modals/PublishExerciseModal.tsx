@@ -23,7 +23,8 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
-import { Discipline, FileType, MediaItem } from '@/types';
+import { Discipline, ExamType, FileType, MediaItem } from '@/types';
+import { EXAM_SESSIONS, EXAM_TYPES, examYears } from '@/lib/exams';
 
 const exerciseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
@@ -67,9 +68,11 @@ interface PublishExerciseModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
+  /** « exam » pour publier un sujet d'examen (Bac, concours…). */
+  kind?: 'exercise' | 'exam';
 }
 
-export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishExerciseModalProps) {
+export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'exercise' }: PublishExerciseModalProps) {
   const { user } = useAuthStore();
   const { createExercise, createCorrection } = useExerciseStore();
   
@@ -87,6 +90,13 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
   const [uploadProgress, setUploadProgress] = useState<{ [key: number]: number }>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Sujet d'examen : l'épreuve et sa session
+  const isExamMode = kind === 'exam';
+  const [examType, setExamType] = useState<ExamType | ''>('');
+  const [examYear, setExamYear] = useState('');
+  const [examSession, setExamSession] = useState('none');
+  const [examTrack, setExamTrack] = useState('');
 
   const {
     register,
@@ -142,6 +152,10 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
     setCorrectionLinkInput('');
     setCorrectionYoutubeInput('');
     setUploadProgress({});
+    setExamType('');
+    setExamYear('');
+    setExamSession('none');
+    setExamTrack('');
     reset();
     onOpenChange(false);
   };
@@ -238,7 +252,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
   };
 
   const canGoToStep2 = () => {
-    return title && discipline && typeFile;
+    return title && discipline && typeFile && (!isExamMode || (examType && examYear));
   };
 
   const canGoToStep3 = () => {
@@ -345,6 +359,17 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
         youtubeLinks,
         isDownloadable: data.isDownloadable,
         mainImageUrl,
+        ...(isExamMode && examType
+          ? {
+              docType: 'exam' as const,
+              exam: {
+                type: examType,
+                year: Number(examYear),
+                ...(examSession !== 'none' ? { session: examSession } : {}),
+                ...(examTrack.trim() ? { track: examTrack.trim() } : {}),
+              },
+            }
+          : {}),
         invitationCode: data.visibility === 'private' ? data.invitationCode : undefined,
       };
 
@@ -398,8 +423,8 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
         });
 
         const correctionData = {
-          title: data.correctionTitle || `Correction - ${data.title}`,
-          description: data.correctionDescription || 'Correction de l\'exercice',
+          title: data.correctionTitle || `${isExamMode ? 'Corrigé' : 'Correction'} - ${data.title}`,
+          description: data.correctionDescription || (isExamMode ? 'Corrigé du sujet' : "Correction de l'exercice"),
           visibility: 'public' as const,
           discipline: data.discipline as Discipline,
           typeFile: data.typeFile as FileType,
@@ -414,12 +439,12 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
       }
 
       setIsUploading(false);
-      toast.success('Exercice publié avec succès!');
+      toast.success(isExamMode ? 'Sujet publié' : 'Exercice publié');
       handleClose();
       onSuccess?.();
     } catch (error) {
       console.error('Error publishing exercise:', error);
-      toast.error('Erreur lors de la publication de l\'exercice');
+      toast.error(isExamMode ? 'La publication du sujet a échoué' : "La publication de l'exercice a échoué");
     } finally {
       setIsSubmitting(false);
       setIsUploading(false);
@@ -430,7 +455,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Publier un exercice</DialogTitle>
+          <DialogTitle>{isExamMode ? "Publier un sujet d'examen" : 'Publier un exercice'}</DialogTitle>
           <DialogDescription>
             Étape {currentStep} sur {hasCorrection ? 4 : 3}
           </DialogDescription>
@@ -440,12 +465,71 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
           {/* Étape 1: Informations de base */}
           {currentStep === 1 && (
             <div className="space-y-4">
+              {isExamMode && (
+                <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="examType">Épreuve *</Label>
+                    <Select value={examType} onValueChange={(value) => setExamType(value as ExamType)}>
+                      <SelectTrigger id="examType">
+                        <SelectValue placeholder="Bac, concours…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EXAM_TYPES.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="examYear">Année *</Label>
+                    <Select value={examYear} onValueChange={setExamYear}>
+                      <SelectTrigger id="examYear">
+                        <SelectValue placeholder="Année de l'épreuve" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {examYears().map((year) => (
+                          <SelectItem key={year} value={String(year)}>
+                            {year}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="examSession">Session</Label>
+                    <Select value={examSession} onValueChange={setExamSession}>
+                      <SelectTrigger id="examSession">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Non précisée</SelectItem>
+                        {EXAM_SESSIONS.map((session) => (
+                          <SelectItem key={session} value={session}>
+                            {session}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="examTrack">Section ou série</Label>
+                    <Input
+                      id="examTrack"
+                      value={examTrack}
+                      onChange={(event) => setExamTrack(event.target.value)}
+                      placeholder="Ex : Sciences expérimentales"
+                    />
+                  </div>
+                </div>
+              )}
               <div className="space-y-2">
-                <Label htmlFor="title">Titre de l'exercice *</Label>
+                <Label htmlFor="title">{isExamMode ? 'Titre du sujet *' : "Titre de l'exercice *"}</Label>
                 <Input
                   id="title"
                   {...register('title')}
-                  placeholder="Ex: Équations du second degré"
+                  placeholder={isExamMode ? 'Ex : Bac 2024 – Mathématiques, section Sciences expérimentales' : 'Ex : Équations du second degré'}
                 />
                 {errors.title && (
                   <p className="text-sm text-destructive">{errors.title.message}</p>
@@ -510,7 +594,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   checked={hasCorrection}
                   onCheckedChange={(checked) => setValue('hasCorrection', checked)}
                 />
-                <Label className="font-normal">Ajouter une correction</Label>
+                <Label className="font-normal">{isExamMode ? 'Ajouter le corrigé' : 'Ajouter une correction'}</Label>
               </div>
             </div>
           )}
@@ -732,7 +816,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
           {currentStep === 3 && hasCorrection && (
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label className="text-lg font-semibold">Correction de l'exercice</Label>
+                <Label className="text-lg font-semibold">{isExamMode ? 'Corrigé du sujet' : "Correction de l'exercice"}</Label>
               </div>
 
               <div className="space-y-2">

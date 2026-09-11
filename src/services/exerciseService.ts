@@ -15,13 +15,15 @@ import {
   QueryConstraint
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Exercise, ExerciseCorrection, Discipline, FileType } from '../types';
+import { Exercise, ExerciseCorrection, Discipline, FileType, ExamInfo } from '../types';
 
 const EXERCISES_COLLECTION = 'exercises';
 const CORRECTIONS_COLLECTION = 'exercise_corrections';
 
 export interface CreateExerciseData {
   mainImageUrl?: string;
+  docType?: 'exercise' | 'exam';
+  exam?: ExamInfo;
   title: string;
   description: string;
   visibility: 'public' | 'private';

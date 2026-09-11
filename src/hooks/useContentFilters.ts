@@ -7,6 +7,10 @@ export interface FilterState {
   search: string;
   discipline: string;
   fileType: string;
+  /** Sujets d'examen seulement : type d'épreuve (bac, concours…). */
+  examType: string;
+  /** Sujets d'examen seulement : année de l'épreuve. */
+  year: string;
   sort: SortOption;
 }
 
@@ -17,7 +21,24 @@ export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'title', label: 'Ordre alphabétique' },
 ];
 
-const DEFAULTS: FilterState = { search: '', discipline: 'all', fileType: 'all', sort: 'recent' };
+const DEFAULTS: FilterState = {
+  search: '',
+  discipline: 'all',
+  fileType: 'all',
+  examType: 'all',
+  year: 'all',
+  sort: 'recent',
+};
+
+/** Nom de chaque filtre dans l'URL — en français, puisque l'adresse se partage. */
+const PARAMS: Record<keyof FilterState, string> = {
+  search: 'q',
+  discipline: 'discipline',
+  fileType: 'format',
+  examType: 'examen',
+  year: 'annee',
+  sort: 'tri',
+};
 
 /**
  * Filtres de liste adossés à l'URL.
@@ -30,10 +51,12 @@ export const useContentFilters = () => {
 
   const filters: FilterState = useMemo(
     () => ({
-      search: params.get('q') ?? DEFAULTS.search,
-      discipline: params.get('discipline') ?? DEFAULTS.discipline,
-      fileType: params.get('format') ?? DEFAULTS.fileType,
-      sort: (params.get('tri') as SortOption) ?? DEFAULTS.sort,
+      search: params.get(PARAMS.search) ?? DEFAULTS.search,
+      discipline: params.get(PARAMS.discipline) ?? DEFAULTS.discipline,
+      fileType: params.get(PARAMS.fileType) ?? DEFAULTS.fileType,
+      examType: params.get(PARAMS.examType) ?? DEFAULTS.examType,
+      year: params.get(PARAMS.year) ?? DEFAULTS.year,
+      sort: (params.get(PARAMS.sort) as SortOption) ?? DEFAULTS.sort,
     }),
     [params],
   );
@@ -43,9 +66,8 @@ export const useContentFilters = () => {
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
-          const paramName = { search: 'q', discipline: 'discipline', fileType: 'format', sort: 'tri' }[key];
-          if (!value || value === DEFAULTS[key]) next.delete(paramName);
-          else next.set(paramName, value);
+          if (!value || value === DEFAULTS[key]) next.delete(PARAMS[key]);
+          else next.set(PARAMS[key], value);
           return next;
         },
         { replace: true },
@@ -59,7 +81,9 @@ export const useContentFilters = () => {
   const activeCount =
     (filters.search ? 1 : 0) +
     (filters.discipline !== 'all' ? 1 : 0) +
-    (filters.fileType !== 'all' ? 1 : 0);
+    (filters.fileType !== 'all' ? 1 : 0) +
+    (filters.examType !== 'all' ? 1 : 0) +
+    (filters.year !== 'all' ? 1 : 0);
 
   return { filters, setFilter, reset, activeCount };
 };
@@ -72,6 +96,7 @@ interface Filterable {
   teacherName?: string;
   publishedAt?: string;
   createdAt?: string;
+  exam?: { type?: string; year?: number };
 }
 
 interface ApplyOptions<T> {
@@ -85,7 +110,8 @@ const normalize = (value: string) =>
   value
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+    // Retire les accents décomposés par NFD : « évaluation » trouve « evaluation »
+    .replace(/[̀-ͯ]/g, '');
 
 /** Filtre puis trie une liste de documents selon l'état courant. */
 export const applyFilters = <T extends Filterable & { id: string }>({
@@ -98,6 +124,8 @@ export const applyFilters = <T extends Filterable & { id: string }>({
   const filtered = items.filter((item) => {
     if (filters.discipline !== 'all' && item.discipline !== filters.discipline) return false;
     if (filters.fileType !== 'all' && item.typeFile !== filters.fileType) return false;
+    if (filters.examType !== 'all' && item.exam?.type !== filters.examType) return false;
+    if (filters.year !== 'all' && String(item.exam?.year ?? '') !== filters.year) return false;
     if (!term) return true;
 
     // La description est facultative dans les données : ne jamais la supposer présente.

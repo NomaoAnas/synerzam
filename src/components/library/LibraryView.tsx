@@ -16,7 +16,7 @@ import { useAuthStore } from '@/store/authStore';
 import { applyFilters, SORT_OPTIONS, useContentFilters } from '@/hooks/useContentFilters';
 import type { ContentStatsMap } from '@/hooks/useContentStats';
 import { getDiscipline } from '@/lib/content';
-import { countFacets, withDe } from '@/lib/facets';
+import { countExamFacets, countFacets, withDe } from '@/lib/facets';
 import type { Course, Exercise } from '@/types';
 
 type LibraryItems = { kind: 'course'; items: Course[] } | { kind: 'exercise'; items: Exercise[] };
@@ -24,29 +24,49 @@ type LibraryItems = { kind: 'course'; items: Course[] } | { kind: 'exercise'; it
 type LibraryViewProps = LibraryItems & {
   loading: boolean;
   stats: ContentStatsMap;
-  /** « Cours », « Exercices » */
+  /** « Cours », « Exercices », « Sujets d'examen » */
   title: string;
   description: string;
   publishLabel: string;
+  /** Lien du bouton de publication. */
+  publishTo?: string;
+  /** Section de la liste, pour le fil d'Ariane : « /courses », « /exams »… */
+  basePath?: string;
+  /** Sujets d'examen : filtres par épreuve et par année. */
+  withExamFilters?: boolean;
   emptyLibraryTitle: string;
   emptyLibraryDescription: string;
 };
 
 /**
- * Page de catalogue commune aux cours et aux exercices : fil d'Ariane, titre
- * qui suit la matière choisie, filtres en colonne sur grand écran (en barre sur
- * mobile), grille dense de vignettes.
+ * Page de catalogue commune aux cours, exercices et sujets d'examen : fil
+ * d'Ariane, titre qui suit la matière choisie, filtres en colonne sur grand
+ * écran (en barre sur mobile), grille dense de vignettes.
  */
 export const LibraryView = (props: LibraryViewProps) => {
-  const { loading, stats, title, description, publishLabel, emptyLibraryTitle, emptyLibraryDescription } = props;
+  const {
+    loading,
+    stats,
+    title,
+    description,
+    publishLabel,
+    publishTo = '/dashboard?action=publish',
+    withExamFilters = false,
+    emptyLibraryTitle,
+    emptyLibraryDescription,
+  } = props;
   const { isAuthenticated } = useAuthStore();
   const { filters, setFilter, reset, activeCount } = useContentFilters();
 
   const all = props.items as (Course | Exercise)[];
   const visible = useMemo(() => applyFilters({ items: all, filters, stats }), [all, filters, stats]);
   const facets = useMemo(() => countFacets(all), [all]);
+  const examFacets = useMemo(
+    () => (withExamFilters ? countExamFacets(all as Exercise[]) : undefined),
+    [all, withExamFilters],
+  );
 
-  const base = props.kind === 'course' ? '/courses' : '/exercises';
+  const base = props.basePath ?? (props.kind === 'course' ? '/courses' : '/exercises');
   const subject = filters.discipline !== 'all' ? getDiscipline(filters.discipline) : null;
   const heading = subject ? `${title} ${withDe(subject.label)}` : title;
   const isEmptyLibrary = all.length === 0;
@@ -58,7 +78,7 @@ export const LibraryView = (props: LibraryViewProps) => {
       : 'Élargissez la recherche ou retirez un filtre pour voir plus de résultats.',
     emptyAction: isEmptyLibrary ? (
       <Button asChild>
-        <Link to="/dashboard?action=publish">{publishLabel}</Link>
+        <Link to={publishTo}>{publishLabel}</Link>
       </Button>
     ) : (
       <Button variant="outline" onClick={reset}>
@@ -114,7 +134,7 @@ export const LibraryView = (props: LibraryViewProps) => {
           </div>
           {isAuthenticated && (
             <Button asChild size="sm" className="h-9">
-              <Link to="/dashboard?action=publish">
+              <Link to={publishTo}>
                 <Plus className="h-4 w-4" aria-hidden />
                 {publishLabel}
               </Link>
@@ -131,6 +151,7 @@ export const LibraryView = (props: LibraryViewProps) => {
           onReset={reset}
           activeCount={activeCount}
           facets={facets}
+          examFacets={examFacets}
         />
 
         <div className="min-w-0">
@@ -141,6 +162,7 @@ export const LibraryView = (props: LibraryViewProps) => {
               onReset={reset}
               activeCount={activeCount}
               resultCount={visible.length}
+              showExamType={withExamFilters}
             />
           </div>
 

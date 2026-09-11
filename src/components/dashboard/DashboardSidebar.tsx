@@ -1,13 +1,14 @@
-import { BookOpen, FileEdit, LayoutDashboard, X } from 'lucide-react';
+import { BookOpen, FileEdit, GraduationCap, LayoutDashboard, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-export type DashboardSection = 'overview' | 'courses' | 'exercises';
+export type DashboardSection = 'overview' | 'courses' | 'exercises' | 'exams';
 
 interface DashboardSidebarProps {
   currentSection: DashboardSection;
   coursesCount: number;
   exercisesCount: number;
+  examsCount: number;
   onSectionChange: (section: DashboardSection) => void;
   sidebarOpen: boolean;
   onCloseSidebar: () => void;
@@ -17,6 +18,7 @@ export function DashboardSidebar({
   currentSection,
   coursesCount,
   exercisesCount,
+  examsCount,
   onSectionChange,
   sidebarOpen,
   onCloseSidebar,
@@ -25,6 +27,7 @@ export function DashboardSidebar({
     { id: 'overview' as const, icon: LayoutDashboard, label: "Vue d'ensemble", count: undefined },
     { id: 'courses' as const, icon: BookOpen, label: 'Mes cours', count: coursesCount },
     { id: 'exercises' as const, icon: FileEdit, label: 'Mes exercices', count: exercisesCount },
+    { id: 'exams' as const, icon: GraduationCap, label: "Mes sujets d'examen", count: examsCount },
   ];
 
   return (

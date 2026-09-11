@@ -14,8 +14,9 @@ import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useContentStats } from '@/hooks/useContentStats';
 import { useThumbnailBackfill } from '@/hooks/useThumbnailBackfill';
+import { isExam } from '@/lib/exams';
 
-const SECTIONS: DashboardSection[] = ['overview', 'courses', 'exercises'];
+const SECTIONS: DashboardSection[] = ['overview', 'courses', 'exercises', 'exams'];
 
 export default function Dashboard() {
   const { user } = useAuthStore();
@@ -24,12 +25,17 @@ export default function Dashboard() {
   const [choiceOpen, setChoiceOpen] = useState(false);
   const [publishCourseOpen, setPublishCourseOpen] = useState(false);
   const [publishExerciseOpen, setPublishExerciseOpen] = useState(false);
+  const [publishExamOpen, setPublishExamOpen] = useState(false);
 
   const { teacherCourses: courses, fetchTeacherCourses, loading: coursesLoading } = useCourseStore();
-  const { teacherExercises: exercises, fetchTeacherExercises, loading: exercisesLoading } = useExerciseStore();
+  const { teacherExercises: allExercises, fetchTeacherExercises, loading: exercisesLoading } = useExerciseStore();
 
   // Vignettes des PDF publiés avant que leur génération ne soit automatique
-  useThumbnailBackfill(courses, exercises);
+  useThumbnailBackfill(courses, allExercises);
+
+  // Exercices et sujets d'examen partagent une collection ; on les sépare ici.
+  const exercises = useMemo(() => allExercises.filter((exercise) => !isExam(exercise)), [allExercises]);
+  const exams = useMemo(() => allExercises.filter(isExam), [allExercises]);
 
   const requested = searchParams.get('section') as DashboardSection | null;
   const section: DashboardSection = requested && SECTIONS.includes(requested) ? requested : 'overview';
@@ -44,14 +50,20 @@ export default function Dashboard() {
     refresh();
   }, [refresh]);
 
-  // La barre de navigation renvoie ici avec ?action=publish
+  // Le reste du site renvoie ici avec ?action=publish, et éventuellement
+  // &type=course|exercise|exam pour ouvrir directement le bon formulaire.
   useEffect(() => {
     if (searchParams.get('action') !== 'publish') return;
-    setChoiceOpen(true);
+    const type = searchParams.get('type');
+    if (type === 'course') setPublishCourseOpen(true);
+    else if (type === 'exercise') setPublishExerciseOpen(true);
+    else if (type === 'exam') setPublishExamOpen(true);
+    else setChoiceOpen(true);
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
         next.delete('action');
+        next.delete('type');
         return next;
       },
       { replace: true },
@@ -64,7 +76,7 @@ export default function Dashboard() {
   );
   const exerciseStats = useContentStats(
     'exerciseStatistics',
-    useMemo(() => exercises.map((exercise) => exercise.id), [exercises]),
+    useMemo(() => allExercises.map((exercise) => exercise.id), [allExercises]),
   );
 
   const goTo = (next: DashboardSection) => {
@@ -78,6 +90,7 @@ export default function Dashboard() {
         currentSection={section}
         coursesCount={courses.length}
         exercisesCount={exercises.length}
+        examsCount={exams.length}
         onSectionChange={goTo}
         sidebarOpen={sidebarOpen}
         onCloseSidebar={() => setSidebarOpen(false)}
@@ -96,7 +109,7 @@ export default function Dashboard() {
             <OverviewSection
               userName={user?.firstName}
               courses={courses}
-              exercises={exercises}
+              exercises={allExercises}
               courseStats={courseStats}
               exerciseStats={exerciseStats}
               onPublish={() => setChoiceOpen(true)}
@@ -116,9 +129,20 @@ export default function Dashboard() {
           {section === 'exercises' && (
             <ExercisesSection
               exercises={exercises}
-              loading={exercisesLoading && exercises.length === 0}
+              loading={exercisesLoading && allExercises.length === 0}
               stats={exerciseStats}
               onPublishExercise={() => setPublishExerciseOpen(true)}
+              onChanged={refresh}
+            />
+          )}
+
+          {section === 'exams' && (
+            <ExercisesSection
+              variant="exam"
+              exercises={exams}
+              loading={exercisesLoading && allExercises.length === 0}
+              stats={exerciseStats}
+              onPublishExercise={() => setPublishExamOpen(true)}
               onChanged={refresh}
             />
           )}
@@ -131,6 +155,7 @@ export default function Dashboard() {
         onChoose={(kind) => {
           setChoiceOpen(false);
           if (kind === 'course') setPublishCourseOpen(true);
+          else if (kind === 'exam') setPublishExamOpen(true);
           else setPublishExerciseOpen(true);
         }}
       />
@@ -149,6 +174,15 @@ export default function Dashboard() {
         onSuccess={() => {
           refresh();
           goTo('exercises');
+        }}
+      />
+      <PublishExerciseModal
+        kind="exam"
+        open={publishExamOpen}
+        onOpenChange={setPublishExamOpen}
+        onSuccess={() => {
+          refresh();
+          goTo('exams');
         }}
       />
     </div>

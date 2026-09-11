@@ -11,22 +11,27 @@ import { ContentGrid } from '@/components/cards/ContentGrid';
 import { EmptyState } from '@/components/common/EmptyState';
 import { SectionHeading } from '@/components/common/SectionHeading';
 import { Button } from '@/components/ui/button';
+import { isExam } from '@/lib/exams';
 import { cn } from '@/lib/utils';
 
-type Tab = 'all' | 'courses' | 'exercises';
+type Tab = 'all' | 'courses' | 'exercises' | 'exams';
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'all', label: 'Tout' },
   { value: 'courses', label: 'Cours' },
   { value: 'exercises', label: 'Exercices' },
+  { value: 'exams', label: "Sujets d'examen" },
 ];
+
+/** En vue « Tout », chaque famille montre ses premiers résultats. */
+const PREVIEW = 6;
 
 const SearchResults = () => {
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('all');
 
   const { courses, loading: coursesLoading, fetchPublicCourses } = useCourseStore();
-  const { exercises, loading: exercisesLoading, fetchPublicExercises } = useExerciseStore();
+  const { exercises: allExercises, loading: exercisesLoading, fetchPublicExercises } = useExerciseStore();
   const { filters, setFilter, reset, activeCount } = useContentFilters();
 
   useEffect(() => {
@@ -40,30 +45,36 @@ const SearchResults = () => {
   );
   const exerciseStats = useContentStats(
     'exerciseStatistics',
-    useMemo(() => exercises.map((exercise) => exercise.id), [exercises]),
+    useMemo(() => allExercises.map((exercise) => exercise.id), [allExercises]),
   );
 
   const matchedCourses = useMemo(
     () => applyFilters({ items: courses, filters, stats: courseStats }),
     [courses, filters, courseStats],
   );
-  const matchedExercises = useMemo(
-    () => applyFilters({ items: exercises, filters, stats: exerciseStats }),
-    [exercises, filters, exerciseStats],
+  const matchedAll = useMemo(
+    () => applyFilters({ items: allExercises, filters, stats: exerciseStats }),
+    [allExercises, filters, exerciseStats],
   );
+  const matchedExercises = useMemo(() => matchedAll.filter((e) => !isExam(e)), [matchedAll]);
+  const matchedExams = useMemo(() => matchedAll.filter(isExam), [matchedAll]);
 
-  const loading = (coursesLoading || exercisesLoading) && courses.length === 0 && exercises.length === 0;
-  const total = matchedCourses.length + matchedExercises.length;
+  const loading = (coursesLoading || exercisesLoading) && courses.length === 0 && allExercises.length === 0;
+  const total = matchedCourses.length + matchedAll.length;
   const query = searchParams.get('q')?.trim();
 
   const counts: Record<Tab, number> = {
     all: total,
     courses: matchedCourses.length,
     exercises: matchedExercises.length,
+    exams: matchedExams.length,
   };
 
-  const showCourses = tab === 'all' || tab === 'courses';
-  const showExercises = tab === 'all' || tab === 'exercises';
+  const sections = [
+    { tab: 'courses' as const, title: 'Cours', link: '/courses', kind: 'course' as const, items: matchedCourses, stats: courseStats },
+    { tab: 'exams' as const, title: "Sujets d'examen", link: '/exams', kind: 'exercise' as const, items: matchedExams, stats: exerciseStats },
+    { tab: 'exercises' as const, title: 'Exercices', link: '/exercises', kind: 'exercise' as const, items: matchedExercises, stats: exerciseStats },
+  ];
 
   return (
     <div className="page-container py-10 md:py-14">
@@ -88,7 +99,7 @@ const SearchResults = () => {
       </div>
 
       {/* Onglets : filets soulignés, dans l'esprit du reste du site */}
-      <div className="mt-6 flex gap-1 border-b border-border" role="tablist" aria-label="Type de document">
+      <div className="mt-6 flex gap-1 overflow-x-auto border-b border-border scrollbar-none" role="tablist" aria-label="Type de document">
         {TABS.map(({ value, label }) => (
           <button
             key={value}
@@ -96,7 +107,7 @@ const SearchResults = () => {
             aria-selected={tab === value}
             onClick={() => setTab(value)}
             className={cn(
-              'relative -mb-px px-4 py-2.5 text-sm font-medium transition-colors',
+              'relative -mb-px whitespace-nowrap px-4 py-2.5 text-sm font-medium transition-colors',
               tab === value
                 ? 'border-b-2 border-primary text-foreground'
                 : 'border-b-2 border-transparent text-muted-foreground hover:text-foreground',
@@ -115,56 +126,52 @@ const SearchResults = () => {
             title="Aucun résultat"
             description={
               query
-                ? `Rien ne correspond à « ${query} ». Essayez un terme plus court, ou parcourez les disciplines.`
+                ? `Rien ne correspond à « ${query} ». Essayez un terme plus court, ou parcourez les rayons.`
                 : 'Lancez une recherche pour voir des résultats.'
             }
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button asChild variant="outline">
-                  <Link to="/courses">Parcourir les cours</Link>
+                  <Link to="/courses">Cours</Link>
                 </Button>
                 <Button asChild variant="outline">
-                  <Link to="/exercises">Parcourir les exercices</Link>
+                  <Link to="/exercises">Exercices</Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link to="/exams">Sujets d'examen</Link>
                 </Button>
               </div>
             }
           />
         ) : (
-          <>
-            {showCourses && (matchedCourses.length > 0 || loading) && (
-              <section>
+          sections
+            .filter((section) => (tab === 'all' || tab === section.tab) && (section.items.length > 0 || loading))
+            .map((section) => (
+              <section key={section.tab}>
                 <SectionHeading
-                  title="Cours"
-                  linkTo={tab === 'all' && matchedCourses.length > 6 ? '/courses' : undefined}
-                  linkLabel="Tous les cours"
+                  title={section.title}
+                  linkTo={tab === 'all' && section.items.length > PREVIEW ? section.link : undefined}
+                  linkLabel="Tout voir"
                 />
-                <ContentGrid
-                  kind="course"
-                  items={tab === 'all' ? matchedCourses.slice(0, 6) : matchedCourses}
-                  stats={courseStats}
-                  loading={loading}
-                  skeletonCount={3}
-                />
+                {section.kind === 'course' ? (
+                  <ContentGrid
+                    kind="course"
+                    items={tab === 'all' ? matchedCourses.slice(0, PREVIEW) : matchedCourses}
+                    stats={section.stats}
+                    loading={loading}
+                    skeletonCount={6}
+                  />
+                ) : (
+                  <ContentGrid
+                    kind="exercise"
+                    items={tab === 'all' ? section.items.slice(0, PREVIEW) : section.items}
+                    stats={section.stats}
+                    loading={loading}
+                    skeletonCount={6}
+                  />
+                )}
               </section>
-            )}
-
-            {showExercises && (matchedExercises.length > 0 || loading) && (
-              <section>
-                <SectionHeading
-                  title="Exercices"
-                  linkTo={tab === 'all' && matchedExercises.length > 6 ? '/exercises' : undefined}
-                  linkLabel="Tous les exercices"
-                />
-                <ContentGrid
-                  kind="exercise"
-                  items={tab === 'all' ? matchedExercises.slice(0, 6) : matchedExercises}
-                  stats={exerciseStats}
-                  loading={loading}
-                  skeletonCount={3}
-                />
-              </section>
-            )}
-          </>
+            ))
         )}
       </div>
     </div>

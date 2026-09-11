@@ -1,4 +1,4 @@
-import { BookOpen, FileEdit } from 'lucide-react';
+import { BookOpen, FileEdit, GraduationCap } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-export type PublishKind = 'course' | 'exercise';
+export type PublishKind = 'course' | 'exercise' | 'exam';
 
 interface PublishChoiceDialogProps {
   open: boolean;
@@ -26,14 +26,20 @@ const CHOICES = [
     kind: 'exercise' as const,
     icon: FileEdit,
     title: 'Un exercice',
-    description: "Un énoncé, avec ou sans correction — jointe ou dans un fichier à part.",
+    description: 'Un énoncé, avec ou sans correction — jointe ou dans un fichier à part.',
+  },
+  {
+    kind: 'exam' as const,
+    icon: GraduationCap,
+    title: "Un sujet d'examen",
+    description: 'Bac, brevet, concours ou devoir : le sujet d’une session, et son corrigé.',
   },
 ];
 
 /** Première étape de la publication : de quel type de document s'agit-il ? */
 export const PublishChoiceDialog = ({ open, onOpenChange, onChoose }: PublishChoiceDialogProps) => (
   <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="sm:max-w-lg">
+    <DialogContent className="sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>Que souhaitez-vous partager ?</DialogTitle>
         <DialogDescription>
@@ -41,7 +47,7 @@ export const PublishChoiceDialog = ({ open, onOpenChange, onChoose }: PublishCho
         </DialogDescription>
       </DialogHeader>
 
-      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+      <div className="mt-2 grid gap-3 sm:grid-cols-3">
         {CHOICES.map(({ kind, icon: Icon, title, description }) => (
           <button
             key={kind}
@@ -51,7 +57,7 @@ export const PublishChoiceDialog = ({ open, onOpenChange, onChoose }: PublishCho
             <span className="grid h-10 w-10 place-items-center rounded-md bg-accent text-accent-foreground">
               <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
             </span>
-            <span className="mt-3 block font-medium transition-colors group-hover:text-primary">{title}</span>
+            <span className="mt-3 block font-semibold transition-colors group-hover:text-primary">{title}</span>
             <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{description}</span>
           </button>
         ))}

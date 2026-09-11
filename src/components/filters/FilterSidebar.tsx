@@ -1,9 +1,10 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { GraduationCap, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { DISCIPLINES, FILE_TYPES } from '@/lib/content';
+import { EXAM_TYPES } from '@/lib/exams';
 import type { FilterState } from '@/hooks/useContentFilters';
-import type { Facets } from '@/lib/facets';
+import type { ExamFacets, Facets } from '@/lib/facets';
 import { cn } from '@/lib/utils';
 
 interface FilterSidebarProps {
@@ -12,6 +13,8 @@ interface FilterSidebarProps {
   onReset: () => void;
   activeCount: number;
   facets: Facets;
+  /** Listes de sujets d'examen : filtres par épreuve et par année. */
+  examFacets?: ExamFacets;
   className?: string;
 }
 
@@ -20,7 +23,15 @@ interface FilterSidebarProps {
  * chaque valeur affiche le nombre de documents qu'elle contient, et seules les
  * valeurs représentées sont proposées — pas de filtre qui mène à une page vide.
  */
-export const FilterSidebar = ({ filters, onChange, onReset, activeCount, facets, className }: FilterSidebarProps) => {
+export const FilterSidebar = ({
+  filters,
+  onChange,
+  onReset,
+  activeCount,
+  facets,
+  examFacets,
+  className,
+}: FilterSidebarProps) => {
   const [term, setTerm] = useState(filters.search);
 
   // Filtrage différé : filtrer à chaque frappe ferait sautiller la grille.
@@ -36,6 +47,12 @@ export const FilterSidebar = ({ filters, onChange, onReset, activeCount, facets,
     (d) => facets.disciplines[d.value] || filters.discipline === d.value,
   );
   const formats = FILE_TYPES.filter((f) => facets.formats[f.value] || filters.fileType === f.value);
+  const examTypes = examFacets
+    ? EXAM_TYPES.filter((t) => examFacets.types[t.value] || filters.examType === t.value)
+    : [];
+  const years = examFacets
+    ? Object.keys(examFacets.years).sort((a, b) => Number(b) - Number(a))
+    : [];
 
   return (
     <aside className={cn('space-y-7', className)} aria-label="Filtres">
@@ -53,6 +70,60 @@ export const FilterSidebar = ({ filters, onChange, onReset, activeCount, facets,
           className="h-9 bg-surface pl-9"
         />
       </div>
+
+      {examTypes.length > 0 && (
+        <FacetGroup title="Épreuve">
+          <FacetButton
+            active={filters.examType === 'all'}
+            onClick={() => onChange('examType', 'all')}
+            label="Toutes les épreuves"
+            count={facets.total}
+          />
+          {examTypes.map(({ value, label }) => (
+            <FacetButton
+              key={value}
+              active={filters.examType === value}
+              onClick={() => onChange('examType', value)}
+              label={label}
+              count={examFacets?.types[value] ?? 0}
+              leading={<GraduationCap className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+            />
+          ))}
+        </FacetGroup>
+      )}
+
+      {years.length > 0 && (
+        <div>
+          <h2 className="mb-2 font-sans text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+            Année
+          </h2>
+          <ul className="flex flex-wrap gap-1.5">
+            {years.map((year) => {
+              const active = filters.year === year;
+              return (
+                <li key={year}>
+                  <button
+                    type="button"
+                    onClick={() => onChange('year', active ? 'all' : year)}
+                    aria-pressed={active}
+                    className={cn(
+                      'inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-medium font-numeric transition-colors',
+                      active
+                        ? 'border-transparent bg-foreground text-background'
+                        : 'border-border text-foreground/85 hover:bg-muted',
+                    )}
+                  >
+                    {year}
+                    <span className={cn(active ? 'text-background/70' : 'text-muted-foreground')}>
+                      {examFacets?.years[year]}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       <FacetGroup title="Matière">
         <FacetButton

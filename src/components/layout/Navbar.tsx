@@ -35,6 +35,7 @@ const SECTIONS = [
   { to: '/', label: 'Accueil' },
   { to: '/courses', label: 'Cours' },
   { to: '/exercises', label: 'Exercices' },
+  { to: '/exams', label: "Sujets d'examen" },
 ];
 
 /** Le champ de recherche se cadre sur une famille de documents. */
@@ -42,12 +43,17 @@ const SCOPES = [
   { value: '', label: 'Tout', path: '/search' },
   { value: 'courses', label: 'Cours', path: '/courses' },
   { value: 'exercises', label: 'Exercices', path: '/exercises' },
+  { value: 'exams', label: 'Examens', path: '/exams' },
 ];
 
+/** Libellés des rôles ; les comptes créés avant correction portent encore les valeurs françaises. */
 const ROLE_LABELS: Record<string, string> = {
   teacher: 'Enseignant',
   student: 'Étudiant',
   pupil: 'Élève',
+  enseignant: 'Enseignant',
+  etudiant: 'Étudiant',
+  eleve: 'Élève',
 };
 
 export const Navbar = () => {

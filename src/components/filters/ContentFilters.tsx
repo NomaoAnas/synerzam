@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DISCIPLINES, FILE_TYPES, getDiscipline, getFileType } from '@/lib/content';
+import { EXAM_TYPES, getExamType } from '@/lib/exams';
 import { SORT_OPTIONS, type FilterState } from '@/hooks/useContentFilters';
 
 interface ContentFiltersProps {
@@ -19,15 +20,18 @@ interface ContentFiltersProps {
   activeCount: number;
   /** Nombre de documents après filtrage, affiché à droite. */
   resultCount: number;
+  /** Ajoute le filtre par type d'épreuve (listes de sujets d'examen). */
+  showExamType?: boolean;
 }
 
-/** Barre de filtres d'une liste : recherche, discipline, format, tri. */
+/** Barre de filtres d'une liste sur petit écran : recherche, matière, format, tri. */
 export const ContentFilters = ({
   filters,
   onChange,
   onReset,
   activeCount,
   resultCount,
+  showExamType = false,
 }: ContentFiltersProps) => {
   const [term, setTerm] = useState(filters.search);
 
@@ -60,6 +64,22 @@ export const ContentFilters = ({
 
         <div className="flex flex-wrap items-center gap-2">
           <SlidersHorizontal className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" aria-hidden />
+
+          {showExamType && (
+            <Select value={filters.examType} onValueChange={(value) => onChange('examType', value)}>
+              <SelectTrigger className="w-[170px] bg-surface" aria-label="Filtrer par épreuve">
+                <SelectValue placeholder="Épreuve" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Toutes les épreuves</SelectItem>
+                {EXAM_TYPES.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
 
           <Select value={filters.discipline} onValueChange={(value) => onChange('discipline', value)}>
             <SelectTrigger className="w-[170px] bg-surface" aria-label="Filtrer par discipline">
@@ -115,6 +135,10 @@ export const ContentFilters = ({
           {filters.search && (
             <FilterChip label={`« ${filters.search} »`} onRemove={() => onChange('search', '')} />
           )}
+          {filters.examType !== 'all' && (
+            <FilterChip label={getExamType(filters.examType).label} onRemove={() => onChange('examType', 'all')} />
+          )}
+          {filters.year !== 'all' && <FilterChip label={filters.year} onRemove={() => onChange('year', 'all')} />}
           {filters.discipline !== 'all' && (
             <FilterChip
               label={getDiscipline(filters.discipline).label}

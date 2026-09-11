@@ -9,6 +9,8 @@ interface DocumentThumbProps {
   discipline?: string | null;
   fileType?: string | null;
   thumbnail?: Thumbnail | null;
+  /** Sujets d'examen : « Bac 2024 », imprimé en tête de la page composée. */
+  examLabel?: string;
   /** `sm` pour les grilles et rayons, `lg` pour la mise en avant. */
   size?: 'sm' | 'lg';
   className?: string;
@@ -23,13 +25,15 @@ const LINES = [100, 96, 98, 91, 100, 64, 0, 100, 94, 97, 88, 72];
  * Avec une image (première page du PDF, capture YouTube…), on l'affiche telle
  * quelle. Sinon, on compose une page : bandeau de la matière, titre en
  * caractères de livre, lignes de texte — de quoi reconnaître un document au
- * premier coup d'œil, là où une icône ne dirait rien.
+ * premier coup d'œil, là où une icône ne dirait rien. Un sujet d'examen porte
+ * en tête le nom de l'épreuve, comme une vraie copie.
  */
 export const DocumentThumb = ({
   title,
   discipline,
   fileType,
   thumbnail,
+  examLabel,
   size = 'sm',
   className,
 }: DocumentThumbProps) => {
@@ -70,6 +74,7 @@ export const DocumentThumb = ({
   }
 
   const isText = file.value === 'pdf' || file.value === 'document';
+  const tiny = large ? 'text-[0.7rem]' : 'text-[0.5rem]';
 
   return (
     <div
@@ -81,19 +86,27 @@ export const DocumentThumb = ({
 
       <div className={cn('flex flex-1 flex-col', large ? 'p-[9%]' : 'p-[10%]')}>
         <div className="flex items-center justify-between gap-2">
-          <span
-            className={cn(
-              'truncate font-semibold uppercase tracking-wider',
-              subject.text,
-              large ? 'text-[0.7rem]' : 'text-[0.5rem]',
-            )}
-          >
-            {subject.label}
-          </span>
-          <span className={cn('shrink-0 font-semibold text-paper-foreground/45', large ? 'text-[0.7rem]' : 'text-[0.5rem]')}>
-            {file.label}
-          </span>
+          {examLabel ? (
+            <>
+              <span className={cn('truncate font-bold uppercase tracking-wider text-paper-foreground', tiny)}>
+                {examLabel}
+              </span>
+              <span className={cn('shrink-0 font-semibold uppercase tracking-wider', subject.text, tiny)}>
+                {subject.label}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className={cn('truncate font-semibold uppercase tracking-wider', subject.text, tiny)}>
+                {subject.label}
+              </span>
+              <span className={cn('shrink-0 font-semibold text-paper-foreground/45', tiny)}>{file.label}</span>
+            </>
+          )}
         </div>
+
+        {/* Un sujet d'examen s'ouvre sur un filet, comme l'en-tête d'une épreuve */}
+        {examLabel && <span className="mt-[5%] h-px w-full bg-paper-foreground/30" />}
 
         <p
           className={cn(

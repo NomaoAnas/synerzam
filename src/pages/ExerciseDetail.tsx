@@ -17,8 +17,10 @@ import { statisticsService } from '@/services/statisticsService';
 import { trackView } from '@/services/viewService';
 import { viewSyncService } from '@/services/viewSyncService';
 import { openDocument, downloadDocument, shareCurrentPage } from '@/lib/documentActions';
+import { examLabel, getExamType, isExam } from '@/lib/exams';
 import type { ExerciseStatistics } from '@/types';
 
+/** Fiche d'un exercice ou d'un sujet d'examen : même document, vocabulaire adapté. */
 const ExerciseDetail = () => {
   const { id } = useParams();
   const { user } = useAuthStore();
@@ -66,7 +68,7 @@ const ExerciseDetail = () => {
       <div className="page-container py-20">
         <EmptyState
           icon={FileQuestion}
-          title="Cet exercice est introuvable"
+          title="Ce document est introuvable"
           description="Il a peut-être été retiré par son auteur, ou l'adresse est incorrecte."
           action={
             <Button asChild>
@@ -78,11 +80,24 @@ const ExerciseDetail = () => {
     );
   }
 
+  const exam = isExam(exercise);
+  const sectionTo = exam ? '/exams' : '/exercises';
+  const correctionWord = exam ? 'Corrigé' : 'Correction';
   const isPrivate = exercise.visibility === 'private';
   const isOwner = user?.id === exercise.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
   const separateCorrection = exercise.hasCorrection && !exercise.correctionIncluded;
+
+  const examRows =
+    exam && exercise.exam
+      ? [
+          { label: 'Épreuve', value: getExamType(exercise.exam.type).label },
+          { label: 'Année', value: <span className="font-numeric">{exercise.exam.year}</span> },
+          ...(exercise.exam.session ? [{ label: 'Session', value: exercise.exam.session }] : []),
+          ...(exercise.exam.track ? [{ label: 'Section', value: exercise.exam.track }] : []),
+        ]
+      : [];
 
   const handleCodeSubmit = (code: string) => {
     if (code === exercise.invitationCode) {
@@ -117,7 +132,7 @@ const ExerciseDetail = () => {
 
   const handleLike = async () => {
     if (!user) {
-      toast.error('Connectez-vous pour ajouter cet exercice à vos favoris');
+      toast.error('Connectez-vous pour ajouter ce document à vos favoris');
       return;
     }
     try {
@@ -143,14 +158,15 @@ const ExerciseDetail = () => {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
           <DocumentHeader
-            sectionTo="/exercises"
-            sectionLabel="Exercices"
+            sectionTo={sectionTo}
+            sectionLabel={exam ? "Sujets d'examen" : 'Exercices'}
             title={exercise.title}
             discipline={exercise.discipline}
             fileType={exercise.typeFile}
             publishedAt={exercise.publishedAt || exercise.createdAt}
             isPrivate={isPrivate}
             hasCorrection={exercise.hasCorrection}
+            examLabel={exam ? examLabel(exercise.exam, true) : undefined}
             authorId={exercise.teacherId}
             authorName={exercise.teacherName}
             authorAvatar={exercise.teacherAvatar}
@@ -174,7 +190,7 @@ const ExerciseDetail = () => {
 
           <section className="mt-7" aria-labelledby="enonce">
             <h2 id="enonce" className="sr-only">
-              Énoncé
+              {exam ? 'Sujet' : 'Énoncé'}
             </h2>
             <div className="rounded-xl bg-surface p-3 sm:p-5">
               {canAccess ? (
@@ -191,7 +207,7 @@ const ExerciseDetail = () => {
                 <EmptyState
                   icon={Lock}
                   title="Document réservé"
-                  description="Cet exercice n'est accessible qu'avec le code communiqué par son auteur."
+                  description="Ce document n'est accessible qu'avec le code communiqué par son auteur."
                   action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
                   className="border-none bg-transparent"
                 />
@@ -204,12 +220,14 @@ const ExerciseDetail = () => {
             <section className="mt-10" aria-labelledby="correction">
               <h2 id="correction" className="flex items-center gap-2 text-lg">
                 <CheckCircle2 className="h-5 w-5 text-success" aria-hidden />
-                Correction
+                {correctionWord}
               </h2>
               <div className="mt-4">
                 {exercise.correctionIncluded ? (
                   <p className="rounded-lg border border-success/25 bg-success/5 p-4 text-sm">
-                    La correction est comprise dans le fichier de l'énoncé ci-dessus.
+                    {exam
+                      ? 'Le corrigé est compris dans le fichier du sujet ci-dessus.'
+                      : "La correction est comprise dans le fichier de l'énoncé ci-dessus."}
                   </p>
                 ) : separateCorrection && currentCorrection ? (
                   <div className="rounded-xl bg-surface p-3 sm:p-5">
@@ -225,7 +243,7 @@ const ExerciseDetail = () => {
                   </div>
                 ) : (
                   <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted-foreground">
-                    Chargement de la correction…
+                    Chargement {exam ? 'du corrigé' : 'de la correction'}…
                   </p>
                 )}
               </div>
@@ -256,29 +274,41 @@ const ExerciseDetail = () => {
 
         <aside className="space-y-10">
           <DocumentInfo
-            sectionTo="/exercises"
+            sectionTo={sectionTo}
             discipline={exercise.discipline}
             fileType={exercise.typeFile}
             publishedAt={exercise.publishedAt || exercise.createdAt}
             updatedAt={exercise.updatedAt}
             isDownloadable={exercise.isDownloadable}
             isPrivate={isPrivate}
+            extraRows={examRows}
           >
             {exercise.hasCorrection ? (
               <p className="flex items-start gap-2 text-sm">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
                 <span>
-                  <span className="font-semibold text-success">Correction disponible</span>
+                  <span className="font-semibold text-success">{correctionWord} disponible</span>
                   <span className="block text-xs text-muted-foreground">
-                    {exercise.correctionIncluded ? "Comprise dans le fichier de l'énoncé." : 'Fournie dans un document séparé.'}
+                    {exercise.correctionIncluded
+                      ? exam
+                        ? 'Compris dans le fichier du sujet.'
+                        : "Comprise dans le fichier de l'énoncé."
+                      : 'Fourni dans un document séparé.'}
                   </span>
                 </span>
               </p>
             ) : (
-              <p className="text-sm text-muted-foreground">Cet exercice n'a pas de correction.</p>
+              <p className="text-sm text-muted-foreground">
+                {exam ? "Ce sujet n'a pas encore de corrigé." : "Cet exercice n'a pas de correction."}
+              </p>
             )}
           </DocumentInfo>
-          <SimilarDocuments kind="exercise" discipline={exercise.discipline} excludeId={exercise.id} />
+          <SimilarDocuments
+            kind="exercise"
+            variant={exam ? 'exam' : 'exercise'}
+            discipline={exercise.discipline}
+            excludeId={exercise.id}
+          />
         </aside>
       </div>
 

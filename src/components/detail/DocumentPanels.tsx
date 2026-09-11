@@ -78,6 +78,8 @@ interface DocumentInfoProps {
   updatedAt?: string;
   isDownloadable?: boolean;
   isPrivate?: boolean;
+  /** Lignes supplémentaires, après la matière (épreuve, année, session…). */
+  extraRows?: { label: string; value: ReactNode }[];
   /** Encart supplémentaire, par exemple la correction d'un exercice. */
   children?: ReactNode;
 }
@@ -91,6 +93,7 @@ export const DocumentInfo = ({
   updatedAt,
   isDownloadable,
   isPrivate,
+  extraRows = [],
   children,
 }: DocumentInfoProps) => {
   const subject = getDiscipline(discipline);
@@ -111,6 +114,11 @@ export const DocumentInfo = ({
             {subject.label}
           </Link>
         </Row>
+        {extraRows.map(({ label, value }) => (
+          <Row key={label} label={label}>
+            {value}
+          </Row>
+        ))}
         <Row label="Format">{file.label}</Row>
         {publishedAt && <Row label="Publié">{formatDate(publishedAt)}</Row>}
         {updatedAt && updatedAt !== publishedAt && <Row label="Mis à jour">{formatDate(updatedAt)}</Row>}

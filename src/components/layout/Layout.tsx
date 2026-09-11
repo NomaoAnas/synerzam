@@ -35,7 +35,8 @@ export const Layout = ({ children }: LayoutProps) => {
       <main id="contenu" key={location.pathname} className="flex-1 animate-page-in">
         {children}
       </main>
-      {!isDashboard && <Footer />}
+      {/* Le pied de page ne figure que sur l'accueil */}
+      {location.pathname === '/' && <Footer />}
     </div>
   );
 };

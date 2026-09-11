@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Download, Eye, Heart, Lock } from 'lucide-react';
+import { CheckCircle2, Download, Eye, GraduationCap, Heart, Lock } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatCount, formatDate, getDiscipline, getFileType, initials } from '@/lib/content';
 import { cn } from '@/lib/utils';
@@ -15,6 +15,8 @@ interface DocumentHeaderProps {
   publishedAt?: string;
   isPrivate?: boolean;
   hasCorrection?: boolean;
+  /** Sujets d'examen : « Bac 2024 · Session principale ». */
+  examLabel?: string;
   authorId: string;
   authorName: string;
   authorAvatar?: string;
@@ -39,6 +41,7 @@ export const DocumentHeader = ({
   publishedAt,
   isPrivate,
   hasCorrection,
+  examLabel,
   authorId,
   authorName,
   authorAvatar,
@@ -71,7 +74,14 @@ export const DocumentHeader = ({
         </Link>
       </nav>
 
-      <h1 className="mt-3 max-w-4xl text-2xl leading-tight md:text-[2rem]">{title}</h1>
+      {examLabel && (
+        <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-ink-foreground">
+          <GraduationCap className="h-3.5 w-3.5" aria-hidden />
+          {examLabel}
+        </p>
+      )}
+
+      <h1 className={cn('max-w-4xl text-2xl leading-tight md:text-[2rem]', examLabel ? 'mt-2.5' : 'mt-3')}>{title}</h1>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted-foreground">
         <Link to={`/profile/${authorId}`} className="group flex items-center gap-2.5">
@@ -118,7 +128,7 @@ export const DocumentHeader = ({
         {hasCorrection && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-            Corrigé
+            {examLabel ? 'Avec corrigé' : 'Corrigé'}
           </span>
         )}
         {isPrivate && (

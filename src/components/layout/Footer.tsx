@@ -5,6 +5,7 @@ import { DISCIPLINES } from '@/lib/content';
 const NAVIGATION = [
   { to: '/courses', label: 'Cours' },
   { to: '/exercises', label: 'Exercices' },
+  { to: '/exams', label: "Sujets d'examen" },
   { to: '/search', label: 'Rechercher' },
 ];
 
