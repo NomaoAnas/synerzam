@@ -1,0 +1,149 @@
+import { useState } from 'react';
+import { Play } from 'lucide-react';
+import { getDiscipline, getFileType } from '@/lib/content';
+import type { Thumbnail } from '@/lib/thumbnails';
+import { cn } from '@/lib/utils';
+
+interface DocumentThumbProps {
+  title: string;
+  discipline?: string | null;
+  fileType?: string | null;
+  thumbnail?: Thumbnail | null;
+  /** `sm` pour les grilles et rayons, `lg` pour la mise en avant. */
+  size?: 'sm' | 'lg';
+  className?: string;
+}
+
+/** Largeurs des lignes de texte simulées : irrégulières, comme un vrai paragraphe. */
+const LINES = [100, 96, 98, 91, 100, 64, 0, 100, 94, 97, 88, 72];
+
+/**
+ * Vignette d'un document, au format A4.
+ *
+ * Avec une image (première page du PDF, capture YouTube…), on l'affiche telle
+ * quelle. Sinon, on compose une page : bandeau de la matière, titre en
+ * caractères de livre, lignes de texte — de quoi reconnaître un document au
+ * premier coup d'œil, là où une icône ne dirait rien.
+ */
+export const DocumentThumb = ({
+  title,
+  discipline,
+  fileType,
+  thumbnail,
+  size = 'sm',
+  className,
+}: DocumentThumbProps) => {
+  const [failed, setFailed] = useState(false);
+  const subject = getDiscipline(discipline);
+  const file = getFileType(fileType);
+  const FileIcon = file.icon;
+  const large = size === 'lg';
+
+  if (thumbnail && !failed) {
+    return (
+      <div className={cn('relative aspect-[210/297] overflow-hidden bg-paper', className)}>
+        <img
+          src={thumbnail.url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailed(true)}
+          className={cn(
+            'h-full w-full',
+            thumbnail.kind === 'page' ? 'object-cover object-top' : 'object-cover object-center',
+          )}
+        />
+        {thumbnail.kind === 'video' && (
+          <span className="absolute inset-0 grid place-items-center bg-foreground/10">
+            <span
+              className={cn(
+                'grid place-items-center rounded-full bg-foreground/75 text-background backdrop-blur-sm',
+                large ? 'h-14 w-14' : 'h-10 w-10',
+              )}
+            >
+              <Play className={cn('translate-x-px fill-current', large ? 'h-6 w-6' : 'h-4 w-4')} aria-hidden />
+            </span>
+          </span>
+        )}
+      </div>
+    );
+  }
+
+  const isText = file.value === 'pdf' || file.value === 'document';
+
+  return (
+    <div
+      className={cn('relative flex aspect-[210/297] flex-col overflow-hidden bg-paper text-paper-foreground', className)}
+      aria-hidden
+    >
+      {/* Bandeau de la matière */}
+      <span className={cn('h-[3%] min-h-[3px] w-full shrink-0', subject.solid)} />
+
+      <div className={cn('flex flex-1 flex-col', large ? 'p-[9%]' : 'p-[10%]')}>
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              'truncate font-semibold uppercase tracking-wider',
+              subject.text,
+              large ? 'text-[0.7rem]' : 'text-[0.5rem]',
+            )}
+          >
+            {subject.label}
+          </span>
+          <span className={cn('shrink-0 font-semibold text-paper-foreground/45', large ? 'text-[0.7rem]' : 'text-[0.5rem]')}>
+            {file.label}
+          </span>
+        </div>
+
+        <p
+          className={cn(
+            'mt-[8%] font-serif font-semibold leading-[1.15]',
+            large ? 'line-clamp-5 text-[1.35rem]' : 'line-clamp-4 text-[0.78rem]',
+          )}
+        >
+          {title}
+        </p>
+
+        {isText ? (
+          <div className={cn('mt-[10%] flex flex-col', large ? 'gap-[7px]' : 'gap-[4px]')}>
+            {LINES.map((width, index) =>
+              width === 0 ? (
+                <span key={index} className={large ? 'h-2' : 'h-1'} />
+              ) : (
+                <span
+                  key={index}
+                  className={cn('rounded-full bg-paper-line', large ? 'h-[5px]' : 'h-[3px]')}
+                  style={{ width: `${width}%` }}
+                />
+              ),
+            )}
+          </div>
+        ) : (
+          <div className="grid flex-1 place-items-center">
+            <span
+              className={cn(
+                'grid place-items-center rounded-full border border-paper-line',
+                large ? 'h-20 w-20' : 'h-11 w-11',
+              )}
+            >
+              {file.value === 'video' ? (
+                <Play className={cn('translate-x-px fill-current text-paper-foreground/55', large ? 'h-8 w-8' : 'h-4 w-4')} />
+              ) : (
+                <FileIcon className={cn('text-paper-foreground/55', large ? 'h-8 w-8' : 'h-4 w-4')} />
+              )}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Coin corné, en haut à droite */}
+      <span
+        className={cn('absolute right-0 top-0', large ? 'h-6 w-6' : 'h-3.5 w-3.5')}
+        style={{
+          background:
+            'linear-gradient(225deg, hsl(var(--background)) 0 50%, hsl(var(--paper-line)) 50% calc(50% + 1px), hsl(var(--paper)) calc(50% + 1px))',
+        }}
+      />
+    </div>
+  );
+};

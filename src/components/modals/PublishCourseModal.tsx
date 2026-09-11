@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { appwriteService } from '@/services/appwrite';
+import { createPdfThumbnail } from '@/lib/thumbnails';
 import {
   Dialog,
   DialogContent,
@@ -265,6 +266,18 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
       if (mainImage) {
         const result = await appwriteService.uploadFile(mainImage);
         mainImageUrl = result.fileUrl;
+      } else {
+        // Sans image fournie, la première page du PDF sert de vignette. Elle est
+        // rendue depuis le fichier local : aucun téléchargement supplémentaire.
+        const pdf = mediaFiles.find((file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+        if (pdf) {
+          try {
+            mainImageUrl = await createPdfThumbnail(pdf, data.title);
+          } catch (error) {
+            // Une vignette manquante ne doit jamais bloquer la publication.
+            console.warn('Vignette non générée', error);
+          }
+        }
       }
 
       setIsUploading(false);

@@ -39,8 +39,16 @@ import { ThemeToggle } from '@/components/common/ThemeToggle';
 const Settings = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
-  const { courses } = useCourseStore();
-  const { exercises } = useExerciseStore();
+  const { teacherCourses: courses, fetchTeacherCourses } = useCourseStore();
+  const { teacherExercises: exercises, fetchTeacherExercises } = useExerciseStore();
+
+  // La suppression du compte doit viser tous les documents de l'utilisateur,
+  // pas seulement ceux qu'une autre page aurait déjà chargés.
+  useEffect(() => {
+    if (!user?.id) return;
+    fetchTeacherCourses(user.id);
+    fetchTeacherExercises(user.id);
+  }, [user?.id, fetchTeacherCourses, fetchTeacherExercises]);
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);

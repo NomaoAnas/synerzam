@@ -3,64 +3,73 @@
 @tailwind utilities;
 
 /* ============================================================
-   RabaNet — Design System « Bibliothèque chaleureuse »
-   Papier chaud · encre profonde · accent terracotta
+   RabaNet — système de design « plateforme documentaire »
+   ------------------------------------------------------------
+   Référence : les grandes bibliothèques en ligne (Scribd,
+   Studocu, Issuu). Fond blanc, gris froids, un seul accent,
+   et des documents qui se présentent comme des pages.
+
    RÈGLE : aucune couleur en dur dans les composants.
-   Tout passe par les tokens ci-dessous.
    ============================================================ */
 
 @layer base {
   :root {
-    /* --- Surfaces : papier chaud --- */
-    --background: 36 33% 96%;      /* papier */
-    --foreground: 24 18% 14%;      /* encre */
+    /* --- Fonds --- */
+    --background: 0 0% 100%;
+    --foreground: 222 24% 12%;
 
-    --card: 40 40% 99%;
-    --card-foreground: 24 18% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 24% 12%;
 
-    --popover: 40 40% 99%;
-    --popover-foreground: 24 18% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 24% 12%;
 
-    /* Surface intermédiaire (bandeaux, aplats de section) */
-    --surface: 34 30% 93%;
-    --surface-foreground: 24 18% 14%;
+    /* Gris très clair : barre des rubriques, liseuse, bandeaux */
+    --surface: 216 24% 97%;
+    --surface-foreground: 222 24% 12%;
 
-    /* --- Accent principal : terracotta --- */
-    --primary: 16 60% 42%;
-    --primary-foreground: 40 40% 99%;
+    /* --- Accent par défaut « Océan ». Le visiteur peut en choisir un
+           autre : les valeurs sont alors posées par src/lib/accents.ts --- */
+    --primary: 192 74% 27%;
+    --primary-foreground: 0 0% 100%;
 
-    /* --- Encre profonde : ancrage sombre (hero, footer) --- */
-    --ink: 192 30% 15%;
-    --ink-foreground: 36 33% 96%;
+    /* Encre : aplats sombres (pied de page, bandeau de contribution) */
+    --ink: 216 34% 13%;
+    --ink-foreground: 210 24% 97%;
 
-    /* --- Sable : surfaces secondaires --- */
-    --secondary: 34 38% 89%;
-    --secondary-foreground: 24 22% 20%;
+    --secondary: 216 20% 94%;
+    --secondary-foreground: 222 22% 20%;
 
-    --muted: 34 24% 92%;
-    --muted-foreground: 26 10% 42%;
+    --muted: 216 20% 95%;
+    --muted-foreground: 218 11% 41%;
 
-    --accent: 34 44% 90%;
-    --accent-foreground: 16 60% 34%;
+    --accent: 192 38% 94%;
+    --accent-foreground: 192 74% 22%;
 
     /* --- Sémantique --- */
-    --success: 152 40% 30%;
-    --success-foreground: 40 40% 99%;
+    --success: 152 56% 29%;
+    --success-foreground: 0 0% 100%;
 
-    --warning: 33 78% 42%;
-    --warning-foreground: 40 40% 99%;
+    --warning: 32 88% 36%;
+    --warning-foreground: 0 0% 100%;
 
-    --destructive: 4 62% 44%;
-    --destructive-foreground: 40 40% 99%;
+    --destructive: 356 70% 45%;
+    --destructive-foreground: 0 0% 100%;
 
     /* --- Traits --- */
-    --border: 32 20% 85%;
-    --input: 32 20% 82%;
-    --ring: 16 60% 42%;
+    --border: 216 18% 89%;
+    --input: 216 16% 84%;
+    --ring: 192 74% 27%;
 
     --radius: 0.5rem;
 
-    /* --- Disciplines (palette catégorielle chaude, harmonisée) --- */
+    /* --- Papier : les vignettes restent des pages blanches, quel que soit
+           le thème — c'est ce qui les fait lire comme des documents --- */
+    --paper: 0 0% 100%;
+    --paper-foreground: 222 24% 16%;
+    --paper-line: 216 16% 90%;
+
+    /* --- Disciplines --- */
     --d-mathematique: 16 58% 44%;
     --d-physique:     212 38% 40%;
     --d-chimie:       94 32% 32%;
@@ -73,63 +82,66 @@
     --d-informatique: 202 44% 36%;
     --d-autre:        30 16% 43%;
 
-    /* --- Élévation : ombres chaudes, discrètes --- */
-    --shadow-sm: 0 1px 2px hsl(24 25% 18% / 0.06);
-    --shadow-md: 0 1px 2px hsl(24 25% 18% / 0.05), 0 6px 16px -8px hsl(24 25% 18% / 0.14);
-    --shadow-lg: 0 2px 4px hsl(24 25% 18% / 0.05), 0 16px 40px -14px hsl(24 25% 18% / 0.22);
+    /* --- Élévation : froide et nette --- */
+    --shadow-sm: 0 1px 2px hsl(222 30% 12% / 0.08);
+    --shadow-md: 0 1px 2px hsl(222 30% 12% / 0.06), 0 8px 20px -10px hsl(222 30% 12% / 0.18);
+    --shadow-lg: 0 2px 6px hsl(222 30% 12% / 0.08), 0 18px 40px -16px hsl(222 30% 12% / 0.28);
 
-    /* --- Sidebar (dashboard) --- */
-    --sidebar-background: 34 30% 93%;
-    --sidebar-foreground: 24 18% 20%;
-    --sidebar-primary: 16 60% 42%;
-    --sidebar-primary-foreground: 40 40% 99%;
-    --sidebar-accent: 34 38% 88%;
-    --sidebar-accent-foreground: 16 60% 34%;
-    --sidebar-border: 32 20% 84%;
-    --sidebar-ring: 16 60% 42%;
+    --sidebar-background: 216 24% 97%;
+    --sidebar-foreground: 222 22% 20%;
+    --sidebar-primary: 192 74% 27%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 216 20% 92%;
+    --sidebar-accent-foreground: 192 74% 22%;
+    --sidebar-border: 216 18% 88%;
+    --sidebar-ring: 192 74% 27%;
   }
 
   .dark {
-    /* Sombre chaud — jamais bleu-noir */
-    --background: 24 12% 9%;
-    --foreground: 36 25% 92%;
+    --background: 222 20% 8%;
+    --foreground: 216 24% 94%;
 
-    --card: 24 11% 12%;
-    --card-foreground: 36 25% 92%;
+    --card: 222 18% 11%;
+    --card-foreground: 216 24% 94%;
 
-    --popover: 24 11% 12%;
-    --popover-foreground: 36 25% 92%;
+    --popover: 222 18% 11%;
+    --popover-foreground: 216 24% 94%;
 
-    --surface: 24 10% 14%;
-    --surface-foreground: 36 25% 92%;
+    --surface: 222 17% 13%;
+    --surface-foreground: 216 24% 94%;
 
-    --primary: 18 68% 55%;
-    --primary-foreground: 24 30% 10%;
+    --primary: 188 64% 52%;
+    --primary-foreground: 222 32% 9%;
 
-    --ink: 192 22% 12%;
-    --ink-foreground: 36 25% 92%;
+    --ink: 222 24% 6%;
+    --ink-foreground: 216 24% 94%;
 
-    --secondary: 24 10% 18%;
-    --secondary-foreground: 36 25% 90%;
+    --secondary: 222 15% 17%;
+    --secondary-foreground: 216 20% 90%;
 
-    --muted: 24 10% 16%;
-    --muted-foreground: 30 8% 62%;
+    --muted: 222 15% 15%;
+    --muted-foreground: 216 11% 64%;
 
-    --accent: 24 12% 20%;
-    --accent-foreground: 18 68% 62%;
+    --accent: 190 30% 17%;
+    --accent-foreground: 188 64% 66%;
 
-    --success: 152 38% 44%;
-    --success-foreground: 24 30% 10%;
+    --success: 152 45% 48%;
+    --success-foreground: 222 32% 9%;
 
-    --warning: 33 72% 55%;
-    --warning-foreground: 24 30% 10%;
+    --warning: 35 85% 58%;
+    --warning-foreground: 222 32% 9%;
 
-    --destructive: 4 58% 52%;
-    --destructive-foreground: 36 25% 95%;
+    --destructive: 356 70% 60%;
+    --destructive-foreground: 216 24% 96%;
 
-    --border: 24 10% 20%;
-    --input: 24 10% 24%;
-    --ring: 18 68% 55%;
+    --border: 222 14% 20%;
+    --input: 222 14% 24%;
+    --ring: 188 64% 52%;
+
+    /* Papier légèrement atténué pour ne pas éblouir dans le noir */
+    --paper: 0 0% 94%;
+    --paper-foreground: 222 24% 16%;
+    --paper-line: 216 14% 84%;
 
     --d-mathematique: 16 62% 58%;
     --d-physique:     212 46% 62%;
@@ -143,18 +155,18 @@
     --d-informatique: 202 48% 56%;
     --d-autre:        30 16% 58%;
 
-    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);
-    --shadow-md: 0 1px 2px hsl(0 0% 0% / 0.3), 0 6px 16px -8px hsl(0 0% 0% / 0.5);
-    --shadow-lg: 0 2px 4px hsl(0 0% 0% / 0.3), 0 16px 40px -14px hsl(0 0% 0% / 0.6);
+    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.45);
+    --shadow-md: 0 1px 2px hsl(0 0% 0% / 0.35), 0 8px 20px -10px hsl(0 0% 0% / 0.6);
+    --shadow-lg: 0 2px 6px hsl(0 0% 0% / 0.4), 0 18px 40px -16px hsl(0 0% 0% / 0.75);
 
-    --sidebar-background: 24 10% 12%;
-    --sidebar-foreground: 36 20% 86%;
-    --sidebar-primary: 18 68% 55%;
-    --sidebar-primary-foreground: 24 30% 10%;
-    --sidebar-accent: 24 10% 18%;
-    --sidebar-accent-foreground: 18 68% 62%;
-    --sidebar-border: 24 10% 20%;
-    --sidebar-ring: 18 68% 55%;
+    --sidebar-background: 222 18% 10%;
+    --sidebar-foreground: 216 20% 88%;
+    --sidebar-primary: 188 64% 52%;
+    --sidebar-primary-foreground: 222 32% 9%;
+    --sidebar-accent: 222 15% 17%;
+    --sidebar-accent-foreground: 188 64% 66%;
+    --sidebar-border: 222 14% 20%;
+    --sidebar-ring: 188 64% 52%;
   }
 }
 
@@ -170,25 +182,25 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: theme('fontFamily.sans');
-    font-feature-settings: 'kern', 'liga', 'calt';
   }
 
-  /* Typographie éditoriale : serif à contraste pour les titres */
+  /* Titres : même famille que l'interface, en gras. Un site de documents
+     laisse la personnalité aux documents eux-mêmes. */
   h1, h2, h3, h4 {
     font-family: theme('fontFamily.display');
     @apply text-foreground;
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    font-weight: 700;
+    letter-spacing: -0.012em;
     text-wrap: balance;
   }
 
-  h1 { @apply text-3xl md:text-4xl lg:text-[2.75rem] lg:leading-[1.1]; }
-  h2 { @apply text-2xl md:text-3xl; }
-  h3 { @apply text-lg md:text-xl; }
+  h1 { @apply text-[1.75rem] leading-tight md:text-[2.25rem]; }
+  h2 { @apply text-xl leading-snug md:text-2xl; }
+  h3 { @apply text-base leading-snug md:text-lg; }
 
   p { text-wrap: pretty; }
 
-  /* Focus visible cohérent sur tout le site (accessibilité) */
+  /* Indicateur de focus clavier pour tout ce qui n'est pas un champ */
   :focus-visible:not(input):not(textarea):not(select) {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background rounded-sm;
   }
@@ -208,11 +220,10 @@
   }
 
   ::selection {
-    background-color: hsl(var(--primary) / 0.18);
+    background-color: hsl(var(--primary) / 0.16);
     color: hsl(var(--foreground));
   }
 
-  /* Barre de défilement discrète, accordée au papier */
   * {
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--border)) transparent;
@@ -232,17 +243,17 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }
 
 @layer components {
-  /* Conteneur de page standard */
+  /* Largeur de catalogue : assez large pour des rangées de six vignettes */
   .page-container {
-    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
 
-  /* Carte : plate, cernée d'un filet — pas d'ombre au repos */
   .surface-card {
     @apply rounded-lg border border-border bg-card;
   }
@@ -251,26 +262,22 @@
     @apply transition-[border-color,box-shadow,transform] duration-200 ease-out;
   }
   .card-hover:hover {
-    border-color: hsl(var(--primary) / 0.45);
+    border-color: hsl(var(--primary) / 0.4);
     box-shadow: var(--shadow-md);
   }
 
-  /* Filet de séparation éditorial */
   .hairline { @apply border-t border-border; }
 
-  /* Sur-titre de section : petites capitales espacées */
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground;
+    @apply text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground;
   }
 
-  /* Lien de texte souligné à l'ancienne */
   .link-underline {
     @apply text-primary underline decoration-primary/30 underline-offset-4 transition-colors hover:decoration-primary;
   }
 
-  /* Filet décoratif court, en remplacement des « blobs » */
   .rule-accent {
-    @apply block h-px w-12 bg-primary;
+    @apply block h-[3px] w-10 rounded-full bg-primary;
   }
 }
 
@@ -278,4 +285,8 @@
   .text-ink { color: hsl(var(--ink)); }
   .bg-ink { background-color: hsl(var(--ink)); }
   .font-numeric { font-variant-numeric: tabular-nums; }
+
+  /* Rayons horizontaux : défilement tactile et molette, sans barre visible */
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
 }

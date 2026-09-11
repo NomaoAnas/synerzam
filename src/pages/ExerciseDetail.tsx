@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { CheckCircle2, FileQuestion, FileEdit } from 'lucide-react';
+import { CheckCircle2, FileQuestion, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
 import { DocumentHeader } from '@/components/detail/DocumentHeader';
-import { DocumentSidebar } from '@/components/detail/DocumentSidebar';
+import { DocumentActions, DocumentInfo } from '@/components/detail/DocumentPanels';
+import { SimilarDocuments } from '@/components/detail/SimilarDocuments';
 import { DetailSkeleton } from '@/components/detail/DetailSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useExerciseStore } from '@/store/exerciseStore';
@@ -57,7 +58,8 @@ const ExerciseDetail = () => {
     setViewed(true);
   }, [exercise, id, viewed, user]);
 
-  if (loading && !exercise) return <DetailSkeleton />;
+  // Le store garde la dernière fiche ouverte : on attend celle demandée.
+  if ((loading && !exercise) || (exercise && exercise.id !== id)) return <DetailSkeleton />;
 
   if (!exercise) {
     return (
@@ -80,14 +82,7 @@ const ExerciseDetail = () => {
   const isOwner = user?.id === exercise.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
-
-  const requireAccess = (action: () => void) => {
-    if (!canAccess) {
-      setCodeModalOpen(true);
-      return;
-    }
-    action();
-  };
+  const separateCorrection = exercise.hasCorrection && !exercise.correctionIncluded;
 
   const handleCodeSubmit = (code: string) => {
     if (code === exercise.invitationCode) {
@@ -99,20 +94,21 @@ const ExerciseDetail = () => {
     }
   };
 
-  const handleDownload = () =>
-    requireAccess(async () => {
-      if (!exercise.isDownloadable) {
-        toast.error("L'auteur n'autorise pas le téléchargement de ce document");
-        return;
-      }
-      const ok = await downloadDocument(exercise, exercise.title);
-      if (ok) {
-        incrementDownloadCount(exercise.id);
-        setStatistics((current) =>
-          current ? { ...current, downloadCount: current.downloadCount + 1 } : current,
-        );
-      }
-    });
+  const handleDownload = async () => {
+    if (!canAccess) {
+      setCodeModalOpen(true);
+      return;
+    }
+    if (!exercise.isDownloadable) {
+      toast.error("L'auteur n'autorise pas le téléchargement de ce document");
+      return;
+    }
+    const ok = await downloadDocument(exercise, exercise.title);
+    if (ok) {
+      incrementDownloadCount(exercise.id);
+      setStatistics((current) => (current ? { ...current, downloadCount: current.downloadCount + 1 } : current));
+    }
+  };
 
   const handleMediaDownload = (url: string, name: string) => {
     incrementDownloadCount(exercise.id);
@@ -142,115 +138,147 @@ const ExerciseDetail = () => {
     }
   };
 
-  const separateCorrection = exercise.hasCorrection && !exercise.correctionIncluded;
-
   return (
-    <div className="page-container py-10 md:py-14">
-      <DocumentHeader
-        backTo="/exercises"
-        backLabel="Tous les exercices"
-        title={exercise.title}
-        description={exercise.description}
-        discipline={exercise.discipline}
-        fileType={exercise.typeFile}
-        publishedAt={exercise.publishedAt || exercise.createdAt}
-        isPrivate={isPrivate}
-        hasCorrection={exercise.hasCorrection}
-        authorId={exercise.teacherId}
-        authorName={exercise.teacherName}
-        authorAvatar={exercise.teacherAvatar}
-        views={statistics?.viewsCount}
-        downloads={statistics?.downloadCount}
-        likes={statistics?.likeCount}
-      />
+    <div className="page-container py-6 md:py-8">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0">
+          <DocumentHeader
+            sectionTo="/exercises"
+            sectionLabel="Exercices"
+            title={exercise.title}
+            discipline={exercise.discipline}
+            fileType={exercise.typeFile}
+            publishedAt={exercise.publishedAt || exercise.createdAt}
+            isPrivate={isPrivate}
+            hasCorrection={exercise.hasCorrection}
+            authorId={exercise.teacherId}
+            authorName={exercise.teacherName}
+            authorAvatar={exercise.teacherAvatar}
+            views={statistics?.viewsCount}
+            downloads={statistics?.downloadCount}
+            likes={statistics?.likeCount}
+            actions={
+              <DocumentActions
+                canAccess={canAccess}
+                isPrivate={isPrivate}
+                isDownloadable={exercise.isDownloadable}
+                isLiked={isLiked}
+                onUnlock={() => setCodeModalOpen(true)}
+                onDownload={handleDownload}
+                onLike={handleLike}
+                onShare={() => shareCurrentPage(exercise.title, exercise.description)}
+                onReport={() => setReportOpen(true)}
+              />
+            }
+          />
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-12">
-        <div className="space-y-12 lg:col-span-8">
-          <section>
-            <h2 className="mb-5 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <section className="mt-7" aria-labelledby="enonce">
+            <h2 id="enonce" className="sr-only">
               Énoncé
             </h2>
-            {canAccess ? (
-              <MediaDisplay
-                mediaItems={exercise.mediaItems}
-                externalLinks={exercise.externalLinks}
-                youtubeLinks={exercise.youtubeLinks}
-                mediaUrls={exercise.mediaUrls}
-                isDownloadable={exercise.isDownloadable}
-                canAccess={canAccess}
-                onDownload={handleMediaDownload}
-              />
-            ) : (
-              <EmptyState
-                icon={FileEdit}
-                title="Contenu réservé"
-                description="Cet exercice n'est accessible qu'avec le code communiqué par son auteur."
-                action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
-              />
-            )}
-          </section>
-
-          {/* Correction : dans le même fichier, ou dans un document à part */}
-          {exercise.hasCorrection && canAccess && (
-            <section>
-              <h2 className="mb-5 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Correction
-              </h2>
-
-              {exercise.correctionIncluded ? (
-                <p className="flex items-start gap-3 rounded-lg border border-success/25 bg-success/5 p-4 text-sm text-foreground">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
-                  La correction est comprise dans le fichier de l'énoncé ci-dessus.
-                </p>
-              ) : separateCorrection && currentCorrection ? (
+            <div className="rounded-xl bg-surface p-3 sm:p-5">
+              {canAccess ? (
                 <MediaDisplay
-                  mediaItems={currentCorrection.mediaItems}
-                  externalLinks={currentCorrection.externalLinks}
-                  youtubeLinks={currentCorrection.youtubeLinks}
-                  mediaUrls={currentCorrection.mediaUrls}
-                  isDownloadable={currentCorrection.isDownloadable}
+                  mediaItems={exercise.mediaItems}
+                  externalLinks={exercise.externalLinks}
+                  youtubeLinks={exercise.youtubeLinks}
+                  mediaUrls={exercise.mediaUrls}
+                  isDownloadable={exercise.isDownloadable}
                   canAccess={canAccess}
                   onDownload={handleMediaDownload}
                 />
               ) : (
-                <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted-foreground">
-                  Chargement de la correction…
-                </p>
+                <EmptyState
+                  icon={Lock}
+                  title="Document réservé"
+                  description="Cet exercice n'est accessible qu'avec le code communiqué par son auteur."
+                  action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
+                  className="border-none bg-transparent"
+                />
               )}
+            </div>
+          </section>
+
+          {/* Correction : dans le même fichier, ou dans un document à part */}
+          {exercise.hasCorrection && canAccess && (
+            <section className="mt-10" aria-labelledby="correction">
+              <h2 id="correction" className="flex items-center gap-2 text-lg">
+                <CheckCircle2 className="h-5 w-5 text-success" aria-hidden />
+                Correction
+              </h2>
+              <div className="mt-4">
+                {exercise.correctionIncluded ? (
+                  <p className="rounded-lg border border-success/25 bg-success/5 p-4 text-sm">
+                    La correction est comprise dans le fichier de l'énoncé ci-dessus.
+                  </p>
+                ) : separateCorrection && currentCorrection ? (
+                  <div className="rounded-xl bg-surface p-3 sm:p-5">
+                    <MediaDisplay
+                      mediaItems={currentCorrection.mediaItems}
+                      externalLinks={currentCorrection.externalLinks}
+                      youtubeLinks={currentCorrection.youtubeLinks}
+                      mediaUrls={currentCorrection.mediaUrls}
+                      isDownloadable={currentCorrection.isDownloadable}
+                      canAccess={canAccess}
+                      onDownload={handleMediaDownload}
+                    />
+                  </div>
+                ) : (
+                  <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted-foreground">
+                    Chargement de la correction…
+                  </p>
+                )}
+              </div>
             </section>
+          )}
+
+          {exercise.description && (
+            <section className="mt-10 max-w-3xl" aria-labelledby="description-document">
+              <h2 id="description-document" className="text-lg">
+                Description
+              </h2>
+              <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground/85">
+                {exercise.description}
+              </p>
+            </section>
+          )}
+
+          {canAccess && (
+            <p className="mt-8 text-sm text-muted-foreground">
+              Le document ne s'affiche pas ?{' '}
+              <button onClick={() => openDocument(exercise)} className="link-underline">
+                Ouvrez-le dans un nouvel onglet
+              </button>
+              .
+            </p>
           )}
         </div>
 
-        <aside className="lg:col-span-4">
-          <DocumentSidebar
+        <aside className="space-y-10">
+          <DocumentInfo
+            sectionTo="/exercises"
             discipline={exercise.discipline}
             fileType={exercise.typeFile}
             publishedAt={exercise.publishedAt || exercise.createdAt}
             updatedAt={exercise.updatedAt}
             isDownloadable={exercise.isDownloadable}
             isPrivate={isPrivate}
-            canAccess={canAccess}
-            isLiked={isLiked}
-            onDownload={handleDownload}
-            onOpen={() => requireAccess(() => openDocument(exercise))}
-            onLike={handleLike}
-            onShare={() => shareCurrentPage(exercise.title, exercise.description)}
-            onReport={() => setReportOpen(true)}
           >
-            {exercise.hasCorrection && (
-              <div className="rounded-lg border border-success/25 bg-success/5 p-4">
-                <p className="flex items-center gap-2 text-sm font-medium text-success">
-                  <CheckCircle2 className="h-4 w-4" aria-hidden />
-                  Correction disponible
-                </p>
-                <p className="mt-1.5 text-xs text-muted-foreground">
-                  {exercise.correctionIncluded
-                    ? "Comprise dans le fichier de l'énoncé."
-                    : 'Fournie dans un document séparé.'}
-                </p>
-              </div>
+            {exercise.hasCorrection ? (
+              <p className="flex items-start gap-2 text-sm">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+                <span>
+                  <span className="font-semibold text-success">Correction disponible</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {exercise.correctionIncluded ? "Comprise dans le fichier de l'énoncé." : 'Fournie dans un document séparé.'}
+                  </span>
+                </span>
+              </p>
+            ) : (
+              <p className="text-sm text-muted-foreground">Cet exercice n'a pas de correction.</p>
             )}
-          </DocumentSidebar>
+          </DocumentInfo>
+          <SimilarDocuments kind="exercise" discipline={exercise.discipline} excludeId={exercise.id} />
         </aside>
       </div>
 

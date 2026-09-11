@@ -21,6 +21,7 @@ const EXERCISES_COLLECTION = 'exercises';
 const CORRECTIONS_COLLECTION = 'exercise_corrections';
 
 export interface CreateExerciseData {
+  mainImageUrl?: string;
   title: string;
   description: string;
   visibility: 'public' | 'private';

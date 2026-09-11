@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { BookOpen, FileQuestion } from 'lucide-react';
+import { FileQuestion, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
 import { DocumentHeader } from '@/components/detail/DocumentHeader';
-import { DocumentSidebar } from '@/components/detail/DocumentSidebar';
-import { EmptyState } from '@/components/common/EmptyState';
+import { DocumentActions, DocumentInfo } from '@/components/detail/DocumentPanels';
+import { SimilarDocuments } from '@/components/detail/SimilarDocuments';
 import { DetailSkeleton } from '@/components/detail/DetailSkeleton';
+import { EmptyState } from '@/components/common/EmptyState';
 import { useCourseStore } from '@/store/courseStore';
 import { useAuthStore } from '@/store/authStore';
 import { statisticsService } from '@/services/statisticsService';
@@ -42,7 +43,8 @@ const CourseDetail = () => {
     setViewed(true);
   }, [course, id, viewed, user]);
 
-  if (loading && !course) return <DetailSkeleton />;
+  // Le store garde la dernière fiche ouverte : on attend celle demandée.
+  if ((loading && !course) || (course && course.id !== id)) return <DetailSkeleton />;
 
   if (!course) {
     return (
@@ -66,14 +68,6 @@ const CourseDetail = () => {
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
 
-  const requireAccess = (action: () => void) => {
-    if (!canAccess) {
-      setCodeModalOpen(true);
-      return;
-    }
-    action();
-  };
-
   const handleCodeSubmit = (code: string) => {
     if (code === course.invitationCode) {
       setUnlocked(true);
@@ -84,20 +78,21 @@ const CourseDetail = () => {
     }
   };
 
-  const handleDownload = () =>
-    requireAccess(async () => {
-      if (!course.isDownloadable) {
-        toast.error("L'auteur n'autorise pas le téléchargement de ce document");
-        return;
-      }
-      const ok = await downloadDocument(course, course.title);
-      if (ok) {
-        incrementDownloadCount(course.id);
-        setStatistics((current) =>
-          current ? { ...current, downloadCount: current.downloadCount + 1 } : current,
-        );
-      }
-    });
+  const handleDownload = async () => {
+    if (!canAccess) {
+      setCodeModalOpen(true);
+      return;
+    }
+    if (!course.isDownloadable) {
+      toast.error("L'auteur n'autorise pas le téléchargement de ce document");
+      return;
+    }
+    const ok = await downloadDocument(course, course.title);
+    if (ok) {
+      incrementDownloadCount(course.id);
+      setStatistics((current) => (current ? { ...current, downloadCount: current.downloadCount + 1 } : current));
+    }
+  };
 
   const handleMediaDownload = (url: string, name: string) => {
     incrementDownloadCount(course.id);
@@ -128,62 +123,94 @@ const CourseDetail = () => {
   };
 
   return (
-    <div className="page-container py-10 md:py-14">
-      <DocumentHeader
-        backTo="/courses"
-        backLabel="Tous les cours"
-        title={course.title}
-        description={course.description}
-        discipline={course.discipline}
-        fileType={course.typeFile}
-        publishedAt={course.publishedAt || course.createdAt}
-        isPrivate={isPrivate}
-        authorId={course.teacherId}
-        authorName={course.teacherName}
-        authorAvatar={course.teacherAvatar}
-        views={statistics?.viewsCount}
-        downloads={statistics?.downloadCount}
-        likes={statistics?.likeCount}
-      />
+    <div className="page-container py-6 md:py-8">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0">
+          <DocumentHeader
+            sectionTo="/courses"
+            sectionLabel="Cours"
+            title={course.title}
+            discipline={course.discipline}
+            fileType={course.typeFile}
+            publishedAt={course.publishedAt || course.createdAt}
+            isPrivate={isPrivate}
+            authorId={course.teacherId}
+            authorName={course.teacherName}
+            authorAvatar={course.teacherAvatar}
+            views={statistics?.viewsCount}
+            downloads={statistics?.downloadCount}
+            likes={statistics?.likeCount}
+            actions={
+              <DocumentActions
+                canAccess={canAccess}
+                isPrivate={isPrivate}
+                isDownloadable={course.isDownloadable}
+                isLiked={isLiked}
+                onUnlock={() => setCodeModalOpen(true)}
+                onDownload={handleDownload}
+                onLike={handleLike}
+                onShare={() => shareCurrentPage(course.title, course.description)}
+                onReport={() => setReportOpen(true)}
+              />
+            }
+          />
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          {canAccess ? (
-            <MediaDisplay
-              mediaItems={course.mediaItems}
-              externalLinks={course.externalLinks}
-              youtubeLinks={course.youtubeLinks}
-              mediaUrls={course.mediaUrls}
-              isDownloadable={course.isDownloadable}
-              canAccess={canAccess}
-              onDownload={handleMediaDownload}
-            />
-          ) : (
-            <EmptyState
-              icon={BookOpen}
-              title="Contenu réservé"
-              description="Ce cours n'est accessible qu'avec le code communiqué par son auteur."
-              action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
-            />
+          {/* La liseuse : le document posé sur un fond gris, comme sur une table */}
+          <div className="mt-7 rounded-xl bg-surface p-3 sm:p-5">
+            {canAccess ? (
+              <MediaDisplay
+                mediaItems={course.mediaItems}
+                externalLinks={course.externalLinks}
+                youtubeLinks={course.youtubeLinks}
+                mediaUrls={course.mediaUrls}
+                isDownloadable={course.isDownloadable}
+                canAccess={canAccess}
+                onDownload={handleMediaDownload}
+              />
+            ) : (
+              <EmptyState
+                icon={Lock}
+                title="Document réservé"
+                description="Ce cours n'est accessible qu'avec le code communiqué par son auteur."
+                action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
+                className="border-none bg-transparent"
+              />
+            )}
+          </div>
+
+          {course.description && (
+            <section className="mt-10 max-w-3xl" aria-labelledby="description-document">
+              <h2 id="description-document" className="text-lg">
+                Description
+              </h2>
+              <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground/85">
+                {course.description}
+              </p>
+            </section>
+          )}
+
+          {canAccess && (
+            <p className="mt-8 text-sm text-muted-foreground">
+              Le document ne s'affiche pas ?{' '}
+              <button onClick={() => openDocument(course)} className="link-underline">
+                Ouvrez-le dans un nouvel onglet
+              </button>
+              .
+            </p>
           )}
         </div>
 
-        <aside className="lg:col-span-4">
-          <DocumentSidebar
+        <aside className="space-y-10">
+          <DocumentInfo
+            sectionTo="/courses"
             discipline={course.discipline}
             fileType={course.typeFile}
             publishedAt={course.publishedAt || course.createdAt}
             updatedAt={course.updatedAt}
             isDownloadable={course.isDownloadable}
             isPrivate={isPrivate}
-            canAccess={canAccess}
-            isLiked={isLiked}
-            onDownload={handleDownload}
-            onOpen={() => requireAccess(() => openDocument(course))}
-            onLike={handleLike}
-            onShare={() => shareCurrentPage(course.title, course.description)}
-            onReport={() => setReportOpen(true)}
           />
+          <SimilarDocuments kind="course" discipline={course.discipline} excludeId={course.id} />
         </aside>
       </div>
 

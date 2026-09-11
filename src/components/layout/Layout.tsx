@@ -1,18 +1,22 @@
 import { ReactNode, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
+import { CategoryBar } from './CategoryBar';
 import { Footer } from './Footer';
 
 interface LayoutProps {
   children: ReactNode;
 }
 
+const AUTH_PAGES = ['/login', '/register'];
+
 export const Layout = ({ children }: LayoutProps) => {
   const location = useLocation();
   const isDashboard = location.pathname.startsWith('/dashboard');
+  const isAuth = AUTH_PAGES.includes(location.pathname);
 
-  // Remonter en haut à chaque page. Défilement instantané : l'animation
-  // donnait l'impression que la navigation traînait.
+  // Remonter en haut à chaque page, sans défilement animé qui ferait traîner
+  // la navigation.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
@@ -26,7 +30,9 @@ export const Layout = ({ children }: LayoutProps) => {
         Aller au contenu
       </a>
       <Navbar />
-      <main id="contenu" className="flex-1">
+      {!isDashboard && !isAuth && <CategoryBar />}
+      {/* Clé sur le chemin : chaque page entre par un léger fondu */}
+      <main id="contenu" key={location.pathname} className="flex-1 animate-page-in">
         {children}
       </main>
       {!isDashboard && <Footer />}

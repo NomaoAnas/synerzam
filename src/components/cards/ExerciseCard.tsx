@@ -1,4 +1,5 @@
 import { ContentCard } from './ContentCard';
+import { resolveThumbnail } from '@/lib/thumbnails';
 import type { Exercise } from '@/types';
 import type { ContentStats } from '@/hooks/useContentStats';
 
@@ -11,12 +12,10 @@ export const ExerciseCard = ({ exercise, stats }: ExerciseCardProps) => (
   <ContentCard
     to={`/exercises/${exercise.id}`}
     title={exercise.title}
-    description={exercise.description}
     discipline={exercise.discipline}
     fileType={exercise.typeFile}
+    thumbnail={resolveThumbnail(exercise)}
     authorName={exercise.teacherName}
-    authorAvatar={exercise.teacherAvatar}
-    publishedAt={exercise.publishedAt || exercise.createdAt}
     isPrivate={exercise.visibility === 'private'}
     hasCorrection={exercise.hasCorrection}
     stats={stats}

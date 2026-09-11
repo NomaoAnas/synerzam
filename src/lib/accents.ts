@@ -5,6 +5,9 @@
  * texte blanc, en sombre du texte encre. Les valeurs sont choisies pour que les
  * deux cas franchissent le seuil de contraste AA — un accent laissé au libre
  * choix ne doit pas pouvoir rendre un bouton illisible.
+ *
+ * Le premier de la liste est l'accent par défaut ; ses valeurs doivent rester
+ * identiques à celles de `--primary` dans index.css.
  */
 
 export interface Accent {
@@ -16,10 +19,10 @@ export interface Accent {
 }
 
 export const ACCENTS: Accent[] = [
-  { id: 'terracotta', label: 'Terracotta', light: '16 60% 42%', dark: '18 68% 55%' },
+  { id: 'ocean', label: 'Océan', light: '192 74% 27%', dark: '188 64% 52%' },
   { id: 'encre', label: 'Encre', light: '220 62% 40%', dark: '216 80% 68%' },
   { id: 'foret', label: 'Forêt', light: '158 58% 26%', dark: '158 52% 50%' },
-  { id: 'ocean', label: 'Océan', light: '192 74% 27%', dark: '188 64% 52%' },
+  { id: 'terracotta', label: 'Terracotta', light: '16 60% 42%', dark: '18 68% 55%' },
   { id: 'prune', label: 'Prune', light: '300 38% 36%', dark: '300 46% 68%' },
   { id: 'bordeaux', label: 'Bordeaux', light: '348 62% 38%', dark: '348 68% 64%' },
   { id: 'ocre', label: 'Ocre', light: '36 78% 31%', dark: '40 80% 56%' },

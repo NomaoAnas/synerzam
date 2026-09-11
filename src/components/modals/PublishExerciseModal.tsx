@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { useAuthStore } from '@/store/authStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { appwriteService } from '@/services/appwrite';
+import { createPdfThumbnail } from '@/lib/thumbnails';
 import {
   Dialog,
   DialogContent,
@@ -309,6 +310,29 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
         });
       });
 
+      // La première page de l'énoncé sert de vignette, rendue depuis le fichier local.
+
+      let mainImageUrl: string | undefined;
+
+      const pdf = exerciseFiles.find((file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+
+      if (pdf) {
+
+        try {
+
+          mainImageUrl = await createPdfThumbnail(pdf, data.title);
+
+        } catch (error) {
+
+          // Une vignette manquante ne doit jamais bloquer la publication.
+
+          console.warn('Vignette non générée', error);
+
+        }
+
+      }
+
+
       const exerciseData = {
         title: data.title,
         description: data.description || '',
@@ -320,6 +344,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
         externalLinks,
         youtubeLinks,
         isDownloadable: data.isDownloadable,
+        mainImageUrl,
         invitationCode: data.visibility === 'private' ? data.invitationCode : undefined,
       };
 

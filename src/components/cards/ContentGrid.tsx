@@ -2,6 +2,7 @@ import { ReactNode, useMemo } from 'react';
 import { BookOpen, FileEdit } from 'lucide-react';
 import { CourseCard } from './CourseCard';
 import { ExerciseCard } from './ExerciseCard';
+import { DOCUMENT_GRID, type GridDensity } from './grid';
 import { ContentGridSkeleton } from '@/components/common/ContentCardSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useContentStats, type ContentStatsMap } from '@/hooks/useContentStats';
@@ -15,6 +16,8 @@ type ContentGridProps = (CourseGrid | ExerciseGrid) & {
   loading?: boolean;
   /** Nombre de squelettes pendant le chargement. */
   skeletonCount?: number;
+  /** `sidebar` quand la grille partage la largeur avec une colonne de filtres. */
+  density?: GridDensity;
   /**
    * Compteurs déjà chargés par la page — les pages qui trient par consultation
    * en ont besoin de leur côté ; les fournir ici évite de les relire.
@@ -33,7 +36,15 @@ type ContentGridProps = (CourseGrid | ExerciseGrid) & {
  * regroupe la lecture des compteurs pour toute la page.
  */
 export const ContentGrid = (props: ContentGridProps) => {
-  const { loading, skeletonCount = 6, emptyTitle, emptyDescription, emptyAction, className } = props;
+  const {
+    loading,
+    skeletonCount = 12,
+    density = 'wide',
+    emptyTitle,
+    emptyDescription,
+    emptyAction,
+    className,
+  } = props;
 
   // Si la page a déjà les compteurs, ne rien redemander.
   const ids = useMemo(
@@ -43,7 +54,7 @@ export const ContentGrid = (props: ContentGridProps) => {
   const fetched = useContentStats(props.kind === 'course' ? 'courseStatistics' : 'exerciseStatistics', ids);
   const stats = props.stats ?? fetched;
 
-  if (loading) return <ContentGridSkeleton count={skeletonCount} />;
+  if (loading) return <ContentGridSkeleton count={skeletonCount} density={density} />;
 
   if (props.items.length === 0) {
     return (
@@ -57,7 +68,7 @@ export const ContentGrid = (props: ContentGridProps) => {
   }
 
   return (
-    <div className={cn('grid gap-6 sm:grid-cols-2 lg:grid-cols-3', className)}>
+    <div className={cn(DOCUMENT_GRID[density], className)}>
       {props.kind === 'course'
         ? props.items.map((course) => <CourseCard key={course.id} course={course} stats={stats[course.id]} />)
         : props.items.map((exercise) => (

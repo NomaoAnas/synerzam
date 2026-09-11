@@ -121,6 +121,8 @@ export interface Exercise {
   hasCorrection: boolean;
   correctionIncluded: boolean; // True if correction is in same file, false if separate
   correctionId?: string;
+  /** Vignette : première page du document, générée au dépôt. */
+  mainImageUrl?: string;
   teacherId: string;
   teacherName: string;
   teacherAvatar?: string;

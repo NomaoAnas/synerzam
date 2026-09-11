@@ -2,29 +2,39 @@ import { Link } from 'react-router-dom';
 import { DISCIPLINES } from '@/lib/content';
 import { cn } from '@/lib/utils';
 
+interface DisciplineShelfProps {
+  /** Nombre de documents par matière, pour l'indiquer sous chaque nom. */
+  counts?: Record<string, number>;
+}
+
 /**
- * Rayonnage des disciplines : chaque matière porte sa couleur et son signe,
- * comme les rubriques d'une bibliothèque.
+ * « Explorer par matière » : une tuile par discipline, avec son signe et le
+ * nombre de documents qu'elle contient, comme les rubriques d'un catalogue.
  */
-export const DisciplineShelf = () => (
-  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-    {DISCIPLINES.filter((d) => d.value !== 'autre').map(({ value, label, icon: Icon, text, soft }) => (
-      <li key={value}>
-        <Link
-          to={`/courses?discipline=${value}`}
-          className="group flex items-center gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/45 hover:bg-accent/40"
-        >
-          <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-md', soft)}>
-            <Icon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
-          </span>
-          <span className="min-w-0">
-            <span className={cn('block truncate text-sm font-medium text-foreground transition-colors group-hover:text-primary')}>
-              {label}
+export const DisciplineShelf = ({ counts = {} }: DisciplineShelfProps) => (
+  <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    {DISCIPLINES.filter((d) => d.value !== 'autre').map(({ value, label, icon: Icon, soft }) => {
+      const count = counts[value] ?? 0;
+      return (
+        <li key={value}>
+          <Link
+            to={`/courses?discipline=${value}`}
+            className="group flex h-full items-center gap-3 rounded-lg border border-border bg-card p-3.5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-warm-md"
+          >
+            <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-lg', soft)}>
+              <Icon className="h-5 w-5" aria-hidden />
             </span>
-            <span className={cn('block text-xs', text)}>Voir les documents</span>
-          </span>
-        </Link>
-      </li>
-    ))}
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+                {label}
+              </span>
+              <span className="block text-xs text-muted-foreground">
+                {count > 0 ? `${count} document${count > 1 ? 's' : ''}` : 'Bientôt'}
+              </span>
+            </span>
+          </Link>
+        </li>
+      );
+    })}
   </ul>
 );

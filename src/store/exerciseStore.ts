@@ -1,11 +1,16 @@
 import { create } from 'zustand';
 import { Exercise, ExerciseCorrection, Discipline } from '../types';
 import { exerciseService, CreateExerciseData, CreateCorrectionData } from '../services/exerciseService';
-import { collection, query, where, orderBy, onSnapshot, limit as fbLimit } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, limit as fbLimit, type QueryConstraint } from 'firebase/firestore';
 import { db } from '../services/firebase';
 
 interface ExerciseStore {
+  /** Exercices publics : accueil, listes, recherche, profils. */
   exercises: Exercise[];
+  /** Exercices de l'enseignant connecté : tableau de bord, paramètres. */
+  teacherExercises: Exercise[];
+  /** Horodatage du dernier chargement de la liste publique. */
+  publicLoadedAt: number;
   currentExercise: Exercise | null;
   currentCorrection: ExerciseCorrection | null;
   loading: boolean;
@@ -37,6 +42,8 @@ interface ExerciseStore {
 
 export const useExerciseStore = create<ExerciseStore>((set, get) => ({
   exercises: [],
+  teacherExercises: [],
+  publicLoadedAt: 0,
   currentExercise: null,
   currentCorrection: null,
   loading: false,
@@ -47,7 +54,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const exerciseId = await exerciseService.createExercise(exerciseData, teacherId, teacherName, teacherAvatar);
-      set({ loading: false });
+      set({ loading: false, publicLoadedAt: 0 });
       return exerciseId;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to create exercise';
@@ -103,16 +110,17 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
   },
 
   fetchPublicExercises: async (disciplineFilter, limitCount) => {
-    // Ne recharger que si le cache est vide
-    const { exercises } = get();
-    if (exercises.length > 0 && !disciplineFilter && !limitCount) {
+    // Liste publique gardée une minute : au-delà, on la recharge pour faire
+    // apparaître les nouveaux dépôts.
+    const { exercises, publicLoadedAt } = get();
+    if (exercises.length > 0 && !disciplineFilter && !limitCount && Date.now() - publicLoadedAt < 60_000) {
       return;
     }
     
     set({ loading: true, error: null });
     try {
       const exercises = await exerciseService.getAllExercises(disciplineFilter, limitCount);
-      set({ exercises, loading: false });
+      set({ exercises, loading: false, publicLoadedAt: disciplineFilter || limitCount ? 0 : Date.now() });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch exercises';
       set({ loading: false, error: errorMessage });
@@ -123,7 +131,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     const { unsubscribe } = get();
     if (unsubscribe) unsubscribe();
 
-    const constraints: any[] = [
+    const constraints: QueryConstraint[] = [
       orderBy('publishedAt', 'desc')
     ];
 
@@ -167,7 +175,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
         id: doc.id,
         ...doc.data()
       })) as Exercise[];
-      set({ exercises, loading: false });
+      set({ teacherExercises: exercises, loading: false });
     }, (error) => {
       console.error('Error in teacher exercises subscription:', error);
       set({ error: error.message, loading: false });
@@ -180,8 +188,8 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
   fetchTeacherExercises: async (teacherId) => {
     set({ loading: true, error: null });
     try {
-      const exercises = await exerciseService.getExercisesByTeacher(teacherId);
-      set({ exercises, loading: false });
+      const teacherExercises = await exerciseService.getExercisesByTeacher(teacherId);
+      set({ teacherExercises, loading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch teacher exercises';
       set({ loading: false, error: errorMessage });
@@ -205,15 +213,14 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
       await exerciseService.updateExercise(exerciseId, updates);
       
       // Update local state
-      const { exercises, currentExercise } = get();
+      const { currentExercise } = get();
       if (currentExercise?.id === exerciseId) {
         set({ currentExercise: { ...currentExercise, ...updates }, loading: false });
       }
       
-      const updatedExercises = exercises.map(exercise =>
-        exercise.id === exerciseId ? { ...exercise, ...updates } : exercise
-      );
-      set({ exercises: updatedExercises, loading: false });
+      const patch = (list: Exercise[]) =>
+        list.map((exercise) => (exercise.id === exerciseId ? { ...exercise, ...updates } : exercise));
+      set({ exercises: patch(get().exercises), teacherExercises: patch(get().teacherExercises), loading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to update exercise';
       set({ loading: false, error: errorMessage });
@@ -244,9 +251,13 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
       await exerciseService.deleteExercise(exerciseId);
       
       // Update local state
-      const { exercises } = get();
-      const updatedExercises = exercises.filter(exercise => exercise.id !== exerciseId);
-      set({ exercises: updatedExercises, currentExercise: null, loading: false });
+      const { exercises, teacherExercises } = get();
+      set({
+        exercises: exercises.filter((exercise) => exercise.id !== exerciseId),
+        teacherExercises: teacherExercises.filter((exercise) => exercise.id !== exerciseId),
+        currentExercise: null,
+        loading: false,
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to delete exercise';
       set({ loading: false, error: errorMessage });

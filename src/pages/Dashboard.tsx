@@ -13,6 +13,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useContentStats } from '@/hooks/useContentStats';
+import { useThumbnailBackfill } from '@/hooks/useThumbnailBackfill';
 
 const SECTIONS: DashboardSection[] = ['overview', 'courses', 'exercises'];
 
@@ -24,8 +25,11 @@ export default function Dashboard() {
   const [publishCourseOpen, setPublishCourseOpen] = useState(false);
   const [publishExerciseOpen, setPublishExerciseOpen] = useState(false);
 
-  const { courses, fetchTeacherCourses, loading: coursesLoading } = useCourseStore();
-  const { exercises, fetchTeacherExercises, loading: exercisesLoading } = useExerciseStore();
+  const { teacherCourses: courses, fetchTeacherCourses, loading: coursesLoading } = useCourseStore();
+  const { teacherExercises: exercises, fetchTeacherExercises, loading: exercisesLoading } = useExerciseStore();
+
+  // Vignettes des PDF publiés avant que leur génération ne soit automatique
+  useThumbnailBackfill(courses, exercises);
 
   const requested = searchParams.get('section') as DashboardSection | null;
   const section: DashboardSection = requested && SECTIONS.includes(requested) ? requested : 'overview';

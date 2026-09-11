@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/authStore';
-import { ContentCover } from '@/components/common/ContentCover';
-import { DISCIPLINES, formatCount, getDiscipline } from '@/lib/content';
+import { DocumentThumb } from '@/components/documents/DocumentThumb';
+import { DISCIPLINES, formatCount } from '@/lib/content';
+import { resolveThumbnail } from '@/lib/thumbnails';
 import type { Course } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -15,15 +16,15 @@ export interface HeroStats {
 
 interface HeroSectionProps {
   stats?: HeroStats;
-  /** Cours publics : alimentent la collection et le décompte par matière. */
+  /** Cours publics : alimentent le montage de pages et le décompte par matière. */
   courses?: Course[];
 }
 
-/** Inclinaison des trois couvertures : un éventail léger, pas un empilement. */
-const FAN = [
-  { rotate: -5, lift: 0 },
-  { rotate: 0, lift: -10 },
-  { rotate: 5, lift: 0 },
+/** Trois pages posées en éventail ; celle du milieu passe devant. */
+const LAYOUT = [
+  { position: 'left-[3%] top-[18%] w-[33%]', rotate: -7, z: 1 },
+  { position: 'left-[32%] top-[4%] w-[36%]', rotate: -1.5, z: 3 },
+  { position: 'left-[63%] top-[15%] w-[33%]', rotate: 6, z: 2 },
 ];
 
 export const HeroSection = ({ stats, courses = [] }: HeroSectionProps) => {
@@ -44,113 +45,81 @@ export const HeroSection = ({ stats, courses = [] }: HeroSectionProps) => {
     return DISCIPLINES.filter((d) => d.value !== 'autre')
       .map((d) => ({ ...d, count: counts.get(d.value) ?? 0 }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 6);
+      .slice(0, 5);
   }, [courses]);
 
-  const collection = courses.slice(0, 3);
-  const hasCount = Boolean(stats && stats.documents > 0);
+  // Documents publics en priorité pour la vitrine ; avec une seule ou deux
+  // pages, on garde celle du centre.
+  const pages = courses.filter((course) => course.visibility !== 'private').slice(0, 3);
+  const slots = pages.length === 1 ? [LAYOUT[1]] : pages.length === 2 ? [LAYOUT[0], LAYOUT[1]] : LAYOUT;
 
   return (
-    <section className="bg-surface">
-      <div className="page-container grid items-center gap-12 py-14 md:py-20 lg:grid-cols-12 lg:gap-10">
-        <div className="lg:col-span-7">
-          {/*
-            Le titre énonce le fonds lui-même. Un chiffre réel dit mieux ce
-            qu'est ce site qu'une formule sur le partage du savoir.
-          */}
-          <h1>
-            {hasCount ? (
-              <>
-                <span className="font-numeric text-primary">{formatCount(stats!.documents)}</span> documents
-                déposés par des élèves et des enseignants.
-              </>
-            ) : (
-              <>Une bibliothèque de cours et d'exercices, tenue par ceux qui les écrivent.</>
-            )}
+    <section className="border-b border-border">
+      <div className="page-container grid items-center gap-10 py-12 md:py-16 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          {stats && stats.documents > 0 && (
+            <p className="text-sm font-semibold text-primary">
+              <span className="font-numeric">{formatCount(stats.documents)}</span> documents ·{' '}
+              <span className="font-numeric">{formatCount(stats.contributors)}</span> membres
+            </p>
+          )}
+
+          <h1 className="mt-3 max-w-xl text-[2rem] leading-[1.1] tracking-tight md:text-5xl md:leading-[1.05]">
+            Les cours et exercices corrigés de toute une communauté.
           </h1>
 
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground">
-            Cherchez ce dont vous avez besoin, consultez-le sur place, téléchargez-le. Puis ajoutez le
-            vôtre.
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
+            Cherchez un chapitre, lisez-le sur place, téléchargez-le. Et partagez les vôtres.
           </p>
 
-          <form onSubmit={submit} className="mt-8 max-w-lg" role="search">
-            <div className="flex items-stretch rounded-lg border-2 border-foreground/80 bg-card transition-colors focus-within:border-primary">
-              <Search
-                className="pointer-events-none ml-4 h-5 w-5 shrink-0 self-center text-muted-foreground"
-                aria-hidden
-              />
+          <form onSubmit={submit} className="mt-7 max-w-xl" role="search">
+            <div className="flex items-center rounded-full border-2 border-border bg-card p-1 shadow-warm transition-colors focus-within:border-primary">
+              <Search className="ml-3 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
               <input
                 type="search"
                 value={term}
                 onChange={(event) => setTerm(event.target.value)}
                 placeholder="Suites numériques, cinématique, conjugaison…"
                 aria-label="Chercher un document"
-                className="min-w-0 flex-1 bg-transparent px-3 py-3.5 text-base outline-none placeholder:text-muted-foreground"
+                className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground"
               />
-              <Button type="submit" className="m-1 shrink-0 px-5">
-                Chercher
+              <Button type="submit" className="h-11 shrink-0 rounded-full px-6">
+                Rechercher
               </Button>
             </div>
           </form>
 
-          {/*
-            Les matières : chacune porte son signe dans une pastille à sa
-            couleur, et le nombre de cours qu'elle contient.
-          */}
-          <nav className="mt-6 max-w-lg" aria-label="Parcourir par matière">
-            <ul className="flex flex-wrap gap-2">
-              {disciplines.map(({ value, label, icon: Icon, solid, ring, count }) => (
-                <li key={value}>
-                  <Link
-                    to={`/courses?discipline=${value}`}
-                    className={cn(
-                      'group relative inline-flex items-center gap-2 overflow-hidden rounded-full border bg-card py-1 pl-1 pr-3.5 text-sm font-medium',
-                      'transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-warm-md',
-                      ring,
-                    )}
-                  >
-                    {/* Lavis de la matière, révélé au survol */}
-                    <span
-                      aria-hidden
-                      className={cn('absolute inset-0 opacity-0 transition-opacity duration-200 group-hover:opacity-[0.09]', solid)}
-                    />
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'relative grid h-7 w-7 place-items-center rounded-full text-primary-foreground transition-transform duration-200 group-hover:scale-110',
-                        solid,
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="relative text-foreground">{label}</span>
-                    {count > 0 && (
-                      <span className="relative font-numeric text-xs text-muted-foreground">
-                        {count}
-                        <span className="sr-only"> cours</span>
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link
-                  to="/courses"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          {/* Matières populaires : pastille à la couleur de la matière et nombre de cours */}
+          <nav className="mt-5 flex max-w-xl flex-wrap items-center gap-2" aria-label="Matières populaires">
+            <span className="mr-1 text-sm text-muted-foreground">Populaires :</span>
+            {disciplines.map(({ value, label, icon: Icon, solid, count }) => (
+              <Link
+                key={value}
+                to={`/courses?discipline=${value}`}
+                className="group inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm font-medium transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-warm-md"
+              >
+                <span
+                  aria-hidden
+                  className={cn('grid h-6 w-6 place-items-center rounded-full text-primary-foreground', solid)}
                 >
-                  Toutes
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                </Link>
-              </li>
-            </ul>
+                  <Icon className="h-3 w-3" />
+                </span>
+                {label}
+                {count > 0 && (
+                  <span className="font-numeric text-xs text-muted-foreground">
+                    {count}
+                    <span className="sr-only"> cours</span>
+                  </span>
+                )}
+              </Link>
+            ))}
           </nav>
 
           {!isAuthenticated && (
-            <p className="mt-8 text-sm text-muted-foreground">
+            <p className="mt-7 text-sm text-muted-foreground">
               <Link
                 to="/register"
-                className="group inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                className="group inline-flex items-center gap-1 font-semibold text-primary hover:underline"
               >
                 Créez un compte gratuit
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
@@ -160,78 +129,38 @@ export const HeroSection = ({ stats, courses = [] }: HeroSectionProps) => {
           )}
         </div>
 
-        {/* La collection : les trois derniers cours, en couvertures posées sur une étagère */}
-        {collection.length > 0 && (
-          <div className="hidden lg:col-span-5 lg:block">
-            <div className="mb-5 flex items-baseline justify-between">
-              <span className="eyebrow">Derniers dépôts</span>
-              <Link to="/courses" className="text-xs font-medium text-primary hover:underline">
-                Toute la collection
-              </Link>
-            </div>
-
-            <ul className="flex items-end justify-center pb-3">
-              {collection.map((course, index) => {
-                const subject = getDiscipline(course.discipline);
-                const { rotate, lift } = FAN[index] ?? FAN[1];
-                return (
-                  <li
-                    key={course.id}
-                    className={cn('group/book relative w-[8.75rem] xl:w-[9.5rem]', index > 0 && '-ml-4')}
-                    style={{ zIndex: index === 1 ? 3 : 2 - index }}
-                  >
-                    <Link
-                      to={`/courses/${course.id}`}
-                      className="block overflow-hidden rounded-md border border-border bg-card shadow-warm-lg transition-transform duration-300 ease-out hover:!translate-y-[-14px] hover:!rotate-0"
-                      style={{ transform: `translateY(${lift}px) rotate(${rotate}deg)` }}
-                    >
-                      <ContentCover
-                        title={course.title}
-                        discipline={course.discipline}
-                        fileType={course.typeFile}
-                        imageUrl={course.mainImageUrl}
-                        className="aspect-[3/4] w-full"
-                      />
-                      {/* Étiquette de dos, comme sur un livre de bibliothèque */}
-                      <div className="border-t border-border px-3 py-2.5">
-                        <span className={cn('block text-[10px] font-semibold uppercase tracking-wider', subject.text)}>
-                          {subject.label}
-                        </span>
-                        <span className="mt-0.5 line-clamp-2 block text-xs font-semibold leading-snug">
-                          {course.title}
-                        </span>
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {/* L'étagère */}
-            <div aria-hidden className="mx-auto h-2 w-[92%] rounded-full bg-border shadow-warm-md" />
+        {/* Montage de vraies pages du fonds, posées sur un plan de travail */}
+        {pages.length > 0 && (
+          <div className="relative hidden h-[22rem] lg:col-span-6 lg:block xl:h-[25rem]">
+            <div aria-hidden className="absolute inset-x-[6%] bottom-0 top-[22%] rounded-2xl bg-surface" />
+            {pages.map((course, index) => {
+              const slot = slots[index];
+              return (
+                <Link
+                  key={course.id}
+                  to={`/courses/${course.id}`}
+                  aria-label={course.title}
+                  className={cn(
+                    'absolute block transition-transform duration-300 ease-out hover:z-10 hover:-translate-y-2 hover:!rotate-0',
+                    slot.position,
+                  )}
+                  style={{ transform: `rotate(${slot.rotate}deg)`, zIndex: slot.z }}
+                >
+                  <DocumentThumb
+                    title={course.title}
+                    discipline={course.discipline}
+                    fileType={course.typeFile}
+                    thumbnail={resolveThumbnail(course)}
+                    className="rounded-[4px] border border-border shadow-warm-lg"
+                  />
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>
-
-      {stats && stats.documents > 0 && (
-        <div className="border-t border-border">
-          <dl className="page-container flex flex-wrap items-center gap-x-8 gap-y-2 py-3.5 text-sm">
-            <Figure value={formatCount(stats.documents)} label="documents" />
-            <Figure value={String(DISCIPLINES.length)} label="disciplines" />
-            <Figure value={formatCount(stats.contributors)} label="membres" />
-          </dl>
-        </div>
-      )}
     </section>
   );
 };
-
-const Figure = ({ value, label }: { value: string; label: string }) => (
-  <div className="flex items-baseline gap-2">
-    <dt className="sr-only">{label}</dt>
-    <dd className="font-display font-numeric text-lg font-semibold">{value}</dd>
-    <span className="text-muted-foreground">{label}</span>
-  </div>
-);
 
 export default HeroSection;

@@ -11,15 +11,17 @@ export default {
     container: {
       center: true,
       padding: { DEFAULT: "1rem", sm: "1.5rem", lg: "2rem" },
-      screens: { "2xl": "1152px" },
+      screens: { "2xl": "1280px" },
     },
     extend: {
       fontFamily: {
-        // Serif éditorial : porte l'identité (titres, chiffres clés)
-        display: ["Fraunces", "Georgia", "Times New Roman", "serif"],
-        // Sans humaniste : lisibilité de l'interface et des textes longs
-        sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        // Sans humaniste : interface, titres, textes longs
+        sans: ["Source Sans 3", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        // Les titres gardent la même famille, en gras
+        display: ["Source Sans 3", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        // Serif réservé aux vignettes : imite une page composée
+        serif: ["Source Serif 4", "Georgia", "Times New Roman", "serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {
         border: token("border"),
@@ -36,10 +38,9 @@ export default {
         accent: { DEFAULT: token("accent"), foreground: token("accent-foreground") },
         popover: { DEFAULT: token("popover"), foreground: token("popover-foreground") },
         card: { DEFAULT: token("card"), foreground: token("card-foreground") },
-        // Surfaces propres au thème
         surface: { DEFAULT: token("surface"), foreground: token("surface-foreground") },
         ink: { DEFAULT: token("ink"), foreground: token("ink-foreground") },
-        // Disciplines — une couleur par matière, utilisable en /10, /20…
+        paper: { DEFAULT: token("paper"), foreground: token("paper-foreground"), line: token("paper-line") },
         discipline: {
           mathematique: token("d-mathematique"),
           physique: token("d-physique"),
@@ -70,6 +71,8 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
+        // Noms conservés pour ne pas toucher aux composants ; les valeurs
+        // suivent désormais la palette froide.
         warm: "var(--shadow-sm)",
         "warm-md": "var(--shadow-md)",
         "warm-lg": "var(--shadow-lg)",
@@ -83,19 +86,25 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        // Entrées sobres : opacité + 4px, rien de plus
         "fade-in": {
-          from: { opacity: "0", transform: "translateY(4px)" },
+          from: { opacity: "0", transform: "translateY(6px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
         shimmer: {
           "100%": { transform: "translateX(100%)" },
         },
+        // Entrée de page : fondu seul. Un déplacement (transform) ferait de
+        // <main> le repère des éléments en position fixe qu'il contient.
+        "page-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
       },
       animation: {
+        "page-in": "page-in 0.25s ease-out both",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "fade-in": "fade-in 0.35s ease-out forwards",
+        "fade-in": "fade-in 0.35s ease-out both",
         shimmer: "shimmer 1.6s infinite",
       },
       typography: () => ({

@@ -6,9 +6,9 @@ import {
   LogOut,
   Menu,
   Palette,
-  Plus,
   Search,
   Settings as SettingsIcon,
+  Upload,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -30,12 +30,14 @@ import { AccentPicker } from '@/components/common/AccentPicker';
 import { initials } from '@/lib/content';
 import { cn } from '@/lib/utils';
 
+/** Sections, reprises dans le menu mobile (sur grand écran, elles sont dans la barre des rubriques). */
 const SECTIONS = [
+  { to: '/', label: 'Accueil' },
   { to: '/courses', label: 'Cours' },
   { to: '/exercises', label: 'Exercices' },
 ];
 
-/** Le champ de recherche est cadré sur une famille de documents. */
+/** Le champ de recherche se cadre sur une famille de documents. */
 const SCOPES = [
   { value: '', label: 'Tout', path: '/search' },
   { value: 'courses', label: 'Cours', path: '/courses' },
@@ -58,6 +60,12 @@ export const Navbar = () => {
   const [scope, setScope] = useState('');
   const [scrolled, setScrolled] = useState(false);
 
+  useEffect(() => {
+    setQuery(searchParams.get('q') ?? '');
+  }, [searchParams]);
+
+  useEffect(() => setMobileOpen(false), [location.pathname]);
+
   // Pas de bordure : une ombre légère n'apparaît qu'une fois la page défilée,
   // quand le contenu commence à passer sous la barre.
   useEffect(() => {
@@ -67,13 +75,7 @@ export const Navbar = () => {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => {
-    setQuery(searchParams.get('q') ?? '');
-  }, [searchParams]);
-
-  useEffect(() => setMobileOpen(false), [location.pathname]);
-
-  const isActive = (path: string) => location.pathname.startsWith(path);
+  const isActive = (path: string) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path));
 
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
@@ -83,184 +85,160 @@ export const Navbar = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-background">
-      <div className={cn('transition-shadow duration-200', scrolled && 'shadow-warm-md')}>
-        <div className="page-container flex h-16 items-center gap-3 sm:gap-5">
-          <Logo />
+    <header className={cn('sticky top-0 z-50 bg-background transition-shadow duration-200', scrolled && 'shadow-warm-md')}>
+      <div className="page-container flex h-16 items-center gap-4 lg:gap-8">
+        <Logo />
 
-          <nav className="hidden items-center gap-5 md:flex" aria-label="Navigation principale">
-            {SECTIONS.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                aria-current={isActive(to) ? 'page' : undefined}
-                className={cn(
-                  'text-sm font-medium transition-colors',
-                  isActive(to)
-                    ? 'text-foreground underline decoration-primary decoration-2 underline-offset-[6px]'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-
-          {/*
-            La recherche est le geste central d'un fonds documentaire : elle
-            occupe la barre, cadrée sur une famille de documents, plutôt que de
-            se réduire à une icône.
-          */}
-          <form
-            onSubmit={submitSearch}
-            role="search"
-            className="ml-auto hidden max-w-md flex-1 items-stretch rounded-md border border-input bg-card transition-colors focus-within:border-primary lg:flex"
+        {/*
+          La recherche est le geste central d'un fonds documentaire : elle
+          occupe le centre de la barre, large, cadrée sur une famille de
+          documents.
+        */}
+        <form
+          onSubmit={submitSearch}
+          role="search"
+          className="mx-auto hidden h-10 w-full max-w-2xl flex-1 items-stretch rounded-full border border-transparent bg-surface transition-colors focus-within:border-primary focus-within:bg-card md:flex"
+        >
+          <label className="sr-only" htmlFor="nav-scope">
+            Chercher dans
+          </label>
+          <select
+            id="nav-scope"
+            value={scope}
+            onChange={(event) => setScope(event.target.value)}
+            className="cursor-pointer rounded-l-full border-r border-border bg-transparent pl-4 pr-2 text-sm font-medium text-muted-foreground outline-none"
           >
-            <label className="sr-only" htmlFor="nav-scope">
-              Chercher dans
-            </label>
-            <select
-              id="nav-scope"
-              value={scope}
-              onChange={(event) => setScope(event.target.value)}
-              className="cursor-pointer rounded-l-md border-r border-border bg-surface px-3 text-xs font-medium text-muted-foreground outline-none"
-            >
-              {SCOPES.map(({ value, label }) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            {SCOPES.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
 
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Chercher un document…"
-              aria-label="Chercher un document"
-              className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground"
-            />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Rechercher un cours, un exercice, un auteur…"
+            aria-label="Rechercher un document"
+            className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
+          />
 
-            <button
-              type="submit"
-              aria-label="Lancer la recherche"
-              className="grid w-10 place-items-center rounded-r-md border-l border-border bg-surface text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-            >
-              <Search className="h-4 w-4" aria-hidden />
-            </button>
-          </form>
+          <button
+            type="submit"
+            aria-label="Lancer la recherche"
+            className="m-1 grid w-9 place-items-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <Search className="h-4 w-4" aria-hidden />
+          </button>
+        </form>
 
-          <div className="ml-auto flex items-center gap-1 lg:ml-0">
-            <Link
-              to="/search"
-              aria-label="Rechercher"
-              className="grid h-9 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:hidden"
-            >
-              <Search className="h-[1.15rem] w-[1.15rem]" aria-hidden />
-            </Link>
+        <div className="ml-auto flex items-center gap-1 md:ml-0">
+          <Link
+            to="/search"
+            aria-label="Rechercher"
+            className="grid h-9 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
+          >
+            <Search className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+          </Link>
 
-            {/* Réglages d'affichage : ouverts à tous, connecté ou non */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Apparence du site" className="hidden sm:inline-flex">
-                  <Palette className="h-[1.15rem] w-[1.15rem]" aria-hidden />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-64">
-                <p className="text-sm font-semibold">Apparence</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Ces réglages ne valent que sur cet appareil.
-                </p>
-
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="text-sm">Thème</span>
-                  <ThemeToggle />
-                </div>
-
-                <div className="mt-4">
-                  <span className="text-sm">Couleur du site</span>
-                  <AccentPicker className="mt-2.5" />
-                </div>
-              </PopoverContent>
-            </Popover>
-
-            {isAuthenticated && user ? (
-              <>
-                <Button asChild size="sm" className="ml-1 hidden sm:inline-flex">
-                  <Link to="/dashboard?action=publish">
-                    <Plus className="h-4 w-4" aria-hidden />
-                    Publier
-                  </Link>
-                </Button>
-
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="ml-1 rounded-full transition-opacity hover:opacity-85" aria-label="Menu du compte">
-                      <Avatar className="h-9 w-9 border border-border">
-                        <AvatarImage src={user.avatar} alt="" />
-                        <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
-                          {initials(`${user.firstName} ${user.lastName}`)}
-                        </AvatarFallback>
-                      </Avatar>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-60">
-                    <DropdownMenuLabel className="font-normal">
-                      <p className="text-sm font-semibold">
-                        {user.firstName} {user.lastName}
-                      </p>
-                      <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{ROLE_LABELS[user.role] ?? user.role}</p>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to="/dashboard">
-                        <LayoutDashboard className="h-4 w-4" aria-hidden />
-                        Tableau de bord
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to={`/profile/${user.id}`}>
-                        <UserIcon className="h-4 w-4" aria-hidden />
-                        Mon profil
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/settings">
-                        <SettingsIcon className="h-4 w-4" aria-hidden />
-                        Paramètres
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
-                      <LogOut className="h-4 w-4" aria-hidden />
-                      Déconnexion
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            ) : (
-              <div className="ml-1 hidden items-center gap-2 sm:flex">
-                <Button asChild variant="ghost" size="sm">
-                  <Link to="/login">Connexion</Link>
-                </Button>
-                <Button asChild size="sm">
-                  <Link to="/register">Créer un compte</Link>
-                </Button>
+          {/* Réglages d'affichage : ouverts à tous, connecté ou non */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Apparence du site" className="hidden sm:inline-flex">
+                <Palette className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64">
+              <p className="text-sm font-semibold">Apparence</p>
+              <p className="mt-1 text-xs text-muted-foreground">Ces réglages ne valent que sur cet appareil.</p>
+              <div className="mt-4 flex items-center justify-between">
+                <span className="text-sm">Thème</span>
+                <ThemeToggle />
               </div>
-            )}
+              <div className="mt-4">
+                <span className="text-sm">Couleur du site</span>
+                <AccentPicker className="mt-2.5" />
+              </div>
+            </PopoverContent>
+          </Popover>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              onClick={() => setMobileOpen((open) => !open)}
-              aria-expanded={mobileOpen}
-              aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-            >
-              {mobileOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
-            </Button>
-          </div>
+          {isAuthenticated && user ? (
+            <>
+              <Button asChild size="sm" className="ml-1 hidden h-9 rounded-full px-4 sm:inline-flex">
+                <Link to="/dashboard?action=publish">
+                  <Upload className="h-4 w-4" aria-hidden />
+                  Publier
+                </Link>
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="ml-1 rounded-full transition-opacity hover:opacity-85" aria-label="Menu du compte">
+                    <Avatar className="h-9 w-9 border border-border">
+                      <AvatarImage src={user.avatar} alt="" />
+                      <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                        {initials(`${user.firstName} ${user.lastName}`)}
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuLabel className="font-normal">
+                    <p className="text-sm font-semibold">
+                      {user.firstName} {user.lastName}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{ROLE_LABELS[user.role] ?? user.role}</p>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/dashboard">
+                      <LayoutDashboard className="h-4 w-4" aria-hidden />
+                      Mes documents
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to={`/profile/${user.id}`}>
+                      <UserIcon className="h-4 w-4" aria-hidden />
+                      Mon profil public
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/settings">
+                      <SettingsIcon className="h-4 w-4" aria-hidden />
+                      Paramètres
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
+                    <LogOut className="h-4 w-4" aria-hidden />
+                    Déconnexion
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : (
+            <div className="ml-1 hidden items-center gap-1 sm:flex">
+              <Button asChild variant="ghost" size="sm" className="h-9">
+                <Link to="/login">Connexion</Link>
+              </Button>
+              <Button asChild size="sm" className="h-9 rounded-full px-4">
+                <Link to="/register">Créer un compte</Link>
+              </Button>
+            </div>
+          )}
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setMobileOpen((open) => !open)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+          >
+            {mobileOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+          </Button>
         </div>
       </div>
 
@@ -273,7 +251,7 @@ export const Navbar = () => {
                 to={to}
                 className={cn(
                   'rounded-md px-3 py-3 text-sm font-medium transition-colors',
-                  isActive(to) ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-accent',
+                  isActive(to) ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted',
                 )}
               >
                 {label}
@@ -295,22 +273,22 @@ export const Navbar = () => {
               <div className="mt-4 space-y-1 border-t border-border pt-4">
                 <Button asChild className="w-full">
                   <Link to="/dashboard?action=publish">
-                    <Plus className="h-4 w-4" aria-hidden />
+                    <Upload className="h-4 w-4" aria-hidden />
                     Publier un document
                   </Link>
                 </Button>
-                <Link to="/dashboard" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-accent">
+                <Link to="/dashboard" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted">
                   <LayoutDashboard className="h-[1.15rem] w-[1.15rem]" aria-hidden />
-                  Tableau de bord
+                  Mes documents
                 </Link>
                 <Link
                   to={`/profile/${user.id}`}
-                  className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-accent"
+                  className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted"
                 >
                   <UserIcon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
-                  Mon profil
+                  Mon profil public
                 </Link>
-                <Link to="/settings" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-accent">
+                <Link to="/settings" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted">
                   <SettingsIcon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
                   Paramètres
                 </Link>

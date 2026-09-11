@@ -1,21 +1,18 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Download, Eye, Lock } from 'lucide-react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ContentCover } from '@/components/common/ContentCover';
-import { getDiscipline, formatCount, formatDate, initials } from '@/lib/content';
+import { CheckCircle2, Eye, Lock } from 'lucide-react';
+import { DocumentThumb } from '@/components/documents/DocumentThumb';
+import { formatCount, getDiscipline } from '@/lib/content';
+import type { Thumbnail } from '@/lib/thumbnails';
 import type { ContentStats } from '@/hooks/useContentStats';
 import { cn } from '@/lib/utils';
 
 export interface ContentCardProps {
   to: string;
   title: string;
-  description?: string;
   discipline?: string | null;
   fileType?: string | null;
-  coverUrl?: string | null;
+  thumbnail?: Thumbnail | null;
   authorName: string;
-  authorAvatar?: string;
-  publishedAt?: string;
   isPrivate?: boolean;
   /** Exercices : signale qu'une correction accompagne l'énoncé. */
   hasCorrection?: boolean;
@@ -24,22 +21,19 @@ export interface ContentCardProps {
 }
 
 /**
- * Carte d'un document, commune aux cours et aux exercices.
+ * Un document dans une grille ou un rayon.
  *
- * Parti pris : une couverture qui donne à la grille son rythme, puis une
- * hiérarchie de texte classique — discipline, titre, résumé, auteur. Pas
- * d'ombre au repos, un filet suffit à détacher la carte du papier.
+ * Pas de carte autour : la page elle-même fait l'objet, posée sur le fond,
+ * et le texte vient dessous — c'est la présentation des catalogues de
+ * documents, où l'on parcourt des pages plutôt que des encadrés.
  */
 export const ContentCard = ({
   to,
   title,
-  description,
   discipline,
   fileType,
-  coverUrl,
+  thumbnail,
   authorName,
-  authorAvatar,
-  publishedAt,
   isPrivate,
   hasCorrection,
   stats,
@@ -48,87 +42,58 @@ export const ContentCard = ({
   const subject = getDiscipline(discipline);
 
   return (
-    <article className={cn('h-full', className)}>
-      <Link
-        to={to}
-        className="group flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card card-hover"
-      >
-        <ContentCover
-          title={title}
-          discipline={discipline}
-          fileType={fileType}
-          imageUrl={coverUrl}
-          className="aspect-[16/10] w-full border-b border-border"
-        />
-
-        <div className="flex flex-1 flex-col p-5">
-          <div className="mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className={cn('text-xs font-semibold uppercase tracking-wider', subject.text)}>
-              {subject.label}
-            </span>
-            {publishedAt && (
-              <>
-                <span className="text-xs text-muted-foreground" aria-hidden>
-                  ·
-                </span>
-                <span className="text-xs text-muted-foreground">{formatDate(publishedAt)}</span>
-              </>
-            )}
-          </div>
-
-          <h3 className="text-base font-semibold leading-snug transition-colors group-hover:text-primary">
-            <span className="line-clamp-2">{title}</span>
-          </h3>
-
-          {description && (
-            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{description}</p>
-          )}
+    <article className={cn('group relative', className)}>
+      <Link to={to} className="block rounded-sm">
+        <div className="relative transition-transform duration-200 ease-out group-hover:-translate-y-1">
+          <DocumentThumb
+            title={title}
+            discipline={discipline}
+            fileType={fileType}
+            thumbnail={thumbnail}
+            className="rounded-[4px] border border-border shadow-warm transition-shadow duration-200 group-hover:shadow-warm-lg"
+          />
 
           {(hasCorrection || isPrivate) && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
               {hasCorrection && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
+                <span className="inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[11px] font-semibold text-success-foreground shadow-warm">
+                  <CheckCircle2 className="h-3 w-3" aria-hidden />
                   Corrigé
                 </span>
               )}
               {isPrivate && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-medium text-warning">
-                  <Lock className="h-3.5 w-3.5" aria-hidden />
+                <span className="inline-flex items-center gap-1 rounded-full bg-foreground/80 px-2 py-0.5 text-[11px] font-semibold text-background shadow-warm">
+                  <Lock className="h-3 w-3" aria-hidden />
                   Privé
                 </span>
               )}
             </div>
           )}
-
-          <footer className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4 text-xs text-muted-foreground">
-            <span className="flex min-w-0 items-center gap-2">
-              <Avatar className="h-6 w-6 border border-border">
-                <AvatarImage src={authorAvatar} alt="" />
-                <AvatarFallback className="bg-secondary text-[10px] font-semibold text-secondary-foreground">
-                  {initials(authorName)}
-                </AvatarFallback>
-              </Avatar>
-              <span className="truncate font-medium text-foreground/80">{authorName}</span>
-            </span>
-
-            {stats && (
-              <span className="flex shrink-0 items-center gap-3 font-numeric">
-                <span className="flex items-center gap-1" title={`${stats.viewsCount} vues`}>
-                  <Eye className="h-3.5 w-3.5" aria-hidden />
-                  {formatCount(stats.viewsCount)}
-                  <span className="sr-only">vues</span>
-                </span>
-                <span className="flex items-center gap-1" title={`${stats.downloadCount} téléchargements`}>
-                  <Download className="h-3.5 w-3.5" aria-hidden />
-                  {formatCount(stats.downloadCount)}
-                  <span className="sr-only">téléchargements</span>
-                </span>
-              </span>
-            )}
-          </footer>
         </div>
+
+        <h3 className="mt-3 line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary md:text-sm">
+          {title}
+        </h3>
       </Link>
+
+      <p className="mt-1 truncate text-xs text-muted-foreground">{authorName}</p>
+
+      <p className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <span className={cn('h-2 w-2 shrink-0 rounded-full', subject.solid)} aria-hidden />
+          <span className="truncate">{subject.label}</span>
+        </span>
+        {stats && (
+          <>
+            <span aria-hidden>·</span>
+            <span className="inline-flex shrink-0 items-center gap-1 font-numeric" title={`${stats.viewsCount} consultations`}>
+              <Eye className="h-3 w-3" aria-hidden />
+              {formatCount(stats.viewsCount)}
+              <span className="sr-only">consultations</span>
+            </span>
+          </>
+        )}
+      </p>
     </article>
   );
 };
