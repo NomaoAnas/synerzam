@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, getCountFromServer } from 'firebase/firestore';
-import { ArrowRight, BookOpen, Upload } from 'lucide-react';
+import { ArrowRight, BookOpen, Compass, Upload } from 'lucide-react';
 import { db } from '@/services/firebase';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useContentStats } from '@/hooks/useContentStats';
 import { HeroSection, type HeroStats } from '@/components/home/HeroSection';
-import { DisciplineShelf, type DisciplineGroup } from '@/components/home/DisciplineShelf';
+import { DisciplineShelf } from '@/components/home/DisciplineShelf';
 import { Shelf, ShelfItem } from '@/components/documents/Shelf';
 import { CourseCard } from '@/components/cards/CourseCard';
 import { ExerciseCard } from '@/components/cards/ExerciseCard';
@@ -15,13 +15,16 @@ import { ContentCardSkeleton } from '@/components/common/ContentCardSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
 import { DISCIPLINES } from '@/lib/content';
-import { examLabel, isExam } from '@/lib/exams';
-import { resolveThumbnail } from '@/lib/thumbnails';
+import { buildDisciplineGroups, groupTotal } from '@/lib/disciplineGroups';
+import { isExam } from '@/lib/exams';
 import type { Course, Exercise } from '@/types';
 
 type Entry = { kind: 'course'; doc: Course } | { kind: 'exercise'; doc: Exercise };
 
 const SHELF_SIZE = 12;
+
+/** L'accueil montre les neuf matières les mieux fournies ; Explorer, toutes. */
+const HOME_DISCIPLINES = 9;
 
 const Index = () => {
   const { courses, fetchPublicCourses, loading: coursesLoading } = useCourseStore();
@@ -99,47 +102,18 @@ const Index = () => {
     [publicExercises],
   );
 
-  // Contenu de chaque matière : décompte par type et quelques pages pour l'aperçu
-  const groups: DisciplineGroup[] = useMemo(() => {
-    const byDiscipline = new Map<string, DisciplineGroup>();
-    for (const { value } of DISCIPLINES) {
-      byDiscipline.set(value, { value, counts: { courses: 0, exercises: 0, exams: 0 }, samples: [] });
-    }
-    for (const entry of all) {
-      const group = byDiscipline.get(entry.doc.discipline);
-      if (!group) continue;
-      if (entry.kind === 'course') group.counts.courses += 1;
-      else if (isExam(entry.doc)) group.counts.exams += 1;
-      else group.counts.exercises += 1;
-      group.samples.push({
-        id: entry.doc.id,
-        title: entry.doc.title,
-        typeFile: entry.doc.typeFile,
-        thumbnail: resolveThumbnail(entry.doc),
-        examLabel: entry.kind === 'exercise' && isExam(entry.doc) ? examLabel(entry.doc.exam) : undefined,
-      });
-    }
-    const total = (g: DisciplineGroup) => g.counts.courses + g.counts.exercises + g.counts.exams;
-    return [...byDiscipline.values()]
-      .map((group) => ({
-        ...group,
-        // Les vraies vignettes d'abord : elles font un meilleur aperçu
-        samples: [...group.samples].sort((a, b) => Number(Boolean(b.thumbnail)) - Number(Boolean(a.thumbnail))),
-      }))
-      .filter((group) => group.value !== 'autre' || total(group) > 0)
-      .sort((a, b) => total(b) - total(a));
-  }, [all]);
+  const groups = useMemo(() => buildDisciplineGroups(publicCourses, publicAll), [publicCourses, publicAll]);
 
   // Un rayon pour chacune des deux matières les mieux fournies
   const featured = useMemo(
     () =>
       groups
-        .filter((g) => g.value !== 'autre' && g.counts.courses + g.counts.exercises + g.counts.exams >= 3)
+        .filter((group) => group.value !== 'autre' && groupTotal(group) >= 3)
         .slice(0, 2)
-        .map((g) => ({
-          value: g.value,
-          label: DISCIPLINES.find((d) => d.value === g.value)?.label ?? g.value,
-          entries: all.filter(({ doc }) => doc.discipline === g.value).slice(0, SHELF_SIZE),
+        .map((group) => ({
+          value: group.value,
+          label: DISCIPLINES.find((d) => d.value === group.value)?.label ?? group.value,
+          entries: all.filter(({ doc }) => doc.discipline === group.value).slice(0, SHELF_SIZE),
         })),
     [groups, all],
   );
@@ -159,7 +133,7 @@ const Index = () => {
 
   return (
     <>
-      <HeroSection stats={stats} courses={courses} />
+      <HeroSection stats={stats} courses={courses} loading={coursesLoading && courses.length === 0} />
 
       <div className="page-container space-y-14 py-12 md:py-14">
         {loading && (
@@ -232,7 +206,7 @@ const Index = () => {
 
         {!empty && (
           <section aria-labelledby="explorer-matieres">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h2 id="explorer-matieres" className="text-lg md:text-xl">
                   Explorer par matière
@@ -241,8 +215,15 @@ const Index = () => {
                   Cours, exercices et sujets d'examen, rangés par discipline.
                 </p>
               </div>
+              <Button asChild variant="outline" className="rounded-full">
+                <Link to="/explore">
+                  <Compass className="h-4 w-4" aria-hidden />
+                  Tout explorer
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              </Button>
             </div>
-            <DisciplineShelf groups={groups} />
+            <DisciplineShelf groups={groups.slice(0, HOME_DISCIPLINES)} />
           </section>
         )}
 

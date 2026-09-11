@@ -33,6 +33,7 @@ import { cn } from '@/lib/utils';
 /** Sections, reprises dans le menu mobile (sur grand écran, elles sont dans la barre des rubriques). */
 const SECTIONS = [
   { to: '/', label: 'Accueil' },
+  { to: '/explore', label: 'Explorer' },
   { to: '/courses', label: 'Cours' },
   { to: '/exercises', label: 'Exercices' },
   { to: '/exams', label: "Sujets d'examen" },

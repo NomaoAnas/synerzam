@@ -160,3 +160,40 @@ export const DocumentThumb = ({
     </div>
   );
 };
+
+/**
+ * Squelette d'une vignette pendant le chargement : même format A4, même
+ * découpage (bandeau, en-tête, titre, lignes, coin corné), pour que la vraie
+ * page vienne se poser exactement à sa place.
+ */
+export const DocumentThumbSkeleton = ({ className }: { className?: string }) => (
+  <div aria-hidden className={cn('relative flex aspect-[210/297] flex-col overflow-hidden bg-paper', className)}>
+    <span className="h-[3%] min-h-[3px] w-full shrink-0 bg-muted" />
+    <div className="flex flex-1 animate-pulse flex-col p-[9%]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="h-2 w-1/3 rounded-full bg-muted" />
+        <span className="h-2 w-1/6 rounded-full bg-muted" />
+      </div>
+      <div className="mt-[9%] space-y-2">
+        <span className="block h-3.5 w-11/12 rounded bg-muted" />
+        <span className="block h-3.5 w-3/5 rounded bg-muted" />
+      </div>
+      <div className="mt-[11%] flex flex-col gap-[6px]">
+        {LINES.map((width, index) =>
+          width === 0 ? (
+            <span key={index} className="h-2" />
+          ) : (
+            <span key={index} className="h-[5px] rounded-full bg-muted" style={{ width: `${width}%` }} />
+          ),
+        )}
+      </div>
+    </div>
+    <span
+      className="absolute right-0 top-0 h-6 w-6"
+      style={{
+        background:
+          'linear-gradient(225deg, hsl(var(--background)) 0 50%, hsl(var(--paper-line)) 50% calc(50% + 1px), hsl(var(--paper)) calc(50% + 1px))',
+      }}
+    />
+  </div>
+);

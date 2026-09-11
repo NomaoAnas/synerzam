@@ -3,6 +3,7 @@ import { Mail, MapPin, Phone } from 'lucide-react';
 import { DISCIPLINES } from '@/lib/content';
 
 const NAVIGATION = [
+  { to: '/explore', label: 'Explorer' },
   { to: '/courses', label: 'Cours' },
   { to: '/exercises', label: 'Exercices' },
   { to: '/exams', label: "Sujets d'examen" },

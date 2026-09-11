@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/authStore';
-import { DocumentThumb } from '@/components/documents/DocumentThumb';
+import { DocumentThumb, DocumentThumbSkeleton } from '@/components/documents/DocumentThumb';
 import { DISCIPLINES, formatCount } from '@/lib/content';
 import { resolveThumbnail } from '@/lib/thumbnails';
 import type { Course } from '@/types';
@@ -18,6 +18,8 @@ interface HeroSectionProps {
   stats?: HeroStats;
   /** Cours publics : alimentent le montage de pages et le décompte par matière. */
   courses?: Course[];
+  /** Vrai tant que les cours n'ont pas encore été chargés. */
+  loading?: boolean;
 }
 
 /** Trois pages posées en éventail ; celle du milieu passe devant. */
@@ -27,7 +29,7 @@ const LAYOUT = [
   { position: 'left-[63%] top-[15%] w-[33%]', rotate: 6, z: 2 },
 ];
 
-export const HeroSection = ({ stats, courses = [] }: HeroSectionProps) => {
+export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectionProps) => {
   const [term, setTerm] = useState('');
   const { isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
@@ -52,6 +54,7 @@ export const HeroSection = ({ stats, courses = [] }: HeroSectionProps) => {
   // pages, on garde celle du centre.
   const pages = courses.filter((course) => course.visibility !== 'private').slice(0, 3);
   const slots = pages.length === 1 ? [LAYOUT[1]] : pages.length === 2 ? [LAYOUT[0], LAYOUT[1]] : LAYOUT;
+  const showSkeleton = loading && pages.length === 0;
 
   return (
     <section className="border-b border-border">
@@ -130,32 +133,56 @@ export const HeroSection = ({ stats, courses = [] }: HeroSectionProps) => {
         </div>
 
         {/* Montage de vraies pages du fonds, posées sur un plan de travail */}
-        {pages.length > 0 && (
-          <div className="relative hidden h-[22rem] lg:col-span-6 lg:block xl:h-[25rem]">
+        {(pages.length > 0 || showSkeleton) && (
+          <div
+            className="relative hidden h-[22rem] lg:col-span-6 lg:block xl:h-[25rem]"
+            aria-busy={showSkeleton || undefined}
+          >
             <div aria-hidden className="absolute inset-x-[6%] bottom-0 top-[22%] rounded-2xl bg-surface" />
-            {pages.map((course, index) => {
-              const slot = slots[index];
-              return (
-                <Link
-                  key={course.id}
-                  to={`/courses/${course.id}`}
-                  aria-label={course.title}
-                  className={cn(
-                    'absolute block transition-transform duration-300 ease-out hover:z-10 hover:-translate-y-2 hover:!rotate-0',
-                    slot.position,
-                  )}
-                  style={{ transform: `rotate(${slot.rotate}deg)`, zIndex: slot.z }}
-                >
-                  <DocumentThumb
-                    title={course.title}
-                    discipline={course.discipline}
-                    fileType={course.typeFile}
-                    thumbnail={resolveThumbnail(course)}
-                    className="rounded-[4px] border border-border shadow-warm-lg"
-                  />
-                </Link>
-              );
-            })}
+
+            {showSkeleton ? (
+              // Pendant le chargement : trois pages vides, aux mêmes places et
+              // inclinaisons que les vraies, qui viendront s'y poser sans saut.
+              <>
+                <span className="sr-only" role="status">
+                  Chargement des derniers documents…
+                </span>
+                {LAYOUT.map((slot, index) => (
+                  <div
+                    key={index}
+                    aria-hidden
+                    className={cn('absolute', slot.position)}
+                    style={{ transform: `rotate(${slot.rotate}deg)`, zIndex: slot.z }}
+                  >
+                    <DocumentThumbSkeleton className="rounded-[4px] border border-border shadow-warm-lg" />
+                  </div>
+                ))}
+              </>
+            ) : (
+              pages.map((course, index) => {
+                const slot = slots[index];
+                return (
+                  <Link
+                    key={course.id}
+                    to={`/courses/${course.id}`}
+                    aria-label={course.title}
+                    className={cn(
+                      'absolute block animate-page-in transition-transform duration-300 ease-out hover:z-10 hover:-translate-y-2 hover:!rotate-0',
+                      slot.position,
+                    )}
+                    style={{ transform: `rotate(${slot.rotate}deg)`, zIndex: slot.z }}
+                  >
+                    <DocumentThumb
+                      title={course.title}
+                      discipline={course.discipline}
+                      fileType={course.typeFile}
+                      thumbnail={resolveThumbnail(course)}
+                      className="rounded-[4px] border border-border shadow-warm-lg"
+                    />
+                  </Link>
+                );
+              })
+            )}
           </div>
         )}
       </div>
