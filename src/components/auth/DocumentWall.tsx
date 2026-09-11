@@ -16,11 +16,16 @@ interface WallPage {
   examLabel?: string;
 }
 
-/** Trois colonnes, trois vitesses : le mur ne se lit jamais comme une grille figée. */
+/**
+ * Trois colonnes, trois allures, toutes lentes : on doit pouvoir lire un titre
+ * au passage. La durée suit le nombre de pages de la colonne, pour que la
+ * vitesse reste la même quel que soit le remplissage du fonds — environ une
+ * page toutes les demi-minutes.
+ */
 const COLUMNS = [
-  { duration: 48, delay: 0 },
-  { duration: 62, delay: -20 },
-  { duration: 54, delay: -9 },
+  { secondsPerPage: 28, offset: 0 },
+  { secondsPerPage: 34, offset: 0.45 },
+  { secondsPerPage: 31, offset: 0.2 },
 ];
 
 const MIN_PAGES = 12;
@@ -74,15 +79,21 @@ export const DocumentWall = () => {
   return (
     <div
       aria-hidden
-      className="absolute inset-0 grid grid-cols-3 gap-5 px-8"
+      className="absolute inset-0 grid animate-page-in grid-cols-3 gap-5 px-8"
       style={{ maskImage: FADE, WebkitMaskImage: FADE }}
     >
-      {columns.map((column, index) => (
+      {columns.map((column, index) => {
+        const { secondsPerPage, offset } = COLUMNS[index];
+        const duration = Math.max(column.length, 1) * secondsPerPage;
+        return (
         <div key={index} className="overflow-hidden">
-          {/* Colonne dupliquée : l'animation remonte de moitié et boucle sans à-coup */}
+          {/*
+            Colonne dupliquée : l'animation remonte de moitié et boucle sans
+            à-coup. Le survol la met en pause, pour qui veut lire un titre.
+          */}
           <div
-            className="flex animate-marquee-up flex-col gap-5 pb-5"
-            style={{ animationDuration: `${COLUMNS[index].duration}s`, animationDelay: `${COLUMNS[index].delay}s` }}
+            className="flex animate-marquee-up flex-col gap-5 pb-5 hover:[animation-play-state:paused]"
+            style={{ animationDuration: `${duration}s`, animationDelay: `${-duration * offset}s` }}
           >
             {[...column, ...column].map((page, position) => (
               <DocumentThumb
@@ -97,7 +108,8 @@ export const DocumentWall = () => {
             ))}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 };
