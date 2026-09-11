@@ -24,7 +24,7 @@ const Courses = () => {
       title="Cours"
       description="Supports de leçon, synthèses et fiches de révision déposés par la communauté."
       publishLabel="Publier un cours"
-      publishTo="/dashboard?action=publish&type=course"
+      publishTo="/studio?action=publish&type=course"
       emptyLibraryTitle="Aucun cours publié pour le moment"
       emptyLibraryDescription="La bibliothèque attend son premier document. Le vôtre y a toute sa place."
     />

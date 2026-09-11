@@ -20,7 +20,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'all', label: 'Tout' },
   { value: 'courses', label: 'Cours' },
   { value: 'exercises', label: 'Exercices' },
-  { value: 'exams', label: "Sujets d'examen" },
+  { value: 'exams', label: 'Sujets' },
 ];
 
 /** En vue « Tout », chaque famille montre ses premiers résultats. */
@@ -72,7 +72,7 @@ const SearchResults = () => {
 
   const sections = [
     { tab: 'courses' as const, title: 'Cours', link: '/courses', kind: 'course' as const, items: matchedCourses, stats: courseStats },
-    { tab: 'exams' as const, title: "Sujets d'examen", link: '/exams', kind: 'exercise' as const, items: matchedExams, stats: exerciseStats },
+    { tab: 'exams' as const, title: 'Sujets', link: '/exams', kind: 'exercise' as const, items: matchedExams, stats: exerciseStats },
     { tab: 'exercises' as const, title: 'Exercices', link: '/exercises', kind: 'exercise' as const, items: matchedExercises, stats: exerciseStats },
   ];
 
@@ -138,7 +138,7 @@ const SearchResults = () => {
                   <Link to="/exercises">Exercices</Link>
                 </Button>
                 <Button asChild variant="outline">
-                  <Link to="/exams">Sujets d'examen</Link>
+                  <Link to="/exams">Sujets</Link>
                 </Button>
               </div>
             }

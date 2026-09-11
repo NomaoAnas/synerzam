@@ -159,7 +159,7 @@ const ExerciseDetail = () => {
         <div className="min-w-0">
           <DocumentHeader
             sectionTo={sectionTo}
-            sectionLabel={exam ? "Sujets d'examen" : 'Exercices'}
+            sectionLabel={exam ? 'Sujets' : 'Exercices'}
             title={exercise.title}
             discipline={exercise.discipline}
             fileType={exercise.typeFile}

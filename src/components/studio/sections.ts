@@ -1,0 +1,22 @@
+import { BookOpen, FileEdit, GraduationCap, LayoutDashboard, type LucideIcon } from 'lucide-react';
+
+export type StudioSection = 'overview' | 'courses' | 'exercises' | 'exams';
+
+export interface StudioSectionMeta {
+  id: StudioSection;
+  /** Libellé du menu latéral. */
+  label: string;
+  /** Titre affiché dans l'en-tête du studio. */
+  title: string;
+  icon: LucideIcon;
+}
+
+export const STUDIO_SECTIONS: StudioSectionMeta[] = [
+  { id: 'overview', label: "Vue d'ensemble", title: "Vue d'ensemble", icon: LayoutDashboard },
+  { id: 'courses', label: 'Cours', title: 'Mes cours', icon: BookOpen },
+  { id: 'exercises', label: 'Exercices', title: 'Mes exercices', icon: FileEdit },
+  { id: 'exams', label: 'Sujets', title: 'Mes sujets', icon: GraduationCap },
+];
+
+export const isStudioSection = (value: string | null): value is StudioSection =>
+  STUDIO_SECTIONS.some((section) => section.id === value);

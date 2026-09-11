@@ -11,7 +11,7 @@ interface AuthLayoutProps {
 }
 
 const PROMISES = [
-  "Cours, exercices et sujets d'examen déposés par la communauté",
+  'Cours, exercices et sujets déposés par la communauté',
   'Lecture sur place et téléchargement gratuit',
   'Vos documents en public, ou réservés à qui a le code',
 ];

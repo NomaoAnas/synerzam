@@ -50,7 +50,7 @@ export const LibraryView = (props: LibraryViewProps) => {
     title,
     description,
     publishLabel,
-    publishTo = '/dashboard?action=publish',
+    publishTo = '/studio?action=publish',
     withExamFilters = false,
     emptyLibraryTitle,
     emptyLibraryDescription,

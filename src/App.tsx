@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 
@@ -41,6 +41,12 @@ const queryClient = new QueryClient({
 const AccentSync = () => {
   useApplyAccent();
   return null;
+};
+
+/** L'ancienne adresse du tableau de bord mène au studio, paramètres compris. */
+const LegacyDashboard = () => {
+  const { search } = useLocation();
+  return <Navigate to={`/studio${search}`} replace />;
 };
 
 const App = () => {
@@ -100,7 +106,8 @@ const App = () => {
 
                     {/* Routes nécessitant une connexion */}
                     <Route element={<ProtectedRoute />}>
-                      <Route path="/dashboard" element={<Dashboard />} />
+                      <Route path="/studio" element={<Dashboard />} />
+                      <Route path="/dashboard" element={<LegacyDashboard />} />
                       <Route path="/settings" element={<Settings />} />
                     </Route>
 

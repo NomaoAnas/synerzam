@@ -355,7 +355,7 @@ export interface ViewSyncQueue {
 
 // Sujets d'examen : rangés avec les exercices, distingués par docType
 export type DocumentKind = 'exercise' | 'exam';
-export type ExamType = 'bac' | 'brevet' | 'concours' | 'examen' | 'devoir';
+export type ExamType = 'bac' | 'brevet' | 'concours' | 'examen' | 'devoir' | 'interrogation';
 
 export interface ExamInfo {
   type: ExamType;

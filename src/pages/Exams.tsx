@@ -27,11 +27,11 @@ const Exams = () => {
       stats={stats}
       basePath="/exams"
       withExamFilters
-      title="Sujets d'examen"
-      description="Bac, brevet, concours et examens des sessions passées, souvent avec leur corrigé."
+      title="Sujets"
+      description="Devoirs, interrogations, examens, concours et bac des années passées, souvent avec leur corrigé."
       publishLabel="Publier un sujet"
-      publishTo="/dashboard?action=publish&type=exam"
-      emptyLibraryTitle="Aucun sujet d'examen pour le moment"
+      publishTo="/studio?action=publish&type=exam"
+      emptyLibraryTitle="Aucun sujet pour le moment"
       emptyLibraryDescription="Un sujet de Bac ou de concours avec son corrigé est l'un des documents les plus utiles avant une épreuve."
     />
   );

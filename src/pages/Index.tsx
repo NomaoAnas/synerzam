@@ -153,7 +153,7 @@ const Index = () => {
             description="Soyez la première personne à déposer un document : il apparaîtra ici pour tout le monde."
             action={
               <Button asChild>
-                <Link to="/dashboard?action=publish">Publier un document</Link>
+                <Link to="/studio?action=publish">Publier un document</Link>
               </Button>
             }
           />
@@ -172,8 +172,8 @@ const Index = () => {
 
         {recentExams.length > 0 && (
           <Shelf
-            title="Sujets d'examen"
-            description="Bac, brevet, concours : les épreuves des sessions passées, souvent avec leur corrigé."
+            title="Sujets"
+            description="Devoirs, examens, concours, bac : les sujets des années passées, souvent avec leur corrigé."
             linkTo="/exams"
             linkLabel="Tous les sujets"
           >
@@ -212,7 +212,7 @@ const Index = () => {
                   Explorer par matière
                 </h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Cours, exercices et sujets d'examen, rangés par discipline.
+                  Cours, exercices et sujets, rangés par discipline.
                 </p>
               </div>
               <Button asChild variant="outline" className="rounded-full">
@@ -239,7 +239,7 @@ const Index = () => {
             </div>
             <div className="flex flex-wrap gap-3">
               <Button asChild size="lg" className="rounded-full">
-                <Link to="/dashboard?action=publish">
+                <Link to="/studio?action=publish">
                   <Upload className="h-4 w-4" aria-hidden />
                   Publier un document
                 </Link>

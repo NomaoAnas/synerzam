@@ -33,10 +33,9 @@ import { cn } from '@/lib/utils';
 /** Sections, reprises dans le menu mobile (sur grand écran, elles sont dans la barre des rubriques). */
 const SECTIONS = [
   { to: '/', label: 'Accueil' },
-  { to: '/explore', label: 'Explorer' },
   { to: '/courses', label: 'Cours' },
   { to: '/exercises', label: 'Exercices' },
-  { to: '/exams', label: "Sujets d'examen" },
+  { to: '/exams', label: 'Sujets' },
 ];
 
 /** Le champ de recherche se cadre sur une famille de documents. */
@@ -44,7 +43,7 @@ const SCOPES = [
   { value: '', label: 'Tout', path: '/search' },
   { value: 'courses', label: 'Cours', path: '/courses' },
   { value: 'exercises', label: 'Exercices', path: '/exercises' },
-  { value: 'exams', label: 'Examens', path: '/exams' },
+  { value: 'exams', label: 'Sujets', path: '/exams' },
 ];
 
 /** Libellés des rôles ; les comptes créés avant correction portent encore les valeurs françaises. */
@@ -173,7 +172,7 @@ export const Navbar = () => {
           {isAuthenticated && user ? (
             <>
               <Button asChild size="sm" className="ml-1 hidden h-9 rounded-full px-4 sm:inline-flex">
-                <Link to="/dashboard?action=publish">
+                <Link to="/studio?action=publish">
                   <Upload className="h-4 w-4" aria-hidden />
                   Publier
                 </Link>
@@ -200,9 +199,9 @@ export const Navbar = () => {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link to="/dashboard">
+                    <Link to="/studio">
                       <LayoutDashboard className="h-4 w-4" aria-hidden />
-                      Mes documents
+                      Studio
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
@@ -279,14 +278,14 @@ export const Navbar = () => {
             {isAuthenticated && user ? (
               <div className="mt-4 space-y-1 border-t border-border pt-4">
                 <Button asChild className="w-full">
-                  <Link to="/dashboard?action=publish">
+                  <Link to="/studio?action=publish">
                     <Upload className="h-4 w-4" aria-hidden />
                     Publier un document
                   </Link>
                 </Button>
-                <Link to="/dashboard" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted">
+                <Link to="/studio" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted">
                   <LayoutDashboard className="h-[1.15rem] w-[1.15rem]" aria-hidden />
-                  Mes documents
+                  Studio
                 </Link>
                 <Link
                   to={`/profile/${user.id}`}

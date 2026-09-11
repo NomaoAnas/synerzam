@@ -51,8 +51,8 @@ const Explore = () => {
     },
     {
       to: '/exams',
-      label: "Sujets d'examen",
-      description: 'Bac, brevet, concours : les épreuves des sessions passées.',
+      label: 'Sujets',
+      description: 'Devoirs, interrogations, examens, concours, bac.',
       icon: GraduationCap,
       count: exams.length,
     },

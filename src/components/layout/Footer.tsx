@@ -6,7 +6,7 @@ const NAVIGATION = [
   { to: '/explore', label: 'Explorer' },
   { to: '/courses', label: 'Cours' },
   { to: '/exercises', label: 'Exercices' },
-  { to: '/exams', label: "Sujets d'examen" },
+  { to: '/exams', label: 'Sujets' },
   { to: '/search', label: 'Rechercher' },
 ];
 

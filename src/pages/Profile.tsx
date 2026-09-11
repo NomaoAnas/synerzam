@@ -177,7 +177,7 @@ const Profile = () => {
 
             {userExams.length > 0 && (
               <section>
-                <SectionHeading title="Sujets d'examen" description={`${userExams.length} publiés`} />
+                <SectionHeading title="Sujets" description={`${userExams.length} publiés`} />
                 <ContentGrid kind="exercise" items={userExams} stats={exerciseStats} />
               </section>
             )}

@@ -10,9 +10,12 @@ interface LayoutProps {
 
 const AUTH_PAGES = ['/login', '/register'];
 
+/** Le studio est une application à part : il porte sa propre coquille. */
+const STUDIO_PATHS = ['/studio', '/dashboard'];
+
 export const Layout = ({ children }: LayoutProps) => {
   const location = useLocation();
-  const isDashboard = location.pathname.startsWith('/dashboard');
+  const isStudio = STUDIO_PATHS.some((path) => location.pathname.startsWith(path));
   const isAuth = AUTH_PAGES.includes(location.pathname);
 
   // Remonter en haut à chaque page, sans défilement animé qui ferait traîner
@@ -20,6 +23,9 @@ export const Layout = ({ children }: LayoutProps) => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
+
+  // Ni barre publique, ni rubriques, ni pied de page dans le studio
+  if (isStudio) return <>{children}</>;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -30,7 +36,7 @@ export const Layout = ({ children }: LayoutProps) => {
         Aller au contenu
       </a>
       <Navbar />
-      {!isDashboard && !isAuth && <CategoryBar />}
+      {!isAuth && <CategoryBar />}
       {/* Clé sur le chemin : chaque page entre par un léger fondu */}
       <main id="contenu" key={location.pathname} className="flex-1 animate-page-in">
         {children}

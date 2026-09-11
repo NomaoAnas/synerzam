@@ -4,5 +4,6 @@ Allow: /
 Sitemap: https://rabanet.vercel.app/sitemap.xml
 
 # Espaces personnels : rien d'utile à indexer
+Disallow: /studio
 Disallow: /dashboard
 Disallow: /settings

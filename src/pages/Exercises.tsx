@@ -28,7 +28,7 @@ const Exercises = () => {
       title="Exercices"
       description="Des énoncés à travailler, la plupart accompagnés de leur correction."
       publishLabel="Publier un exercice"
-      publishTo="/dashboard?action=publish&type=exercise"
+      publishTo="/studio?action=publish&type=exercise"
       emptyLibraryTitle="Aucun exercice publié pour le moment"
       emptyLibraryDescription="Déposez un énoncé et sa correction : ce sont les documents les plus recherchés."
     />

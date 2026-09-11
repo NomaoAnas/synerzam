@@ -4,7 +4,6 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
-  Compass,
   FileEdit,
   GraduationCap,
   Home,
@@ -15,10 +14,9 @@ import { cn } from '@/lib/utils';
 
 const SECTIONS: { to: string; label: string; icon: LucideIcon; isActive: (path: string) => boolean }[] = [
   { to: '/', label: 'Accueil', icon: Home, isActive: (path) => path === '/' },
-  { to: '/explore', label: 'Explorer', icon: Compass, isActive: (path) => path.startsWith('/explore') },
   { to: '/courses', label: 'Cours', icon: BookOpen, isActive: (path) => path.startsWith('/courses') },
   { to: '/exercises', label: 'Exercices', icon: FileEdit, isActive: (path) => path.startsWith('/exercises') },
-  { to: '/exams', label: "Sujets d'examen", icon: GraduationCap, isActive: (path) => path.startsWith('/exams') },
+  { to: '/exams', label: 'Sujets', icon: GraduationCap, isActive: (path) => path.startsWith('/exams') },
 ];
 
 const LISTS = ['/courses', '/exercises', '/exams'];
@@ -34,7 +32,7 @@ const SCROLL_STEP = 280;
  * Les pages du site restent fixes à gauche ; seules les matières défilent à
  * côté. Un fondu et une flèche n'apparaissent que du côté où il reste des
  * matières à voir. Une matière s'ouvre dans la section en cours (cours,
- * exercices ou sujets d'examen).
+ * exercices ou sujets).
  */
 export const CategoryBar = () => {
   const { pathname } = useLocation();

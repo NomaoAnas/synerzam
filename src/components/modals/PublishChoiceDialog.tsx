@@ -31,8 +31,8 @@ const CHOICES = [
   {
     kind: 'exam' as const,
     icon: GraduationCap,
-    title: "Un sujet d'examen",
-    description: 'Bac, brevet, concours ou devoir : le sujet d’une session, et son corrigé.',
+    title: 'Un sujet',
+    description: 'Devoir, interrogation, examen, concours ou bac, avec son corrigé.',
   },
 ];
 

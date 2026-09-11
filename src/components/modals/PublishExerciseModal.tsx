@@ -455,7 +455,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isExamMode ? "Publier un sujet d'examen" : 'Publier un exercice'}</DialogTitle>
+          <DialogTitle>{isExamMode ? 'Publier un sujet' : 'Publier un exercice'}</DialogTitle>
           <DialogDescription>
             Étape {currentStep} sur {hasCorrection ? 4 : 3}
           </DialogDescription>

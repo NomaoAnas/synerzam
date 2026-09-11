@@ -1,7 +1,7 @@
 import type { ExamInfo, ExamType } from '@/types';
 
 /**
- * Sujets d'examen : Bac, brevet, concours, examens et devoirs.
+ * Sujets : bac, brevet, concours, examens, devoirs, interrogations.
  *
  * Un sujet est rangé avec les exercices (un énoncé, un corrigé facultatif),
  * distingué par `docType: 'exam'` et complété par les informations de
@@ -19,8 +19,9 @@ export const EXAM_TYPES: ExamTypeMeta[] = [
   { value: 'bac', label: 'Baccalauréat', short: 'Bac' },
   { value: 'brevet', label: 'Brevet · Concours de 9e', short: 'Brevet' },
   { value: 'concours', label: 'Concours', short: 'Concours' },
-  { value: 'examen', label: 'Examen universitaire', short: 'Examen' },
-  { value: 'devoir', label: 'Devoir surveillé', short: 'Devoir' },
+  { value: 'examen', label: 'Examen', short: 'Examen' },
+  { value: 'devoir', label: 'Devoir', short: 'Devoir' },
+  { value: 'interrogation', label: 'Interrogation', short: 'Interro' },
 ];
 
 export const EXAM_SESSIONS = ['Session principale', 'Session de contrôle', 'Rattrapage'] as const;
