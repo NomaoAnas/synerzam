@@ -1,0 +1,39 @@
+import 'dart:async';
+
+import 'package:rabanet/core/data/error_mapping.dart';
+import 'package:rabanet/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:rabanet/features/auth/domain/entities/app_user.dart';
+import 'package:rabanet/features/auth/domain/repositories/auth_repository.dart';
+
+class AuthRepositoryImpl implements AuthRepository, UserRepository {
+  AuthRepositoryImpl(this._remote);
+
+  final AuthRemoteDataSource _remote;
+
+  @override
+  Stream<AuthSession> watchSession() => _remote.sessionChanges().transform(
+        StreamTransformer.fromHandlers(handleError: (error, stack, sink) => sink.addError(mapError(error), stack)),
+      );
+
+  @override
+  Future<void> signInWithEmail({required String email, required String password}) =>
+      guard(() => _remote.signInWithEmail(email, password));
+
+  @override
+  Future<AuthSession> signInWithGoogle() => guard(_remote.signInWithGoogle);
+
+  @override
+  Future<void> register(RegistrationData data) => guard(() => _remote.register(data));
+
+  @override
+  Future<void> completeProfile(ProfileData data) => guard(() => _remote.completeProfile(data));
+
+  @override
+  Future<void> sendPasswordReset(String email) => guard(() => _remote.sendPasswordReset(email));
+
+  @override
+  Future<void> signOut() => guard(_remote.signOut);
+
+  @override
+  Future<AppUser?> getUser(String id) => guard(() => _remote.fetchUser(id));
+}

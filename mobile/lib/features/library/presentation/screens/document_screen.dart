@@ -1,0 +1,703 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rabanet/app/config/app_config.dart';
+import 'package:rabanet/app/di.dart';
+import 'package:rabanet/app/routes.dart';
+import 'package:rabanet/core/presentation/launch.dart';
+import 'package:rabanet/core/presentation/widgets/common.dart';
+import 'package:rabanet/core/presentation/widgets/feedback.dart';
+import 'package:rabanet/core/presentation/widgets/skeleton.dart';
+import 'package:rabanet/core/presentation/widgets/state_views.dart';
+import 'package:rabanet/core/theme/app_theme.dart';
+import 'package:rabanet/core/utils/formatters.dart';
+import 'package:rabanet/core/utils/text.dart';
+import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
+import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:rabanet/features/library/presentation/labels.dart';
+import 'package:rabanet/features/library/presentation/providers/library_providers.dart';
+import 'package:rabanet/features/library/presentation/widgets/document_cards.dart';
+import 'package:rabanet/features/library/presentation/widgets/document_thumb.dart';
+import 'package:rabanet/features/library/presentation/widgets/media_widgets.dart';
+import 'package:rabanet/features/library/presentation/widgets/report_sheet.dart';
+import 'package:share_plus/share_plus.dart';
+
+/// Fiche d'un document : ce qu'il est, qui l'a partagé, et de quoi le lire.
+class DocumentScreen extends ConsumerStatefulWidget {
+  const DocumentScreen({super.key, required this.kind, required this.id});
+
+  final DocumentKind kind;
+  final String id;
+
+  @override
+  ConsumerState<DocumentScreen> createState() => _DocumentScreenState();
+}
+
+class _DocumentScreenState extends ConsumerState<DocumentScreen> {
+  bool _viewRecorded = false;
+  double? _downloadProgress;
+
+  DocumentKey get _key => (kind: widget.kind, id: widget.id);
+
+  @override
+  Widget build(BuildContext context) => ref.watch(documentProvider(_key)).when(
+        data: _loaded,
+        error: (error, _) => Scaffold(
+          appBar: AppBar(),
+          body: ErrorView(error: error, onRetry: () => ref.invalidate(documentProvider(_key))),
+        ),
+        loading: () => Scaffold(appBar: AppBar(), body: const _DocumentSkeleton()),
+      );
+
+  Widget _loaded(LibraryDocument document) {
+    final user = ref.watch(currentUserProvider);
+    final isAuthor = user != null && user.id == document.author.id;
+    final locked =
+        document.isPrivate && !isAuthor && !ref.watch(unlockedDocumentsProvider).contains(document.id);
+
+    if (!locked && !_viewRecorded) {
+      _viewRecorded = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(recordViewProvider).call(document));
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Partager',
+            icon: const Icon(Icons.ios_share_rounded),
+            onPressed: () => _share(document, isAuthor: isAuthor),
+          ),
+          if (isAuthor)
+            IconButton(
+              tooltip: 'Modifier',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => context.push(Routes.edit(document)),
+            )
+          else
+            PopupMenuButton<void>(
+              tooltip: 'Plus',
+              icon: const Icon(Icons.more_vert_rounded),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  onTap: () => _report(document),
+                  child: const Row(
+                    children: [Icon(Icons.flag_outlined, size: 20), SizedBox(width: 12), Text('Signaler')],
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      body: AnimatedSwitcher(
+        duration: Motion.medium,
+        child: locked
+            ? _PrivateGate(key: const ValueKey('verrou'), document: document)
+            : _DocumentBody(key: const ValueKey('fiche'), document: document, onOpen: _open),
+      ),
+      bottomNavigationBar: locked ? null : _actionBar(document),
+    );
+  }
+
+  Widget _actionBar(LibraryDocument document) {
+    final colors = context.colors;
+    final primary = document.media.firstOrNull;
+    final files = document.media.where((item) => item.source == MediaSource.upload).toList();
+    final stats = ref.watch(documentStatsProvider(document)).value;
+    final liked = stats?.isLikedBy(ref.watch(currentUserProvider)?.id) ?? false;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.background,
+        border: Border(top: BorderSide(color: colors.border)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: liked ? 'Je n’aime plus' : 'J’aime',
+                onPressed: () => _toggleLike(document),
+                icon: AnimatedSwitcher(
+                  duration: Motion.quick,
+                  transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+                  child: Icon(
+                    liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                    key: ValueKey(liked),
+                    color: liked ? colors.destructive : colors.foreground,
+                  ),
+                ),
+              ),
+              if (document.isDownloadable && files.isNotEmpty) ...[
+                const SizedBox(width: 4),
+                SizedBox(
+                  width: 52,
+                  height: 50,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: _downloadProgress != null ? null : () => _chooseDownload(document, files),
+                    child: _downloadProgress == null
+                        ? const Icon(Icons.download_rounded)
+                        : SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.4,
+                              value: _downloadProgress == 0 ? null : _downloadProgress,
+                            ),
+                          ),
+                  ),
+                ),
+              ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: primary == null ? null : () => _open(document, document.media, 0),
+                  icon: Icon(primary?.actionIcon ?? Icons.block_rounded, size: 20),
+                  label: Text(primary?.actionLabel ?? 'Aucun fichier'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /* ------------------------------------------------------------------
+     Actions
+     ------------------------------------------------------------------ */
+
+  Future<void> _open(LibraryDocument document, List<MediaItem> media, int index, {bool correction = false}) async {
+    final item = media[index];
+    if (item.source != MediaSource.upload) return openExternal(context, item.url);
+    await context.push(Routes.reader(document, index, correction: correction));
+  }
+
+  Future<void> _chooseDownload(LibraryDocument document, List<MediaItem> files) async {
+    if (files.length == 1) return _download(document, files.single);
+    final chosen = await showModalBottomSheet<MediaItem>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Télécharger', style: context.text.titleLarge),
+            ),
+            for (final file in files)
+              ListTile(
+                leading: Icon(file.icon),
+                title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(file.kindLabel),
+                onTap: () => Navigator.pop(context, file),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null) await _download(document, chosen);
+  }
+
+  Future<void> _download(LibraryDocument document, MediaItem file) async {
+    final downloads = ref.read(downloadDocumentProvider);
+    setState(() => _downloadProgress = 0);
+    try {
+      final path = await downloads.call(
+        document,
+        file,
+        onProgress: (fraction) {
+          if (mounted) setState(() => _downloadProgress = fraction);
+        },
+      );
+      ref.read(documentStatsProvider(document).notifier).recordDownload();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Fichier enregistré sur l’appareil'),
+        action: SnackBarAction(
+          label: 'Ouvrir',
+          onPressed: () async {
+            try {
+              await downloads.open(path);
+            } catch (error) {
+              if (mounted) showError(context, error);
+            }
+          },
+        ),
+      ));
+    } catch (error) {
+      if (mounted) showError(context, error);
+    } finally {
+      if (mounted) setState(() => _downloadProgress = null);
+    }
+  }
+
+  Future<void> _toggleLike(LibraryDocument document) async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return _askToSignIn('Connectez-vous pour garder vos documents préférés.');
+    try {
+      await ref.read(documentStatsProvider(document).notifier).toggleLike(user.id);
+    } catch (error) {
+      if (mounted) showError(context, error);
+    }
+  }
+
+  Future<void> _report(LibraryDocument document) async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return _askToSignIn('Connectez-vous pour signaler un document.');
+    final reason = await showReportSheet(context);
+    if (reason == null || !mounted) return;
+    try {
+      await ref.read(reportDocumentProvider).call(
+            document: document,
+            reporterId: user.id,
+            reporterName: user.fullName,
+            reason: reason,
+          );
+      if (mounted) showMessage(context, 'Merci, votre signalement a bien été transmis.');
+    } catch (error) {
+      if (mounted) showError(context, error);
+    }
+  }
+
+  void _share(LibraryDocument document, {required bool isAuthor}) {
+    final path = switch (document.kind) {
+      DocumentKind.course => '/courses/${document.id}',
+      DocumentKind.exercise => '/exercises/${document.id}',
+      DocumentKind.exam => '/exams/${document.id}',
+    };
+    final code = isAuthor && document.isPrivate && document.invitationCode != null
+        ? '\nCode d’accès : ${document.invitationCode}'
+        : '';
+    SharePlus.instance.share(ShareParams(
+      subject: document.title,
+      text: '${document.title}\n${AppConfig.webBaseUrl}$path$code',
+    ));
+  }
+
+  void _askToSignIn(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        action: SnackBarAction(label: 'Se connecter', onPressed: () => context.push(Routes.login)),
+      ));
+  }
+}
+
+/* ------------------------------------------------------------------
+   Contenu de la fiche
+   ------------------------------------------------------------------ */
+
+typedef _OpenMedia = Future<void> Function(LibraryDocument document, List<MediaItem> media, int index,
+    {bool correction});
+
+class _DocumentBody extends ConsumerWidget {
+  const _DocumentBody({super.key, required this.document, required this.onOpen});
+
+  final LibraryDocument document;
+  final _OpenMedia onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final tint = document.discipline.colorFor(Theme.of(context).brightness);
+    final library = ref.watch(libraryProvider).value;
+    final similar = library == null ? const <LibraryDocument>[] : similarDocuments(library, document);
+    final stats = ref.watch(libraryStatsProvider).value ?? const {};
+    final exam = document.exam;
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 32),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DocumentThumb(document: document, width: 112),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(document.discipline.icon, size: 16, color: tint),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(document.discipline.label, style: context.text.labelLarge?.copyWith(color: tint)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(document.title, style: context.text.headlineSmall),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        Tag(label: exam?.label() ?? document.kind.label, icon: document.kind.icon),
+                        Tag(label: document.format.label, icon: document.format.icon),
+                        if (document.isPrivate) const Tag(label: 'Privé', icon: Icons.lock_outline_rounded),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        _AuthorRow(document: document),
+        const SizedBox(height: 8),
+        _StatsRow(document: document),
+        if (document.description.trim().isNotEmpty)
+          _Section(
+            title: 'À propos',
+            child: Text(document.description.trim(), style: context.text.bodyLarge?.copyWith(height: 1.55)),
+          ),
+        if (exam != null)
+          _Section(
+            title: 'L’épreuve',
+            child: Panel(
+              color: colors.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: Column(
+                children: [
+                  _InfoLine(label: 'Type', value: exam.type.label),
+                  if (exam.year > 0) _InfoLine(label: 'Année', value: '${exam.year}'),
+                  if (exam.session != null) _InfoLine(label: 'Session', value: exam.session!),
+                  if (exam.track != null) _InfoLine(label: 'Série', value: exam.track!, last: true),
+                ],
+              ),
+            ),
+          ),
+        if (document.media.isNotEmpty)
+          _Section(
+            title: document.media.length > 1 ? 'Contenu · ${document.media.length}' : 'Contenu',
+            child: Column(
+              children: [
+                for (final (index, item) in document.media.indexed)
+                  MediaRow(item: item, onTap: () => onOpen(document, document.media, index)),
+              ],
+            ),
+          ),
+        if (!document.isCourse)
+          _Section(
+            title: document.isExam ? 'Corrigé' : 'Correction',
+            child: _CorrectionBlock(document: document, onOpen: onOpen),
+          ),
+        if (similar.isNotEmpty) ...[
+          const SizedBox(height: 32),
+          SectionHeader(
+            title: 'Dans la même matière',
+            onAction: () => context.push(Routes.discipline(document.discipline)),
+          ),
+          DocumentShelf(documents: similar, stats: stats, cardWidth: 128),
+        ],
+      ],
+    );
+  }
+}
+
+class _AuthorRow extends StatelessWidget {
+  const _AuthorRow({required this.document});
+
+  final LibraryDocument document;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final author = document.author;
+    return InkWell(
+      onTap: author.id.isEmpty ? null : () => context.push(Routes.author(author.id)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        child: Row(
+          children: [
+            InitialsAvatar(initials: initialsOf(author.name), size: 38, imageUrl: author.avatarUrl),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(author.name, style: context.text.titleSmall),
+                  Text(
+                    'Publié ${formatRelativeDate(document.publishedAt)}',
+                    style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
+                  ),
+                ],
+              ),
+            ),
+            if (author.id.isNotEmpty) Icon(Icons.chevron_right_rounded, color: colors.mutedForeground),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatsRow extends ConsumerWidget {
+  const _StatsRow({required this.document});
+
+  final LibraryDocument document;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(documentStatsProvider(document)).value;
+    final colors = context.colors;
+
+    Widget item(IconData icon, int? value, String label) => Expanded(
+          child: Column(
+            children: [
+              AnimatedSwitcher(
+                duration: Motion.medium,
+                child: Text(
+                  value == null ? '–' : formatCount(value),
+                  key: ValueKey(value),
+                  style: context.text.titleLarge,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 14, color: colors.mutedForeground),
+                  const SizedBox(width: 4),
+                  Text(label, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+                ],
+              ),
+            ],
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Panel(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            item(Icons.visibility_outlined, stats?.views, 'vues'),
+            Container(width: 1, height: 32, color: colors.border),
+            item(Icons.download_outlined, stats?.downloads, 'téléchargements'),
+            Container(width: 1, height: 32, color: colors.border),
+            item(Icons.favorite_border_rounded, stats?.likes, 'j’aime'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CorrectionBlock extends ConsumerWidget {
+  const _CorrectionBlock({required this.document, required this.onOpen});
+
+  final LibraryDocument document;
+  final _OpenMedia onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+
+    Widget note(IconData icon, String text, Color color) => Panel(
+          color: colors.surface,
+          child: Row(
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 12),
+              Expanded(child: Text(text, style: context.text.bodyMedium)),
+            ],
+          ),
+        );
+
+    if (document.correctionIncluded) {
+      return note(Icons.check_circle_outline_rounded, 'La correction figure dans le document lui-même.', colors.success);
+    }
+    if (!document.hasCorrection) {
+      return note(Icons.hourglass_empty_rounded, 'Pas encore de correction pour ce document.', colors.mutedForeground);
+    }
+
+    return ref.watch(correctionProvider(document)).when(
+          data: (correction) {
+            if (correction == null || correction.media.isEmpty) {
+              return note(Icons.help_outline_rounded, 'La correction n’est pas disponible.', colors.mutedForeground);
+            }
+            return Column(
+              children: [
+                for (final (index, item) in correction.media.indexed)
+                  MediaRow(item: item, onTap: () => onOpen(document, correction.media, index, correction: true)),
+              ],
+            );
+          },
+          error: (error, _) => note(Icons.error_outline_rounded, 'La correction n’a pas pu être chargée.', colors.destructive),
+          loading: () => const SkeletonScope(child: Skeleton(height: 56, radius: Radii.md)),
+        );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: context.text.titleMedium),
+            const SizedBox(height: 10),
+            child,
+          ],
+        ),
+      );
+}
+
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({required this.label, required this.value, this.last = false});
+
+  final String label;
+  final String value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          border: last ? null : Border(bottom: BorderSide(color: context.colors.border)),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 96,
+              child: Text(label, style: context.text.bodyMedium?.copyWith(color: context.colors.mutedForeground)),
+            ),
+            Expanded(child: Text(value, style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600))),
+          ],
+        ),
+      );
+}
+
+/// Document privé : le code d'accès donné par l'auteur l'ouvre.
+class _PrivateGate extends ConsumerStatefulWidget {
+  const _PrivateGate({super.key, required this.document});
+
+  final LibraryDocument document;
+
+  @override
+  ConsumerState<_PrivateGate> createState() => _PrivateGateState();
+}
+
+class _PrivateGateState extends ConsumerState<_PrivateGate> {
+  final _code = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final expected = widget.document.invitationCode?.trim().toUpperCase();
+    if (expected != null && _code.text.trim().toUpperCase() == expected) {
+      ref.read(unlockedDocumentsProvider.notifier).unlock(widget.document.id);
+    } else {
+      setState(() => _error = 'Code incorrect. Vérifiez-le auprès de l’auteur.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+      children: [
+        Center(child: DocumentThumb(document: widget.document, width: 120, showBadges: false)),
+        const SizedBox(height: 28),
+        Icon(Icons.lock_outline_rounded, color: colors.mutedForeground),
+        const SizedBox(height: 10),
+        Text('Document privé', textAlign: TextAlign.center, style: context.text.headlineSmall),
+        const SizedBox(height: 8),
+        Text(
+          '${widget.document.author.name} partage ce document sur invitation. Saisissez le code d’accès qu’il ou elle vous a transmis.',
+          textAlign: TextAlign.center,
+          style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground),
+        ),
+        const SizedBox(height: 24),
+        TextField(
+          controller: _code,
+          textAlign: TextAlign.center,
+          textCapitalization: TextCapitalization.characters,
+          autocorrect: false,
+          maxLength: 12,
+          style: context.text.titleLarge?.copyWith(letterSpacing: 4),
+          onChanged: (_) => setState(() => _error = null),
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(hintText: 'CODE', counterText: '', errorText: _error),
+        ),
+        const SizedBox(height: 14),
+        FilledButton(onPressed: _submit, child: const Text('Ouvrir le document')),
+      ],
+    );
+  }
+}
+
+class _DocumentSkeleton extends StatelessWidget {
+  const _DocumentSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const SkeletonScope(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Skeleton(width: 112, height: 156, radius: 6),
+                  SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Skeleton.line(width: 90),
+                        SizedBox(height: 14),
+                        Skeleton(height: 22),
+                        SizedBox(height: 8),
+                        Skeleton(height: 22, width: 140),
+                        SizedBox(height: 16),
+                        Skeleton(height: 20, width: 110),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 28),
+              Skeleton(height: 44, radius: 999),
+              SizedBox(height: 16),
+              Skeleton(height: 70, radius: Radii.lg),
+              SizedBox(height: 28),
+              Skeleton.line(width: 100),
+              SizedBox(height: 12),
+              Skeleton.line(),
+              SizedBox(height: 8),
+              Skeleton.line(),
+              SizedBox(height: 8),
+              Skeleton.line(width: 200),
+            ],
+          ),
+        ),
+      );
+}
