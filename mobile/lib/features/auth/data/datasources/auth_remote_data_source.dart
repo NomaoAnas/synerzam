@@ -1,4 +1,4 @@
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 
 /// Source distante de l'authentification et des profils.
 ///

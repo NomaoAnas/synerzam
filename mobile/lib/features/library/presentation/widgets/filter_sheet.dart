@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/core/utils/formatters.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/domain/services/document_query.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/utils/formatters.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/services/document_query.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
 
 /// Filtres et tri, dans une feuille qui monte du bas.
 /// Le bouton annonce le nombre de résultats avant même de valider.

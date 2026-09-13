@@ -1,21 +1,23 @@
-import { 
-  collection, 
-  doc, 
-  setDoc, 
-  getDoc, 
-  getDocs, 
-  updateDoc, 
-  deleteDoc, 
-  query, 
-  where, 
-  orderBy, 
+import {
+  collection,
+  doc,
+  setDoc,
+  getDoc,
+  getDocs,
+  updateDoc,
+  deleteDoc,
+  query,
+  where,
+  orderBy,
   limit,
   increment,
+  writeBatch,
   Timestamp,
   QueryConstraint
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Exercise, ExerciseCorrection, Discipline, FileType, ExamInfo } from '../types';
+import { Exercise, ExerciseCorrection, Discipline, FileType, ExamInfo, ContentVisibility } from '../types';
+import { SHARED_VISIBILITIES, correctionVisibilityFor } from '../lib/visibility';
 
 const EXERCISES_COLLECTION = 'exercises';
 const CORRECTIONS_COLLECTION = 'exercise_corrections';
@@ -26,7 +28,7 @@ export interface CreateExerciseData {
   exam?: ExamInfo;
   title: string;
   description: string;
-  visibility: 'public' | 'private';
+  visibility: ContentVisibility;
   discipline: Discipline;
   typeFile: FileType;
   mediaUrls: string[];
@@ -37,12 +39,16 @@ export interface CreateExerciseData {
 export interface CreateCorrectionData {
   title: string;
   description: string;
-  visibility: 'public' | 'private';
+  visibility: ContentVisibility;
   discipline: Discipline;
   typeFile: FileType;
   mediaUrls: string[];
   isDownloadable: boolean;
 }
+
+/** Retire les champs `undefined`, que Firestore refuse. */
+const defined = <T extends object>(value: T): Partial<T> =>
+  Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== undefined)) as Partial<T>;
 
 class ExerciseService {
   /**
@@ -71,12 +77,7 @@ class ExerciseService {
         createdAt: now,
       };
 
-      // Remove undefined fields to avoid Firestore errors
-      const exerciseToSave = Object.fromEntries(
-        Object.entries(exercise).filter(([_, v]) => v !== undefined)
-      );
-
-      await setDoc(exerciseRef, exerciseToSave);
+      await setDoc(exerciseRef, defined(exercise));
       return exerciseRef.id;
     } catch (error) {
       console.error('Error creating exercise:', error);
@@ -85,7 +86,10 @@ class ExerciseService {
   }
 
   /**
-   * Create a correction for an exercise
+   * Create a correction for an exercise.
+   *
+   * La correction suit la diffusion de son exercice : personnelle avec lui,
+   * partagée sinon. Correction et marquage de l'exercice partent ensemble.
    */
   async createCorrection(
     exerciseId: string,
@@ -94,32 +98,28 @@ class ExerciseService {
   ): Promise<string> {
     try {
       const correctionRef = doc(collection(db, CORRECTIONS_COLLECTION));
+      const exerciseRef = doc(db, EXERCISES_COLLECTION, exerciseId);
       const now = Timestamp.now().toDate().toISOString();
 
       const correction: ExerciseCorrection = {
         id: correctionRef.id,
         exerciseId,
         ...correctionData,
+        visibility: correctionVisibilityFor(correctionData.visibility),
         reportCount: 0,
         publishedAt: now,
         teacherId,
         createdAt: now,
       };
 
-      // Remove undefined fields to avoid Firestore errors
-      const correctionToSave = Object.fromEntries(
-        Object.entries(correction).filter(([_, v]) => v !== undefined)
-      );
-
-      await setDoc(correctionRef, correctionToSave);
-
-      // Update exercise to indicate it has a correction
-      const exerciseRef = doc(db, EXERCISES_COLLECTION, exerciseId);
-      await updateDoc(exerciseRef, {
+      const batch = writeBatch(db);
+      batch.set(correctionRef, defined(correction));
+      batch.update(exerciseRef, {
         hasCorrection: true,
         correctionId: correctionRef.id,
         updatedAt: now,
       });
+      await batch.commit();
 
       return correctionRef.id;
     } catch (error) {
@@ -167,13 +167,18 @@ class ExerciseService {
   }
 
   /**
-   * Get correction for an exercise
+   * Correction d'un exercice.
+   *
+   * `ownerId` : l'auteur, pour lire la correction d'un exercice personnel —
+   * la seule requête que les règles acceptent dans ce cas. Sans lui, on lit
+   * parmi les corrections partagées.
    */
-  async getCorrectionByExerciseId(exerciseId: string): Promise<ExerciseCorrection | null> {
+  async getCorrectionByExerciseId(exerciseId: string, ownerId?: string): Promise<ExerciseCorrection | null> {
     try {
       const q = query(
         collection(db, CORRECTIONS_COLLECTION),
         where('exerciseId', '==', exerciseId),
+        ownerId ? where('teacherId', '==', ownerId) : where('visibility', 'in', SHARED_VISIBILITIES),
         limit(1)
       );
 
@@ -190,7 +195,7 @@ class ExerciseService {
   }
 
   /**
-   * Get all exercises (public and private)
+   * Exercices et sujets partagés (publics et privés), jamais les personnels.
    */
   async getAllExercises(
     disciplineFilter?: Discipline,
@@ -198,6 +203,7 @@ class ExerciseService {
   ): Promise<Exercise[]> {
     try {
       const constraints: QueryConstraint[] = [
+        where('visibility', 'in', SHARED_VISIBILITIES),
         orderBy('publishedAt', 'desc'),
         limit(limitCount)
       ];
@@ -217,7 +223,8 @@ class ExerciseService {
   }
 
   /**
-   * Get exercises by teacher ID
+   * Tous les exercices d'un auteur, personnels compris : réservé à l'auteur
+   * lui-même (Studio, paramètres).
    */
   async getExercisesByTeacher(teacherId: string): Promise<Exercise[]> {
     try {
@@ -225,9 +232,8 @@ class ExerciseService {
         collection(db, EXERCISES_COLLECTION),
         where('teacherId', '==', teacherId)
       );
-      
+
       const snapshot = await getDocs(q);
-      console.log('ExerciseService - Snapshot size:', snapshot.size);
       const exercises = snapshot.docs.map((doc) => doc.data() as Exercise);
       // Sort manually
       exercises.sort((a, b) => {
@@ -267,7 +273,10 @@ class ExerciseService {
   }
 
   /**
-   * Update exercise
+   * Update exercise.
+   *
+   * Quand la diffusion change, la correction suit : personnelle avec
+   * l'exercice, partagée sinon. Les deux changent ensemble.
    */
   async updateExercise(
     exerciseId: string,
@@ -275,10 +284,24 @@ class ExerciseService {
   ): Promise<void> {
     try {
       const exerciseRef = doc(db, EXERCISES_COLLECTION, exerciseId);
-      await updateDoc(exerciseRef, {
-        ...updates,
-        updatedAt: Timestamp.now().toDate().toISOString(),
-      });
+      const now = Timestamp.now().toDate().toISOString();
+      const batch = writeBatch(db);
+      batch.update(exerciseRef, defined({ ...updates, updatedAt: now }));
+
+      if (updates.visibility) {
+        const exercise = (await getDoc(exerciseRef)).data() as Exercise | undefined;
+        if (exercise) {
+          const corrections = await getDocs(query(
+            collection(db, CORRECTIONS_COLLECTION),
+            where('exerciseId', '==', exerciseId),
+            where('teacherId', '==', exercise.teacherId)
+          ));
+          const visibility = correctionVisibilityFor(updates.visibility);
+          corrections.docs.forEach((snapshot) => batch.update(snapshot.ref, { visibility, updatedAt: now }));
+        }
+      }
+
+      await batch.commit();
     } catch (error) {
       console.error('Error updating exercise:', error);
       throw new Error('Failed to update exercise');
@@ -294,10 +317,10 @@ class ExerciseService {
   ): Promise<void> {
     try {
       const correctionRef = doc(db, CORRECTIONS_COLLECTION, correctionId);
-      await updateDoc(correctionRef, {
+      await updateDoc(correctionRef, defined({
         ...updates,
         updatedAt: Timestamp.now().toDate().toISOString(),
-      });
+      }));
     } catch (error) {
       console.error('Error updating correction:', error);
       throw new Error('Failed to update correction');
@@ -305,20 +328,25 @@ class ExerciseService {
   }
 
   /**
-   * Delete exercise and its correction
+   * Supprime un exercice et sa correction, en tant qu'auteur.
    */
   async deleteExercise(exerciseId: string): Promise<void> {
     try {
-      // Delete correction if exists
-      const correction = await this.getCorrectionByExerciseId(exerciseId);
-      if (correction) {
-        const correctionRef = doc(db, CORRECTIONS_COLLECTION, correction.id);
-        await deleteDoc(correctionRef);
+      const exerciseRef = doc(db, EXERCISES_COLLECTION, exerciseId);
+      const exercise = (await getDoc(exerciseRef)).data() as Exercise | undefined;
+      const batch = writeBatch(db);
+
+      if (exercise) {
+        const corrections = await getDocs(query(
+          collection(db, CORRECTIONS_COLLECTION),
+          where('exerciseId', '==', exerciseId),
+          where('teacherId', '==', exercise.teacherId)
+        ));
+        corrections.docs.forEach((snapshot) => batch.delete(snapshot.ref));
       }
 
-      // Delete exercise
-      const exerciseRef = doc(db, EXERCISES_COLLECTION, exerciseId);
-      await deleteDoc(exerciseRef);
+      batch.delete(exerciseRef);
+      await batch.commit();
     } catch (error) {
       console.error('Error deleting exercise:', error);
       throw new Error('Failed to delete exercise');
@@ -352,7 +380,7 @@ class ExerciseService {
   async incrementViewCount(exerciseId: string, isUniqueView: boolean = false): Promise<void> {
     try {
       const exerciseRef = doc(db, EXERCISES_COLLECTION, exerciseId);
-      const updates: any = {
+      const updates: Record<string, ReturnType<typeof increment>> = {
         viewsCount: increment(1),
       };
 
@@ -373,7 +401,7 @@ class ExerciseService {
   async incrementCorrectionViewCount(correctionId: string, isUniqueView: boolean = false): Promise<void> {
     try {
       const correctionRef = doc(db, CORRECTIONS_COLLECTION, correctionId);
-      const updates: any = {
+      const updates: Record<string, ReturnType<typeof increment>> = {
         viewsCount: increment(1),
       };
 

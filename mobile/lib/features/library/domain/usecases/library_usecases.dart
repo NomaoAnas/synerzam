@@ -1,18 +1,18 @@
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/domain/repositories/library_repositories.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/repositories/library_repositories.dart';
 
 /// Cas d'usage de la bibliothèque. Chacun porte une intention de l'utilisateur
 /// et ne dépend que des contrats du domaine.
 
-/// Le fonds public : un document privé ne s'ouvre qu'avec son code d'accès,
-/// il n'apparaît donc dans aucune liste.
+/// Le fonds partagé. Un document privé ne s'ouvre qu'avec son code d'accès et
+/// n'apparaît dans aucune liste ; un document personnel n'est jamais lu ici.
 class GetLibrary {
   const GetLibrary(this._documents);
   final DocumentRepository _documents;
 
   Future<List<LibraryDocument>> call({bool forceRefresh = false}) async {
     final documents = await _documents.getLibrary(forceRefresh: forceRefresh);
-    return documents.where((document) => !document.isPrivate).toList();
+    return documents.where((document) => !document.isPrivate && !document.isPersonal).toList();
   }
 }
 
@@ -29,10 +29,11 @@ class GetCorrection {
 
   Future<Correction?> call(LibraryDocument document) async {
     if (!document.hasCorrection || document.correctionIncluded || document.isCourse) return null;
-    return _documents.getCorrection(document.id);
+    return _documents.getCorrection(document);
   }
 }
 
+/// Documents publics d'un auteur, pour son profil.
 class GetAuthorDocuments {
   const GetAuthorDocuments(this._documents);
   final DocumentRepository _documents;
@@ -54,18 +55,25 @@ class GetDocumentStats {
   Future<DocumentStats> call(LibraryDocument document) => _statistics.getDocumentStats(document);
 }
 
+/// Un document personnel n'a pas d'audience à mesurer : son auteur seul l'ouvre.
 class RecordView {
   const RecordView(this._statistics);
   final StatisticsRepository _statistics;
 
-  Future<void> call(LibraryDocument document) => _statistics.recordView(document);
+  Future<void> call(LibraryDocument document) async {
+    if (document.isPersonal) return;
+    await _statistics.recordView(document);
+  }
 }
 
 class RecordDownload {
   const RecordDownload(this._statistics);
   final StatisticsRepository _statistics;
 
-  Future<void> call(LibraryDocument document) => _statistics.recordDownload(document);
+  Future<void> call(LibraryDocument document) async {
+    if (document.isPersonal) return;
+    await _statistics.recordDownload(document);
+  }
 }
 
 class ToggleLike {

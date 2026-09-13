@@ -47,11 +47,14 @@ const ExerciseDetail = () => {
     statisticsService.getExerciseStatistics(id).then(setStatistics);
   }, [id, fetchExercise]);
 
+  // La correction d'un exercice personnel se lit en tant qu'auteur : c'est la
+  // seule requête que les règles acceptent dans ce cas.
+  const correctionOwner = exercise?.visibility === 'personal' ? exercise.teacherId : undefined;
   useEffect(() => {
     if (exercise?.hasCorrection && !exercise.correctionIncluded && id) {
-      fetchCorrectionByExerciseId(id);
+      fetchCorrectionByExerciseId(id, correctionOwner);
     }
-  }, [exercise?.hasCorrection, exercise?.correctionIncluded, id, fetchCorrectionByExerciseId]);
+  }, [exercise?.hasCorrection, exercise?.correctionIncluded, id, correctionOwner, fetchCorrectionByExerciseId]);
 
   useEffect(() => {
     if (!exercise || !id || viewed) return;
@@ -84,6 +87,7 @@ const ExerciseDetail = () => {
   const sectionTo = exam ? '/exams' : '/exercises';
   const correctionWord = exam ? 'Corrigé' : 'Correction';
   const isPrivate = exercise.visibility === 'private';
+  const isPersonal = exercise.visibility === 'personal';
   const isOwner = user?.id === exercise.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
@@ -165,6 +169,7 @@ const ExerciseDetail = () => {
             fileType={exercise.typeFile}
             publishedAt={exercise.publishedAt || exercise.createdAt}
             isPrivate={isPrivate}
+            isPersonal={isPersonal}
             hasCorrection={exercise.hasCorrection}
             examLabel={exam ? examLabel(exercise.exam, true) : undefined}
             authorId={exercise.teacherId}
@@ -182,8 +187,8 @@ const ExerciseDetail = () => {
                 onUnlock={() => setCodeModalOpen(true)}
                 onDownload={handleDownload}
                 onLike={handleLike}
-                onShare={() => shareCurrentPage(exercise.title, exercise.description)}
-                onReport={() => setReportOpen(true)}
+                onShare={isPersonal ? undefined : () => shareCurrentPage(exercise.title, exercise.description)}
+                onReport={isPersonal ? undefined : () => setReportOpen(true)}
               />
             }
           />
@@ -281,6 +286,7 @@ const ExerciseDetail = () => {
             updatedAt={exercise.updatedAt}
             isDownloadable={exercise.isDownloadable}
             isPrivate={isPrivate}
+            isPersonal={isPersonal}
             extraRows={examRows}
           >
             {exercise.hasCorrection ? (

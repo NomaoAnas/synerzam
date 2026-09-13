@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
 extension MediaItemLabels on MediaItem {
   IconData get icon {

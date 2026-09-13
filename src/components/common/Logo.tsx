@@ -8,11 +8,11 @@ interface LogoProps {
   size?: 'sm' | 'md';
 }
 
-/** Logotype RabaNet : le monogramme dessiné, suivi du nom. */
+/** Logotype SynerZam : le monogramme dessiné, suivi du nom. */
 export const Logo = ({ className, markOnly = false, size = 'md' }: LogoProps) => (
   <Link
     to="/"
-    aria-label="RabaNet — accueil"
+    aria-label="SynerZam — accueil"
     className={cn('group inline-flex items-center gap-2', className)}
   >
     <img
@@ -32,7 +32,7 @@ export const Logo = ({ className, markOnly = false, size = 'md' }: LogoProps) =>
           size === 'md' ? 'text-xl' : 'text-base',
         )}
       >
-        RabaNet
+        SynerZam
       </span>
     )}
   </Link>

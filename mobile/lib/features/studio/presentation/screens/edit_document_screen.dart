@@ -2,23 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/app/routes.dart';
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/core/presentation/widgets/common.dart';
-import 'package:rabanet/core/presentation/widgets/feedback.dart';
-import 'package:rabanet/core/presentation/widgets/state_views.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
-import 'package:rabanet/features/library/presentation/providers/library_providers.dart';
-import 'package:rabanet/features/library/presentation/widgets/document_thumb.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
-import 'package:rabanet/features/studio/presentation/providers/studio_providers.dart';
-import 'package:rabanet/features/studio/presentation/widgets/exam_fields.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/presentation/widgets/common.dart';
+import 'package:synerzam/core/presentation/widgets/feedback.dart';
+import 'package:synerzam/core/presentation/widgets/state_views.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
+import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/presentation/providers/studio_providers.dart';
+import 'package:synerzam/features/studio/presentation/widgets/exam_fields.dart';
+import 'package:synerzam/features/studio/presentation/widgets/visibility_picker.dart';
 
-/// Modification d'un document publié : textes, diffusion, épreuve.
+/// Modification d'un document : textes, diffusion, épreuve.
 class EditDocumentScreen extends ConsumerWidget {
   const EditDocumentScreen({super.key, required this.kind, required this.id});
 
@@ -52,7 +53,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
   late final _title = TextEditingController(text: widget.document.title);
   late final _description = TextEditingController(text: widget.document.description);
   late final _track = TextEditingController(text: widget.document.exam?.track ?? '');
-  late bool _private = widget.document.isPrivate;
+  late DocumentVisibility _visibility = widget.document.visibility;
   late bool _downloadable = widget.document.isDownloadable;
   late ExamType _examType = widget.document.exam?.type ?? ExamType.devoir;
   late int _year = widget.document.exam?.year ?? DateTime.now().year;
@@ -84,7 +85,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
             DocumentChanges(
               title: _title.text,
               description: _description.text,
-              visibility: _private ? DocumentVisibility.private : DocumentVisibility.public,
+              visibility: _visibility,
               invitationCode: document.invitationCode,
               isDownloadable: _downloadable,
               exam: document.isExam
@@ -94,7 +95,16 @@ class _EditFormState extends ConsumerState<_EditForm> {
           );
       _refresh();
       if (!mounted) return;
-      showMessage(context, 'Modifications enregistrées');
+      showMessage(
+        context,
+        _visibility == document.visibility
+            ? 'Modifications enregistrées'
+            : switch (_visibility) {
+                DocumentVisibility.public => 'Document publié dans la bibliothèque',
+                DocumentVisibility.private => 'Document désormais accessible avec un code',
+                DocumentVisibility.personal => 'Document rangé dans votre bibliothèque personnelle',
+              },
+      );
       context.pop();
     } catch (error) {
       if (mounted) showError(context, error);
@@ -108,7 +118,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final confirmed = await confirmAction(
       context,
       title: 'Supprimer ce document ?',
-      message: '« ${document.title} » sera retiré de RabaNet${document.isCourse ? '' : ', avec sa correction'}. Cette action est définitive.',
+      message: '« ${document.title} » sera retiré de SynerZam${document.isCourse ? '' : ', avec sa correction'}. Cette action est définitive.',
       confirmLabel: 'Supprimer',
       destructive: true,
     );
@@ -194,45 +204,60 @@ class _EditFormState extends ConsumerState<_EditForm> {
           ],
           const SizedBox(height: 28),
           Text('Diffusion', style: context.text.titleMedium),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _private,
-            onChanged: (value) => setState(() => _private = value),
-            title: const Text('Document privé'),
-            subtitle: const Text('Absent des listes, il s’ouvre avec un code d’accès.'),
+          const SizedBox(height: 12),
+          VisibilityPicker(value: _visibility, onChanged: (value) => setState(() => _visibility = value)),
+          AnimatedSize(
+            duration: Motion.medium,
+            curve: Motion.curve,
+            child: _visibility != DocumentVisibility.private
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: document.invitationCode == null
+                        ? Text(
+                            'Un code d’accès sera créé à l’enregistrement.',
+                            style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
+                          )
+                        : Panel(
+                            color: colors.surface,
+                            padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Code d’accès',
+                                        style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
+                                      ),
+                                      Text(
+                                        document.invitationCode!,
+                                        style: context.text.titleLarge?.copyWith(letterSpacing: 4),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Copier',
+                                  onPressed: () async {
+                                    await Clipboard.setData(ClipboardData(text: document.invitationCode!));
+                                    if (context.mounted) showMessage(context, 'Code copié');
+                                  },
+                                  icon: const Icon(Icons.copy_rounded),
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
           ),
-          if (_private && document.invitationCode != null)
-            Panel(
-              color: colors.surface,
-              padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Code d’accès', style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
-                        Text(document.invitationCode!, style: context.text.titleLarge?.copyWith(letterSpacing: 4)),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Copier',
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: document.invitationCode!));
-                      if (context.mounted) showMessage(context, 'Code copié');
-                    },
-                    icon: const Icon(Icons.copy_rounded),
-                  ),
-                ],
-              ),
+          if (_visibility != DocumentVisibility.personal)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _downloadable,
+              onChanged: (value) => setState(() => _downloadable = value),
+              title: const Text('Autoriser le téléchargement'),
             ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _downloadable,
-            onChanged: (value) => setState(() => _downloadable = value),
-            title: const Text('Autoriser le téléchargement'),
-          ),
           const SizedBox(height: 28),
           FilledButton(
             onPressed: _busy ? null : _save,

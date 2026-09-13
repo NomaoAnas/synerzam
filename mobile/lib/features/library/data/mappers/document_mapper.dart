@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:rabanet/core/utils/youtube.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/core/utils/youtube.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
 
 /// Conversion entre les documents Firestore et les entités du domaine.
 ///
@@ -184,7 +184,7 @@ class DocumentMapper {
         'exerciseId': exerciseId,
         'title': correction.title,
         'description': correction.description,
-        'visibility': 'public',
+        'visibility': correction.visibility.name,
         'discipline': correction.discipline.name,
         'typeFile': correction.format.name,
         ..._mediaFields(correction.media),

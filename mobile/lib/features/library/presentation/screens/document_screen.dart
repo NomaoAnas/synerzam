@@ -1,25 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/app/config/app_config.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/app/routes.dart';
-import 'package:rabanet/core/presentation/launch.dart';
-import 'package:rabanet/core/presentation/widgets/common.dart';
-import 'package:rabanet/core/presentation/widgets/feedback.dart';
-import 'package:rabanet/core/presentation/widgets/skeleton.dart';
-import 'package:rabanet/core/presentation/widgets/state_views.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/core/utils/formatters.dart';
-import 'package:rabanet/core/utils/text.dart';
-import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
-import 'package:rabanet/features/library/presentation/providers/library_providers.dart';
-import 'package:rabanet/features/library/presentation/widgets/document_cards.dart';
-import 'package:rabanet/features/library/presentation/widgets/document_thumb.dart';
-import 'package:rabanet/features/library/presentation/widgets/media_widgets.dart';
-import 'package:rabanet/features/library/presentation/widgets/report_sheet.dart';
+import 'package:synerzam/app/config/app_config.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/core/presentation/launch.dart';
+import 'package:synerzam/core/presentation/widgets/common.dart';
+import 'package:synerzam/core/presentation/widgets/feedback.dart';
+import 'package:synerzam/core/presentation/widgets/skeleton.dart';
+import 'package:synerzam/core/presentation/widgets/state_views.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/utils/formatters.dart';
+import 'package:synerzam/core/utils/text.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
+import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
+import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
+import 'package:synerzam/features/library/presentation/widgets/media_widgets.dart';
+import 'package:synerzam/features/library/presentation/widgets/report_sheet.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Fiche d'un document : ce qu'il est, qui l'a partagé, et de quoi le lire.
@@ -63,14 +63,16 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          IconButton(
-            tooltip: 'Partager',
-            icon: const Icon(Icons.ios_share_rounded),
-            onPressed: () => _share(document, isAuthor: isAuthor),
-          ),
+          // Un document personnel ne se partage pas : son auteur seul peut l'ouvrir.
+          if (!document.isPersonal)
+            IconButton(
+              tooltip: 'Partager',
+              icon: const Icon(Icons.ios_share_rounded),
+              onPressed: () => _share(document, isAuthor: isAuthor),
+            ),
           if (isAuthor)
             IconButton(
-              tooltip: 'Modifier',
+              tooltip: document.isPersonal ? 'Modifier ou publier' : 'Modifier',
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => context.push(Routes.edit(document)),
             )
@@ -118,6 +120,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
           padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
           child: Row(
             children: [
+              if (!document.isPersonal)
               IconButton(
                 tooltip: liked ? 'Je n’aime plus' : 'J’aime',
                 onPressed: () => _toggleLike(document),
@@ -346,7 +349,8 @@ class _DocumentBody extends ConsumerWidget {
                       children: [
                         Tag(label: exam?.label() ?? document.kind.label, icon: document.kind.icon),
                         Tag(label: document.format.label, icon: document.format.icon),
-                        if (document.isPrivate) const Tag(label: 'Privé', icon: Icons.lock_outline_rounded),
+                        if (document.visibility != DocumentVisibility.public)
+                          Tag(label: document.visibility.label, icon: document.visibility.icon),
                       ],
                     ),
                   ],
@@ -358,7 +362,27 @@ class _DocumentBody extends ConsumerWidget {
         const SizedBox(height: 20),
         _AuthorRow(document: document),
         const SizedBox(height: 8),
-        _StatsRow(document: document),
+        if (document.isPersonal)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Panel(
+              color: colors.primarySoft,
+              child: Row(
+                children: [
+                  Icon(Icons.lock_person_outlined, color: colors.primaryStrong),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Dans votre bibliothèque personnelle : vous seul pouvez le voir. Modifiez-le pour le publier.',
+                      style: context.text.bodyMedium?.copyWith(color: colors.primaryStrong),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          _StatsRow(document: document),
         if (document.description.trim().isNotEmpty)
           _Section(
             title: 'À propos',

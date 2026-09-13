@@ -1,7 +1,7 @@
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/domain/repositories/download_service.dart';
-import 'package:rabanet/features/library/domain/repositories/library_repositories.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/repositories/download_service.dart';
+import 'package:synerzam/features/library/domain/repositories/library_repositories.dart';
 
 /// Télécharge un fichier d'un document, si l'auteur l'autorise, et le compte.
 class DownloadDocument {

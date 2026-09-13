@@ -1,8 +1,8 @@
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
 /// Fonds public, partagé par l'accueil, la bibliothèque, Explorer et la recherche.
 class LibraryController extends AsyncNotifier<List<LibraryDocument>> {

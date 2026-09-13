@@ -1,4 +1,4 @@
-import 'package:rabanet/core/utils/text.dart';
+import 'package:synerzam/core/utils/text.dart';
 
 enum UserRole {
   teacher,
@@ -49,7 +49,7 @@ final class SignedOut extends AuthSession {
   const SignedOut();
 }
 
-/// Compte Google tout juste relié : le profil RabaNet reste à compléter.
+/// Compte Google tout juste relié : le profil SynerZam reste à compléter.
 final class ProfileRequired extends AuthSession {
   const ProfileRequired({required this.email, this.firstName = '', this.lastName = ''});
 

@@ -38,12 +38,26 @@ enum DocumentFormat {
       DocumentFormat.values.firstWhere((format) => format.name == value, orElse: () => DocumentFormat.document);
 }
 
+/// Diffusion d'un document.
 enum DocumentVisibility {
+  /// Dans les listes, pour tout le monde.
   public,
-  private;
 
-  static DocumentVisibility fromValue(String? value) =>
-      value == 'private' ? DocumentVisibility.private : DocumentVisibility.public;
+  /// Absent des listes ; s'ouvre avec un code d'accès.
+  private,
+
+  /// Bibliothèque personnelle : visible par son auteur seul. Les règles de la
+  /// base le protègent, pas seulement l'interface.
+  personal;
+
+  /// Visibilités qu'un autre que l'auteur peut lire.
+  static const shared = [DocumentVisibility.public, DocumentVisibility.private];
+
+  static DocumentVisibility fromValue(String? value) => switch (value) {
+        'private' => DocumentVisibility.private,
+        'personal' => DocumentVisibility.personal,
+        _ => DocumentVisibility.public,
+      };
 }
 
 /// Types d'épreuve d'un sujet : devoirs, interrogations, examens, concours, bac.

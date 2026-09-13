@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:rabanet/core/error/failure.dart';
+import 'package:synerzam/core/error/failure.dart';
 
 /// Messages Firebase traduits : un code brut n'aide personne.
 const _authMessages = {

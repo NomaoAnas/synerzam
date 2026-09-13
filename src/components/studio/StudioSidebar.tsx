@@ -31,9 +31,9 @@ export const StudioSidebar = ({ current, counts, onChange, open, onClose }: Stud
       )}
     >
       <div className="flex h-16 items-center justify-between gap-2 px-5">
-        <Link to="/studio" onClick={onClose} className="flex items-center gap-2" aria-label="RabaNet Studio">
+        <Link to="/studio" onClick={onClose} className="flex items-center gap-2" aria-label="SynerZam Studio">
           <img src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
-          <span className="font-bold tracking-tight">RabaNet</span>
+          <span className="font-bold tracking-tight">SynerZam</span>
           <span className="rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">
             Studio
           </span>

@@ -2,7 +2,7 @@ import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:rabanet/core/theme/app_colors.dart';
+import 'package:synerzam/core/theme/app_colors.dart';
 
 /// Jetons de l'application accessibles partout : `context.colors.surface`.
 class AppColors extends ThemeExtension<AppColors> {

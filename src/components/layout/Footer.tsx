@@ -27,7 +27,7 @@ export const Footer = () => (
         <div className="md:col-span-4">
           <div className="flex items-center gap-2.5">
             <img src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
-            <span className="font-display text-xl font-semibold tracking-tight">RabaNet</span>
+            <span className="font-display text-xl font-semibold tracking-tight">SynerZam</span>
           </div>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-foreground/70">
             La bibliothèque partagée des enseignants et des élèves. Déposez un document, il devient utile

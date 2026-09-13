@@ -1,4 +1,4 @@
-# RabaNet
+# SynerZam
 
 Bibliothèque partagée de cours et d'exercices corrigés. Les enseignants et les élèves y déposent
 des documents — PDF, vidéos, liens — que les autres peuvent chercher, consulter et télécharger.

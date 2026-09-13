@@ -1,8 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
 
 /// Vignette d'un document, au format d'une page.
 ///
@@ -216,7 +216,7 @@ class _Badges extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final showCorrection = document.hasCorrection && !document.isCourse;
-    if (!document.isPrivate && !showCorrection) return const SizedBox.shrink();
+    if (document.visibility == DocumentVisibility.public && !showCorrection) return const SizedBox.shrink();
     final small = width < 90;
     return Positioned(
       left: 6,
@@ -228,6 +228,7 @@ class _Badges extends StatelessWidget {
             _Pill(icon: Icons.check_rounded, label: small ? null : (document.isExam ? 'Corrigé' : 'Correction'), color: context.colors.success),
           const Spacer(),
           if (document.isPrivate) _Pill(icon: Icons.lock_rounded, color: context.colors.ink),
+          if (document.isPersonal) _Pill(icon: Icons.lock_person_rounded, color: context.colors.primary),
         ],
       ),
     );

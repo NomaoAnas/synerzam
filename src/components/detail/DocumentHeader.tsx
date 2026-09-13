@@ -14,6 +14,8 @@ interface DocumentHeaderProps {
   fileType?: string | null;
   publishedAt?: string;
   isPrivate?: boolean;
+  /** Bibliothèque personnelle : visible par l'auteur seul. */
+  isPersonal?: boolean;
   hasCorrection?: boolean;
   /** Sujets d'examen : « Bac 2024 · Session principale ». */
   examLabel?: string;
@@ -40,6 +42,7 @@ export const DocumentHeader = ({
   fileType,
   publishedAt,
   isPrivate,
+  isPersonal,
   hasCorrection,
   examLabel,
   authorId,
@@ -129,6 +132,12 @@ export const DocumentHeader = ({
           <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
             {examLabel ? 'Avec corrigé' : 'Corrigé'}
+          </span>
+        )}
+        {isPersonal && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+            <Lock className="h-3.5 w-3.5" aria-hidden />
+            Bibliothèque personnelle
           </span>
         )}
         {isPrivate && (

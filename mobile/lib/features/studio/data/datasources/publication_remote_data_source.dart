@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:rabanet/features/library/data/mappers/document_mapper.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/library/data/mappers/document_mapper.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
 
 /// Écriture des documents. Contrat de la couche données : une autre base
 /// n'aurait qu'à l'implémenter.
@@ -23,6 +23,17 @@ class FirestorePublicationDataSource implements PublicationRemoteDataSource {
 
   DocumentReference<Map<String, dynamic>> _ref(LibraryDocument document) =>
       _db.collection(DocumentMapper.collectionFor(document.kind)).doc(document.id);
+
+  /// Corrections d'un exercice, lues en tant qu'auteur : c'est la seule requête
+  /// que les règles acceptent quand la correction est personnelle.
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _ownCorrections(LibraryDocument exercise) async {
+    final snapshot = await _db
+        .collection(DocumentMapper.corrections)
+        .where('exerciseId', isEqualTo: exercise.id)
+        .where('teacherId', isEqualTo: exercise.author.id)
+        .get();
+    return snapshot.docs;
+  }
 
   @override
   Future<String> create(NewDocument document) async {
@@ -50,25 +61,37 @@ class FirestorePublicationDataSource implements PublicationRemoteDataSource {
     await batch.commit();
   }
 
+  /// La correction suit la diffusion de son exercice : personnelle avec lui,
+  /// partagée sinon. Les deux changent ensemble.
   @override
-  Future<void> update(LibraryDocument document, DocumentChanges changes) => _ref(document).update({
+  Future<void> update(LibraryDocument document, DocumentChanges changes) async {
+    final now = DocumentMapper.timestamp();
+    final batch = _db.batch()
+      ..update(_ref(document), {
         'title': changes.title,
         'description': changes.description,
         'visibility': changes.visibility.name,
         'invitationCode': changes.invitationCode ?? FieldValue.delete(),
         'isDownloadable': changes.isDownloadable,
         if (changes.exam != null) 'exam': DocumentMapper.examToFirestore(changes.exam!),
-        'updatedAt': DocumentMapper.timestamp(),
+        'updatedAt': now,
       });
+    if (!document.isCourse) {
+      final correctionVisibility =
+          changes.visibility == DocumentVisibility.personal ? DocumentVisibility.personal : DocumentVisibility.public;
+      for (final correction in await _ownCorrections(document)) {
+        batch.update(correction.reference, {'visibility': correctionVisibility.name, 'updatedAt': now});
+      }
+    }
+    await batch.commit();
+  }
 
   /// Un exercice part avec sa correction, comme sur le site.
   @override
   Future<void> delete(LibraryDocument document) async {
     final batch = _db.batch();
     if (!document.isCourse) {
-      final corrections =
-          await _db.collection(DocumentMapper.corrections).where('exerciseId', isEqualTo: document.id).get();
-      for (final correction in corrections.docs) {
+      for (final correction in await _ownCorrections(document)) {
         batch.delete(correction.reference);
       }
     }

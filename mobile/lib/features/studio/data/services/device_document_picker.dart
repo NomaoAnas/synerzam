@@ -1,6 +1,6 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
-import 'package:rabanet/features/studio/domain/repositories/document_picker.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/domain/repositories/document_picker.dart';
 
 class DeviceDocumentPicker implements DocumentPicker {
   const DeviceDocumentPicker();

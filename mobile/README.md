@@ -1,6 +1,6 @@
-# RabaNet mobile
+# SynerZam mobile
 
-Application Flutter de RabaNet : cours, exercices et sujets partagés.
+Application Flutter de SynerZam : cours, exercices et sujets partagés.
 Elle lit et écrit **les mêmes données que le site** (Firebase Auth, Firestore,
 stockage Appwrite) : un document publié depuis le téléphone apparaît sur le
 site, et inversement.
@@ -72,7 +72,7 @@ dart pub global activate flutterfire_cli
 flutterfire configure --project=studnet-99cac
 ```
 
-La commande crée les applications `com.sahelsoftedge.rabanet` dans la console
+La commande crée les applications `com.sahelsoftedge.synerzam` dans la console
 et régénère `firebase_options.dart`.
 
 ### 2. Connexion Google
@@ -84,7 +84,7 @@ et régénère `firebase_options.dart`.
 ### 3. Autoriser l’application dans Appwrite
 
 Console Appwrite → projet → **Add platform** → Flutter :
-Android `com.sahelsoftedge.rabanet`, et iOS avec le même identifiant de bundle.
+Android `com.sahelsoftedge.synerzam`, et iOS avec le même identifiant de bundle.
 
 ### 4. Lancer
 

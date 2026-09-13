@@ -2,21 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/core/presentation/widgets/feedback.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/core/utils/formatters.dart';
-import 'package:rabanet/core/utils/youtube.dart';
-import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
-import 'package:rabanet/features/studio/domain/usecases/publish_document.dart';
-import 'package:rabanet/features/studio/presentation/widgets/exam_fields.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/core/presentation/widgets/feedback.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/utils/formatters.dart';
+import 'package:synerzam/core/utils/youtube.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
+import 'package:synerzam/features/studio/presentation/widgets/exam_fields.dart';
+import 'package:synerzam/features/studio/presentation/widgets/visibility_picker.dart';
 
 enum _CorrectionMode { none, included, separate }
 
-/// Publication d'un cours, d'un exercice ou d'un sujet.
+/// Formats acceptés à l'envoi : PDF, images, audio et documents. Pas de vidéo,
+/// trop lourde à stocker et à télécharger : elle se partage par un lien YouTube.
+const acceptedExtensions = [
+  'pdf',
+  'jpg', 'jpeg', 'png', 'webp', 'gif',
+  'mp3', 'm4a', 'wav', 'ogg',
+  'doc', 'docx', 'odt', 'rtf', 'txt',
+  'ppt', 'pptx', 'odp',
+  'xls', 'xlsx', 'ods',
+];
+
+const _videoExtensions = {'mp4', 'mov', 'webm', 'mkv', 'avi', '3gp', 'm4v'};
+
+/// Publication d'un cours, d'un exercice ou d'un sujet, ou dépôt dans la
+/// bibliothèque personnelle.
 class PublishScreen extends ConsumerStatefulWidget {
   const PublishScreen({super.key, required this.kind});
 
@@ -45,13 +60,14 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   int _year = DateTime.now().year;
   String? _session;
   _CorrectionMode _correction = _CorrectionMode.none;
-  bool _private = false;
+  DocumentVisibility _visibility = DocumentVisibility.public;
   bool _downloadable = true;
   bool _submitted = false;
   PublishProgress? _progress;
 
   bool get _isCourse => widget.kind == DocumentKind.course;
   bool get _isExam => widget.kind == DocumentKind.exam;
+  bool get _isPersonal => _visibility == DocumentVisibility.personal;
 
   @override
   void dispose() {
@@ -68,7 +84,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       return switch (first.extension) {
         'pdf' => DocumentFormat.pdf,
         'jpg' || 'jpeg' || 'png' || 'webp' || 'gif' => DocumentFormat.image,
-        'mp4' || 'mov' || 'webm' || 'mkv' => DocumentFormat.video,
         'mp3' || 'm4a' || 'wav' || 'ogg' => DocumentFormat.audio,
         _ => DocumentFormat.document,
       };
@@ -82,8 +97,13 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
 
   Future<void> _pick(List<LocalFile> target) async {
     try {
-      final files = await ref.read(documentPickerProvider).pick();
-      if (files.isNotEmpty) setState(() => target.addAll(files));
+      final files = await ref.read(documentPickerProvider).pick(extensions: acceptedExtensions);
+      // Certains téléphones ignorent le filtre du sélecteur : on vérifie encore.
+      final accepted = files.where((file) => !_videoExtensions.contains(file.extension)).toList();
+      if (accepted.length < files.length && mounted) {
+        showMessage(context, 'Les vidéos ne sont pas acceptées : partagez-les avec un lien YouTube.', isError: true);
+      }
+      if (accepted.isNotEmpty) setState(() => target.addAll(accepted));
     } catch (error) {
       if (mounted) showError(context, error);
     }
@@ -122,7 +142,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     final user = ref.read(currentUserProvider);
     if (user == null) return;
 
-    final code = _private ? generateInvitationCode() : null;
+    final visibility = _visibility;
+    final code = visibility == DocumentVisibility.private ? generateInvitationCode() : null;
     final track = _track.text.trim();
     final draft = PublicationDraft(
       kind: widget.kind,
@@ -132,7 +153,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       format: _format,
       files: List.of(_files),
       links: List.of(_links),
-      visibility: _private ? DocumentVisibility.private : DocumentVisibility.public,
+      visibility: visibility,
       invitationCode: code,
       isDownloadable: _downloadable,
       exam: _isExam ? ExamInfo(type: _examType, year: _year, session: _session, track: track.isEmpty ? null : track) : null,
@@ -157,7 +178,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             },
           );
       if (!mounted) return;
-      await _showPublished(code);
+      await _showPublished(visibility, code);
       if (mounted) context.pop(true);
     } catch (error) {
       if (!mounted) return;
@@ -166,7 +187,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     }
   }
 
-  Future<void> _showPublished(String? code) => showDialog<void>(
+  Future<void> _showPublished(DocumentVisibility visibility, String? code) => showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (context) {
@@ -176,16 +197,27 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               width: 56,
               height: 56,
               decoration: BoxDecoration(color: colors.success.withValues(alpha: .12), shape: BoxShape.circle),
-              child: Icon(Icons.check_rounded, color: colors.success, size: 30),
+              child: Icon(
+                visibility == DocumentVisibility.personal ? Icons.lock_person_outlined : Icons.check_rounded,
+                color: colors.success,
+                size: 30,
+              ),
             ),
-            title: const Text('Document publié', textAlign: TextAlign.center),
+            title: Text(
+              visibility == DocumentVisibility.personal ? 'Document enregistré' : 'Document publié',
+              textAlign: TextAlign.center,
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  code == null
-                      ? 'Il est désormais visible dans la bibliothèque RabaNet.'
-                      : 'Il n’apparaît dans aucune liste : partagez ce code d’accès avec vos élèves.',
+                  switch (visibility) {
+                    DocumentVisibility.public => 'Il est désormais visible dans la bibliothèque SynerZam.',
+                    DocumentVisibility.private =>
+                      'Il n’apparaît dans aucune liste : partagez ce code d’accès avec vos élèves.',
+                    DocumentVisibility.personal =>
+                      'Il est rangé dans votre bibliothèque personnelle : vous seul pouvez le voir. Vous pourrez le publier plus tard.',
+                  },
                   textAlign: TextAlign.center,
                   style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground),
                 ),
@@ -246,7 +278,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   FormStepHeader(
                     number: ++step,
                     title: 'Contenu',
-                    subtitle: 'Fichiers (PDF, images, vidéos…) ou liens (YouTube, Drive…)',
+                    subtitle: 'PDF, images, audio ou documents, et liens (YouTube, Drive…)',
                   ),
                   _FilesEditor(
                     files: _files,
@@ -303,13 +335,15 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
+                      // « Vidéo » ne désigne plus qu'un lien YouTube : proposé seulement dans ce cas.
                       for (final format in DocumentFormat.values)
-                        ChoiceChip(
-                          avatar: Icon(format.icon, size: 16),
-                          label: Text(format.label),
-                          selected: _format == format,
-                          onSelected: (_) => setState(() => _chosenFormat = format),
-                        ),
+                        if (format != DocumentFormat.video || _format == DocumentFormat.video)
+                          ChoiceChip(
+                            avatar: Icon(format.icon, size: 16),
+                            label: Text(format.label),
+                            selected: _format == format,
+                            onSelected: (_) => setState(() => _chosenFormat = format),
+                          ),
                     ],
                   ),
                   if (_isExam) ...[
@@ -360,19 +394,19 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     ),
                   ],
                   const SizedBox(height: 32),
-                  FormStepHeader(number: ++step, title: 'Diffusion'),
-                  _SwitchRow(
-                    title: 'Document privé',
-                    detail: 'Absent des listes, il s’ouvre avec un code d’accès que vous partagez.',
-                    value: _private,
-                    onChanged: (value) => setState(() => _private = value),
+                  FormStepHeader(
+                    number: ++step,
+                    title: 'Diffusion',
+                    subtitle: 'Vous pourrez la changer à tout moment',
                   ),
-                  _SwitchRow(
-                    title: 'Autoriser le téléchargement',
-                    detail: 'Sinon, le document se consulte uniquement en ligne.',
-                    value: _downloadable,
-                    onChanged: (value) => setState(() => _downloadable = value),
-                  ),
+                  VisibilityPicker(value: _visibility, onChanged: (value) => setState(() => _visibility = value)),
+                  if (!_isPersonal)
+                    _SwitchRow(
+                      title: 'Autoriser le téléchargement',
+                      detail: 'Sinon, le document se consulte uniquement en ligne.',
+                      value: _downloadable,
+                      onChanged: (value) => setState(() => _downloadable = value),
+                    ),
                 ],
               ),
             ),
@@ -384,14 +418,14 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                   child: FilledButton.icon(
                     onPressed: _progress == null ? _publish : null,
-                    icon: const Icon(Icons.publish_rounded, size: 20),
-                    label: const Text('Publier'),
+                    icon: Icon(_isPersonal ? Icons.save_alt_rounded : Icons.publish_rounded, size: 20),
+                    label: Text(_isPersonal ? 'Enregistrer dans ma bibliothèque' : 'Publier'),
                   ),
                 ),
               ),
             ),
           ),
-          if (_progress != null) _ProgressOverlay(progress: _progress!),
+          if (_progress != null) _ProgressOverlay(progress: _progress!, personal: _isPersonal),
         ],
       ),
     );
@@ -422,7 +456,6 @@ class _FilesEditor extends StatelessWidget {
   static IconData _iconFor(LocalFile file) => switch (file.extension) {
         'pdf' => Icons.picture_as_pdf_outlined,
         'jpg' || 'jpeg' || 'png' || 'webp' || 'gif' => Icons.image_outlined,
-        'mp4' || 'mov' || 'webm' || 'mkv' => Icons.play_circle_outline_rounded,
         'mp3' || 'm4a' || 'wav' || 'ogg' => Icons.graphic_eq_rounded,
         _ => Icons.description_outlined,
       };
@@ -451,7 +484,8 @@ class _FilesEditor extends StatelessWidget {
                   Text(files.isEmpty ? 'Choisir des fichiers' : 'Ajouter d’autres fichiers', style: context.text.titleSmall),
                   const SizedBox(height: 2),
                   Text(
-                    'La première page d’un PDF servira de vignette',
+                    'PDF, images, audio, Word, PowerPoint… · la première page d’un PDF sert de vignette',
+                    textAlign: TextAlign.center,
                     style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                   ),
                 ],
@@ -638,9 +672,10 @@ class _SwitchRow extends StatelessWidget {
 
 /// Envoi en cours : l'étape, et une barre qui avance.
 class _ProgressOverlay extends StatelessWidget {
-  const _ProgressOverlay({required this.progress});
+  const _ProgressOverlay({required this.progress, required this.personal});
 
   final PublishProgress progress;
+  final bool personal;
 
   @override
   Widget build(BuildContext context) {
@@ -660,7 +695,7 @@ class _ProgressOverlay extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Publication en cours', style: context.text.titleMedium),
+                    Text(personal ? 'Enregistrement en cours' : 'Publication en cours', style: context.text.titleMedium),
                     const SizedBox(height: 4),
                     Text(
                       progress.label,

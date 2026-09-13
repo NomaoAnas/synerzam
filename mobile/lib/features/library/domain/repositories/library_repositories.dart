@@ -1,21 +1,22 @@
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
-/// Lecture du fonds public.
+/// Lecture du fonds.
 ///
 /// Contrat du domaine : l'implémentation peut s'appuyer sur Firestore
 /// aujourd'hui, sur une API demain, sans que rien ne change au-dessus.
 abstract interface class DocumentRepository {
-  /// Tous les documents publics et privés du fonds, cours, exercices et sujets.
-  /// Les documents privés restent listés : on les ouvre avec un code d'accès.
+  /// Les documents publics et privés du fonds, cours, exercices et sujets.
+  /// Les documents personnels n'en font jamais partie : seul leur auteur les voit.
   Future<List<LibraryDocument>> getLibrary({bool forceRefresh = false});
 
   Future<LibraryDocument> getDocument(DocumentKind kind, String id);
 
-  /// Correction fournie à part, ou `null`.
-  Future<Correction?> getCorrection(String exerciseId);
+  /// Correction fournie à part pour [exercise], ou `null`.
+  Future<Correction?> getCorrection(LibraryDocument exercise);
 
-  /// Documents d'un auteur. Sans `includePrivate`, seulement les publics.
-  Future<List<LibraryDocument>> getAuthorDocuments(String authorId, {bool includePrivate = false});
+  /// Documents d'un auteur : les publics, ou tous avec [asAuthor] — ce que
+  /// seul l'auteur lui-même peut demander.
+  Future<List<LibraryDocument>> getAuthorDocuments(String authorId, {bool asAuthor = false});
 
   Future<void> reportDocument({
     required LibraryDocument document,

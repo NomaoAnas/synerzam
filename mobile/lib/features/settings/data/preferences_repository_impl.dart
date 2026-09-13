@@ -1,4 +1,4 @@
-import 'package:rabanet/features/settings/domain/preferences.dart';
+import 'package:synerzam/features/settings/domain/preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Réglages conservés sur l'appareil.
@@ -7,8 +7,8 @@ class PreferencesRepositoryImpl implements PreferencesRepository {
 
   final SharedPreferences _storage;
 
-  static const _themeKey = 'rabanet.themeMode';
-  static const _accentKey = 'rabanet.accent';
+  static const _themeKey = 'synerzam.themeMode';
+  static const _accentKey = 'synerzam.accent';
 
   @override
   Future<AppPreferences> load() async {

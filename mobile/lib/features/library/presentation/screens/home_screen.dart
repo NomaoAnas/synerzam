@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/app/routes.dart';
-import 'package:rabanet/core/presentation/widgets/common.dart';
-import 'package:rabanet/core/presentation/widgets/skeleton.dart';
-import 'package:rabanet/core/presentation/widgets/state_views.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/core/utils/formatters.dart';
-import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
-import 'package:rabanet/features/library/presentation/providers/library_providers.dart';
-import 'package:rabanet/features/library/presentation/widgets/discipline_widgets.dart';
-import 'package:rabanet/features/library/presentation/widgets/document_cards.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/core/presentation/widgets/common.dart';
+import 'package:synerzam/core/presentation/widgets/skeleton.dart';
+import 'package:synerzam/core/presentation/widgets/state_views.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/utils/formatters.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
+import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
+import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 
 /// Accueil : ce qui vient d'arriver, les sujets, les matières.
 class HomeScreen extends ConsumerWidget {
@@ -33,7 +33,7 @@ class HomeScreen extends ConsumerWidget {
               floating: true,
               snap: true,
               titleSpacing: 16,
-              title: const RabaNetLogo(size: 30),
+              title: const SynerZamLogo(size: 30),
               actions: [
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
@@ -136,7 +136,7 @@ class _Hero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            firstName == null || firstName!.isEmpty ? 'Bienvenue sur RabaNet' : 'Bonjour $firstName',
+            firstName == null || firstName!.isEmpty ? 'Bienvenue sur SynerZam' : 'Bonjour $firstName',
             style: context.text.labelLarge?.copyWith(color: colors.mutedForeground),
           ),
           const SizedBox(height: 6),

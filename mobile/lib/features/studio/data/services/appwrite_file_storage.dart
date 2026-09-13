@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:appwrite/appwrite.dart';
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
-import 'package:rabanet/features/studio/domain/repositories/studio_repositories.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
 
 /// Fichiers rangés dans le compartiment Appwrite du site.
 ///

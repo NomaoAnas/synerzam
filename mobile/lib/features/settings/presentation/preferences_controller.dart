@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/features/settings/domain/preferences.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/features/settings/domain/preferences.dart';
 
 /// Réglages lus au lancement, avant le premier affichage : pas de flash de
 /// thème. Fourni par `main()`.

@@ -1,5 +1,5 @@
-import 'package:rabanet/core/utils/text.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/core/utils/text.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
 enum DocumentSort { recent, popular, downloaded, title }
 

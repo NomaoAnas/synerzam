@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
 
 /// Cadre des cinq onglets. Chaque onglet garde sa pile et sa position.
 class AppShell extends StatelessWidget {

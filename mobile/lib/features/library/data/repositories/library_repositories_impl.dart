@@ -1,8 +1,8 @@
-import 'package:rabanet/core/data/error_mapping.dart';
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/features/library/data/datasources/library_remote_data_sources.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/domain/repositories/library_repositories.dart';
+import 'package:synerzam/core/data/error_mapping.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/features/library/data/datasources/library_remote_data_sources.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/repositories/library_repositories.dart';
 
 /// Dépôt de la bibliothèque : cache court, et traduction des erreurs.
 ///
@@ -39,14 +39,11 @@ class DocumentRepositoryImpl implements DocumentRepository {
       });
 
   @override
-  Future<Correction?> getCorrection(String exerciseId) => guard(() => _remote.fetchCorrection(exerciseId));
+  Future<Correction?> getCorrection(LibraryDocument exercise) => guard(() => _remote.fetchCorrection(exercise));
 
   @override
-  Future<List<LibraryDocument>> getAuthorDocuments(String authorId, {bool includePrivate = false}) =>
-      guard(() async {
-        final documents = await _remote.fetchByAuthor(authorId);
-        return includePrivate ? documents : documents.where((document) => !document.isPrivate).toList();
-      });
+  Future<List<LibraryDocument>> getAuthorDocuments(String authorId, {bool asAuthor = false}) =>
+      guard(() => _remote.fetchByAuthor(authorId, publicOnly: !asAuthor));
 
   @override
   Future<void> reportDocument({

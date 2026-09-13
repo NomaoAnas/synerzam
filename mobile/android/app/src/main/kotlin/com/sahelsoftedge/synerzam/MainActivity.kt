@@ -1,4 +1,4 @@
-package com.sahelsoftedge.rabanet
+package com.sahelsoftedge.synerzam
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -38,7 +38,7 @@ export const AuthLayout = ({ title, description, children, footer }: AuthLayoutP
       </div>
     </div>
 
-    <aside className="relative hidden overflow-hidden bg-surface lg:block" aria-label="Ce que propose RabaNet">
+    <aside className="relative hidden overflow-hidden bg-surface lg:block" aria-label="Ce que propose SynerZam">
       <DocumentWall />
 
       <div className="absolute inset-x-10 bottom-10 rounded-2xl border border-border bg-background/90 p-6 shadow-warm-lg backdrop-blur-md">

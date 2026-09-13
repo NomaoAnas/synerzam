@@ -16,7 +16,7 @@ class DefaultFirebaseOptions {
     return switch (defaultTargetPlatform) {
       TargetPlatform.android => android,
       TargetPlatform.iOS => ios,
-      _ => throw UnsupportedError('Plateforme non prise en charge par RabaNet.'),
+      _ => throw UnsupportedError('Plateforme non prise en charge par SynerZam.'),
     };
   }
 
@@ -29,10 +29,10 @@ class DefaultFirebaseOptions {
     storageBucket: 'studnet-99cac.firebasestorage.app',
   );
 
-  /// Application Android `com.sahelsoftedge.rabanet`, déclarée dans le projet.
+  /// Application Android `com.sahelsoftedge.synerzam`, déclarée dans le projet.
   static const android = FirebaseOptions(
     apiKey: 'AIzaSyBBuY4anlqhYwXjoZ-Zwn5CktPGFMM2RJY',
-    appId: '1:767682043722:android:f10d32d22e47a6239cabb3',
+    appId: '1:767682043722:android:aa4e6081183a75859cabb3',
     messagingSenderId: '767682043722',
     projectId: 'studnet-99cac',
     storageBucket: 'studnet-99cac.firebasestorage.app',

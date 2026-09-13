@@ -23,7 +23,7 @@ const Privacy = () => {
           <Card className="mb-6 border-border">
             <CardContent className="pt-6">
               <p className="text-muted-foreground leading-relaxed">
-                Chez RabaNet, nous prenons la protection de vos données personnelles très au sérieux. 
+                Chez SynerZam, nous prenons la protection de vos données personnelles très au sérieux. 
                 Cette politique de confidentialité explique comment nous collectons, utilisons, partageons 
                 et protégeons vos informations personnelles lorsque vous utilisez notre plateforme éducative.
               </p>

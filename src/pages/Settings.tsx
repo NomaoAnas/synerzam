@@ -204,7 +204,7 @@ const Settings = () => {
           
           // Supprimer la correction si elle existe
           if (exercise.correctionId) {
-            await deleteDoc(doc(db, 'corrections', exercise.correctionId));
+            await deleteDoc(doc(db, 'exercise_corrections', exercise.correctionId));
           }
         }
       }

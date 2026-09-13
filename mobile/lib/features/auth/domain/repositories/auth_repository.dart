@@ -1,4 +1,4 @@
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 
 /// Authentification et profil de l'utilisateur connecté.
 abstract interface class AuthRepository {

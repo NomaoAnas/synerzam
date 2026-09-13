@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/app/routes.dart';
-import 'package:rabanet/app/shell.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
-import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
-import 'package:rabanet/features/auth/presentation/screens/complete_profile_screen.dart';
-import 'package:rabanet/features/auth/presentation/screens/login_screen.dart';
-import 'package:rabanet/features/auth/presentation/screens/register_screen.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
-import 'package:rabanet/features/library/presentation/screens/author_screen.dart';
-import 'package:rabanet/features/library/presentation/screens/document_screen.dart';
-import 'package:rabanet/features/library/presentation/screens/explore_screen.dart';
-import 'package:rabanet/features/library/presentation/screens/home_screen.dart';
-import 'package:rabanet/features/library/presentation/screens/library_screen.dart';
-import 'package:rabanet/features/library/presentation/screens/reader_screen.dart';
-import 'package:rabanet/features/library/presentation/screens/search_screen.dart';
-import 'package:rabanet/features/settings/presentation/account_screen.dart';
-import 'package:rabanet/features/studio/presentation/screens/edit_document_screen.dart';
-import 'package:rabanet/features/studio/presentation/screens/publish_screen.dart';
-import 'package:rabanet/features/studio/presentation/screens/studio_screen.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/app/shell.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/auth/presentation/screens/complete_profile_screen.dart';
+import 'package:synerzam/features/auth/presentation/screens/login_screen.dart';
+import 'package:synerzam/features/auth/presentation/screens/register_screen.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/screens/author_screen.dart';
+import 'package:synerzam/features/library/presentation/screens/document_screen.dart';
+import 'package:synerzam/features/library/presentation/screens/explore_screen.dart';
+import 'package:synerzam/features/library/presentation/screens/home_screen.dart';
+import 'package:synerzam/features/library/presentation/screens/library_screen.dart';
+import 'package:synerzam/features/library/presentation/screens/reader_screen.dart';
+import 'package:synerzam/features/library/presentation/screens/search_screen.dart';
+import 'package:synerzam/features/settings/presentation/account_screen.dart';
+import 'package:synerzam/features/studio/presentation/screens/edit_document_screen.dart';
+import 'package:synerzam/features/studio/presentation/screens/publish_screen.dart';
+import 'package:synerzam/features/studio/presentation/screens/studio_screen.dart';
 
 final _rootNavigator = GlobalKey<NavigatorState>(debugLabel: 'racine');
 
@@ -81,7 +81,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: Routes.studio,
-              builder: (context, state) => const StudioScreen(),
+              builder: (context, state) => StudioScreen(
+                requestedVisibility: DocumentVisibility.values.asNameMap()[state.uri.queryParameters['visibility']],
+              ),
               routes: [
                 GoRoute(
                   path: 'publish',

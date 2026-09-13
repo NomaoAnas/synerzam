@@ -2,12 +2,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:rabanet/app/app.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/app/startup_error.dart';
-import 'package:rabanet/features/settings/data/preferences_repository_impl.dart';
-import 'package:rabanet/features/settings/presentation/preferences_controller.dart';
-import 'package:rabanet/firebase_options.dart';
+import 'package:synerzam/app/app.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/app/startup_error.dart';
+import 'package:synerzam/features/settings/data/preferences_repository_impl.dart';
+import 'package:synerzam/features/settings/presentation/preferences_controller.dart';
+import 'package:synerzam/firebase_options.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
@@ -33,7 +33,7 @@ Future<void> main() async {
         sharedPreferencesProvider.overrideWithValue(storage),
         initialPreferencesProvider.overrideWithValue(preferences),
       ],
-      child: const RabaNetApp(),
+      child: const SynerZamApp(),
     ),
   );
 }

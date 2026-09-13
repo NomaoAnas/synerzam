@@ -64,6 +64,7 @@ const CourseDetail = () => {
   }
 
   const isPrivate = course.visibility === 'private';
+  const isPersonal = course.visibility === 'personal';
   const isOwner = user?.id === course.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
@@ -134,6 +135,7 @@ const CourseDetail = () => {
             fileType={course.typeFile}
             publishedAt={course.publishedAt || course.createdAt}
             isPrivate={isPrivate}
+            isPersonal={isPersonal}
             authorId={course.teacherId}
             authorName={course.teacherName}
             authorAvatar={course.teacherAvatar}
@@ -149,8 +151,8 @@ const CourseDetail = () => {
                 onUnlock={() => setCodeModalOpen(true)}
                 onDownload={handleDownload}
                 onLike={handleLike}
-                onShare={() => shareCurrentPage(course.title, course.description)}
-                onReport={() => setReportOpen(true)}
+                onShare={isPersonal ? undefined : () => shareCurrentPage(course.title, course.description)}
+                onReport={isPersonal ? undefined : () => setReportOpen(true)}
               />
             }
           />
@@ -209,6 +211,7 @@ const CourseDetail = () => {
             updatedAt={course.updatedAt}
             isDownloadable={course.isDownloadable}
             isPrivate={isPrivate}
+            isPersonal={isPersonal}
           />
           <SimilarDocuments kind="course" discipline={course.discipline} excludeId={course.id} />
         </aside>

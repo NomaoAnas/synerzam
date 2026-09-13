@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
 
-/// Logotype RabaNet : le monogramme, suivi du nom.
-class RabaNetLogo extends StatelessWidget {
-  const RabaNetLogo({super.key, this.size = 34, this.showName = true});
+/// Logotype SynerZam : le monogramme, suivi du nom.
+class SynerZamLogo extends StatelessWidget {
+  const SynerZamLogo({super.key, this.size = 34, this.showName = true});
 
   final double size;
   final bool showName;
@@ -16,7 +16,7 @@ class RabaNetLogo extends StatelessWidget {
           if (showName) ...[
             SizedBox(width: size * .25),
             Text(
-              'RabaNet',
+              'SynerZam',
               style: AppTheme.serif(
                 fontSize: size * .62,
                 fontWeight: FontWeight.w600,

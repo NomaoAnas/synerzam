@@ -1,49 +1,40 @@
-import { collection, doc, addDoc, updateDoc, increment, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 
-const REPORTS_COLLECTION = 'signalements';
+/**
+ * Signalements, dans la collection `reports` : c'est elle que prévoient les
+ * règles Firestore, et celle qu'utilise l'application mobile. L'auteur du
+ * signalement doit être l'utilisateur connecté, et la date un horodatage
+ * serveur.
+ */
+const REPORTS_COLLECTION = 'reports';
 
 export type ContentType = 'course' | 'exercise' | 'test';
 
-export interface ReportData {
-  contentType: ContentType;
-  contentId: string;
-  userId: string;
-  userName: string;
-  reason: string;
-  createdAt: string;
-}
-
 export const reportService = {
   /**
-   * Signaler un contenu (cours, exercice ou test)
+   * Signaler un contenu (cours, exercice ou sujet).
+   *
+   * Le compteur du document signalé n'est plus incrémenté ici : seul son
+   * auteur a le droit de modifier le document.
    */
   async reportContent(
     contentType: ContentType,
     contentId: string,
     userId: string,
     userName: string,
-    reason: string
+    reason: string,
+    contentTitle?: string
   ): Promise<void> {
     try {
-      // Créer le signalement
-      const reportData: ReportData = {
+      await addDoc(collection(db, REPORTS_COLLECTION), {
+        reporterId: userId,
+        reporterName: userName,
         contentType,
         contentId,
-        userId,
-        userName,
+        ...(contentTitle ? { contentTitle } : {}),
         reason,
-        createdAt: Timestamp.now().toDate().toISOString(),
-      };
-
-      await addDoc(collection(db, REPORTS_COLLECTION), reportData);
-
-      // Incrémenter le compteur reportCount dans le document signalé
-      const collectionName = contentType === 'course' ? 'courses' : contentType === 'exercise' ? 'exercises' : 'tests';
-      const contentRef = doc(db, collectionName, contentId);
-      
-      await updateDoc(contentRef, {
-        reportCount: increment(1),
+        createdAt: serverTimestamp(),
       });
     } catch (error) {
       console.error('Error reporting content:', error);

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 
 extension UserRoleLabels on UserRole {
   String get label => switch (this) {

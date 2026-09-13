@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/app/config/app_config.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/app/routes.dart';
-import 'package:rabanet/core/presentation/launch.dart';
-import 'package:rabanet/core/presentation/widgets/common.dart';
-import 'package:rabanet/core/presentation/widgets/feedback.dart';
-import 'package:rabanet/core/theme/app_colors.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
-import 'package:rabanet/features/auth/presentation/labels.dart';
-import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
-import 'package:rabanet/features/settings/domain/preferences.dart';
-import 'package:rabanet/features/settings/presentation/preferences_controller.dart';
+import 'package:synerzam/app/config/app_config.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/core/presentation/launch.dart';
+import 'package:synerzam/core/presentation/widgets/common.dart';
+import 'package:synerzam/core/presentation/widgets/feedback.dart';
+import 'package:synerzam/core/theme/app_colors.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/presentation/labels.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/settings/domain/preferences.dart';
+import 'package:synerzam/features/settings/presentation/preferences_controller.dart';
 
 /// Compte : le profil, l'apparence de l'application, et le reste.
 class AccountScreen extends ConsumerWidget {
@@ -49,6 +49,14 @@ class AccountScreen extends ConsumerWidget {
                   ),
                   const Divider(indent: 56),
                   ListTile(
+                    leading: const Icon(Icons.lock_person_outlined),
+                    title: const Text('Ma bibliothèque personnelle'),
+                    subtitle: const Text('Mes documents visibles par moi seul'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.go(Routes.personalLibrary),
+                  ),
+                  const Divider(indent: 56),
+                  ListTile(
                     leading: const Icon(Icons.badge_outlined),
                     title: const Text('Mon profil public'),
                     trailing: const Icon(Icons.chevron_right_rounded),
@@ -66,7 +74,7 @@ class AccountScreen extends ConsumerWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.language_rounded),
-                  title: const Text('RabaNet sur le web'),
+                  title: const Text('SynerZam sur le web'),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: () => openExternal(context, AppConfig.webBaseUrl),
                 ),
@@ -164,7 +172,7 @@ class _SignInCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Rejoignez RabaNet',
+            'Rejoignez SynerZam',
             style: AppTheme.serif(fontSize: 22, fontWeight: FontWeight.w600, color: colors.inkForeground),
           ),
           const SizedBox(height: 6),

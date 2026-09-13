@@ -24,13 +24,14 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
 import { Discipline, FileType, MediaItem } from '@/types';
+import { VISIBILITY_OPTIONS } from '@/lib/visibility';
 
 const courseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
   description: z.string().optional(),
   discipline: z.string().min(1, 'Sélectionnez une discipline'),
   typeFile: z.string().min(1, 'Sélectionnez un type de fichier'),
-  visibility: z.enum(['public', 'private']),
+  visibility: z.enum(['public', 'private', 'personal']),
   isDownloadable: z.boolean(),
   invitationCode: z.string().optional(),
 });
@@ -52,7 +53,6 @@ const disciplines: { value: Discipline; label: string }[] = [
 ];
 
 const fileTypes: { value: FileType; label: string }[] = [
-  { value: 'video', label: 'Vidéo' },
   { value: 'pdf', label: 'PDF' },
   { value: 'document', label: 'Document' },
   { value: 'image', label: 'Image' },
@@ -420,7 +420,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                     multiple
                     onChange={handleMediaFilesChange}
                     className="hidden"
-                    accept="video/*,application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx"
+                    accept="application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.txt"
                   />
                   <label htmlFor="mediaFiles" className="cursor-pointer">
                     <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
@@ -428,7 +428,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                       Cliquez pour ajouter des fichiers
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      PDF, vidéos, images, documents...
+                      PDF, images, audio, documents… Les vidéos se partagent par un lien YouTube.
                     </p>
                   </label>
                 </div>
@@ -577,15 +577,27 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
               {/* Paramètres de visibilité et téléchargement */}
               <div className="space-y-4 pt-6 border-t">
                 <div className="space-y-4">
-                  <Label>Visibilité</Label>
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      checked={visibility === 'private'}
-                      onCheckedChange={(checked) => setValue('visibility', checked ? 'private' : 'public')}
-                    />
-                    <Label className="font-normal">
-                      {visibility === 'private' ? 'Privé' : 'Public'}
-                    </Label>
+                  <Label>Diffusion</Label>
+                  <div role="radiogroup" aria-label="Diffusion" className="grid gap-2">
+                    {VISIBILITY_OPTIONS.map((option) => (
+                      <label
+                        key={option.value}
+                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${visibility === option.value ? 'border-primary bg-accent' : 'border-border hover:bg-surface'}`}
+                      >
+                        <input
+                          type="radio"
+                          name="visibility"
+                          value={option.value}
+                          checked={visibility === option.value}
+                          onChange={() => setValue('visibility', option.value)}
+                          className="mt-1 accent-primary"
+                        />
+                        <span>
+                          <span className="block text-sm font-medium">{option.label}</span>
+                          <span className="block text-xs text-muted-foreground">{option.description}</span>
+                        </span>
+                      </label>
+                    ))}
                   </div>
 
                   {visibility === 'private' && (

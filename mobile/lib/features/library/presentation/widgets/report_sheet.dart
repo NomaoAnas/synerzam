@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
 
 /// Motif de signalement choisi, précisé au besoin ; `null` si l'utilisateur renonce.
 Future<String?> showReportSheet(BuildContext context) => showModalBottomSheet<String>(

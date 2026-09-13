@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
-import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
-import 'package:rabanet/features/auth/presentation/widgets/profile_fields.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/auth/presentation/widgets/profile_fields.dart';
 
-/// Première connexion avec Google : on complète le profil RabaNet.
+/// Première connexion avec Google : on complète le profil SynerZam.
 class CompleteProfileScreen extends ConsumerStatefulWidget {
   const CompleteProfileScreen({super.key});
 

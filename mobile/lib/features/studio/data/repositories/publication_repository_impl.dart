@@ -1,9 +1,9 @@
-import 'package:rabanet/core/data/error_mapping.dart';
-import 'package:rabanet/features/library/data/datasources/library_remote_data_sources.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/studio/data/datasources/publication_remote_data_source.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
-import 'package:rabanet/features/studio/domain/repositories/studio_repositories.dart';
+import 'package:synerzam/core/data/error_mapping.dart';
+import 'package:synerzam/features/library/data/datasources/library_remote_data_sources.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/studio/data/datasources/publication_remote_data_source.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
 
 class PublicationRepositoryImpl implements PublicationRepository {
   PublicationRepositoryImpl(this._publications, this._documents, {this.onChanged});
@@ -15,7 +15,7 @@ class PublicationRepositoryImpl implements PublicationRepository {
   final void Function()? onChanged;
 
   @override
-  Future<List<LibraryDocument>> getMyDocuments(String authorId) => guard(() => _documents.fetchByAuthor(authorId));
+  Future<List<LibraryDocument>> getMyDocuments(String authorId) => guard(() => _documents.fetchByAuthor(authorId, publicOnly: false));
 
   @override
   Future<String> createDocument(NewDocument document) => _write(() => _publications.create(document));

@@ -1,6 +1,6 @@
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
-import 'package:rabanet/features/auth/domain/repositories/auth_repository.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/domain/repositories/auth_repository.dart';
 
 final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 

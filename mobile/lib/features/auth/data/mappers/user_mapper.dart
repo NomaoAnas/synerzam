@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 
 /// Profils de la collection `users`, sous la forme du site.
 class UserMapper {

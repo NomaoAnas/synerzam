@@ -3,11 +3,12 @@ import { Exercise, ExerciseCorrection, Discipline } from '../types';
 import { exerciseService, CreateExerciseData, CreateCorrectionData } from '../services/exerciseService';
 import { collection, query, where, orderBy, onSnapshot, limit as fbLimit, type QueryConstraint } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { SHARED_VISIBILITIES } from '../lib/visibility';
 
 interface ExerciseStore {
   /** Exercices publics : accueil, listes, recherche, profils. */
   exercises: Exercise[];
-  /** Exercices de l'enseignant connecté : tableau de bord, paramètres. */
+  /** Exercices de l'enseignant connecté, personnels compris : Studio, paramètres. */
   teacherExercises: Exercise[];
   /** Horodatage du dernier chargement de la liste publique. */
   publicLoadedAt: number;
@@ -22,7 +23,8 @@ interface ExerciseStore {
   createCorrection: (exerciseId: string, correctionData: CreateCorrectionData, teacherId: string) => Promise<string>;
   fetchExercise: (exerciseId: string) => Promise<void>;
   fetchCorrection: (correctionId: string) => Promise<void>;
-  fetchCorrectionByExerciseId: (exerciseId: string) => Promise<void>;
+  /** `ownerId` : l'auteur, pour la correction d'un exercice personnel. */
+  fetchCorrectionByExerciseId: (exerciseId: string, ownerId?: string) => Promise<void>;
   fetchPublicExercises: (disciplineFilter?: Discipline, limitCount?: number) => Promise<void>;
   fetchTeacherExercises: (teacherId: string) => Promise<void>;
   fetchExerciseByInvitationCode: (code: string) => Promise<void>;
@@ -98,10 +100,10 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     }
   },
 
-  fetchCorrectionByExerciseId: async (exerciseId) => {
+  fetchCorrectionByExerciseId: async (exerciseId, ownerId) => {
     set({ loading: true, error: null });
     try {
-      const correction = await exerciseService.getCorrectionByExerciseId(exerciseId);
+      const correction = await exerciseService.getCorrectionByExerciseId(exerciseId, ownerId);
       set({ currentCorrection: correction, loading: false });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch correction';
@@ -116,7 +118,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     if (exercises.length > 0 && !disciplineFilter && !limitCount && Date.now() - publicLoadedAt < 60_000) {
       return;
     }
-    
+
     set({ loading: true, error: null });
     try {
       const exercises = await exerciseService.getAllExercises(disciplineFilter, limitCount);
@@ -131,7 +133,9 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     const { unsubscribe } = get();
     if (unsubscribe) unsubscribe();
 
+    // Jamais les documents personnels : les règles refuseraient la requête.
     const constraints: QueryConstraint[] = [
+      where('visibility', 'in', SHARED_VISIBILITIES),
       orderBy('publishedAt', 'desc')
     ];
 
@@ -144,7 +148,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     }
 
     const q = query(collection(db, 'exercises'), ...constraints);
-    
+
     const unsub = onSnapshot(q, (snapshot) => {
       const exercises = snapshot.docs.map(doc => ({
         id: doc.id,
@@ -169,7 +173,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
       where('teacherId', '==', teacherId),
       orderBy('publishedAt', 'desc')
     );
-    
+
     const unsub = onSnapshot(q, (snapshot) => {
       const exercises = snapshot.docs.map(doc => ({
         id: doc.id,
@@ -211,16 +215,22 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await exerciseService.updateExercise(exerciseId, updates);
-      
+
       // Update local state
       const { currentExercise } = get();
       if (currentExercise?.id === exerciseId) {
         set({ currentExercise: { ...currentExercise, ...updates }, loading: false });
       }
-      
+
+      // Un exercice devenu personnel quitte la liste publique.
       const patch = (list: Exercise[]) =>
         list.map((exercise) => (exercise.id === exerciseId ? { ...exercise, ...updates } : exercise));
-      set({ exercises: patch(get().exercises), teacherExercises: patch(get().teacherExercises), loading: false });
+      set({
+        exercises: patch(get().exercises).filter((exercise) => exercise.visibility !== 'personal'),
+        teacherExercises: patch(get().teacherExercises),
+        publicLoadedAt: 0,
+        loading: false,
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to update exercise';
       set({ loading: false, error: errorMessage });
@@ -232,7 +242,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await exerciseService.updateCorrection(correctionId, updates);
-      
+
       // Update local state
       const { currentCorrection } = get();
       if (currentCorrection?.id === correctionId) {
@@ -249,7 +259,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await exerciseService.deleteExercise(exerciseId);
-      
+
       // Update local state
       const { exercises, teacherExercises } = get();
       set({

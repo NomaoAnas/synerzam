@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:rabanet/core/data/error_mapping.dart';
-import 'package:rabanet/features/auth/data/datasources/auth_remote_data_source.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
-import 'package:rabanet/features/auth/domain/repositories/auth_repository.dart';
+import 'package:synerzam/core/data/error_mapping.dart';
+import 'package:synerzam/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/domain/repositories/auth_repository.dart';
 
 class AuthRepositoryImpl implements AuthRepository, UserRepository {
   AuthRepositoryImpl(this._remote);

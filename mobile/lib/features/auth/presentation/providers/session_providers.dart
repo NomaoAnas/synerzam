@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 
 /// Session en cours, tenue à jour en continu.
 final sessionProvider = StreamProvider<AuthSession>((ref) => ref.watch(watchSessionProvider).call());

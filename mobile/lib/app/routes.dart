@@ -1,4 +1,4 @@
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
 /// Adresses de l'application. Les écrans construisent leurs liens ici, sans
 /// connaître le routeur.
@@ -15,6 +15,9 @@ class Routes {
   static const register = '/register';
   static const completeProfile = '/complete-profile';
   static const publish = '/studio/publish';
+
+  /// Le Studio, filtré sur les documents visibles par leur auteur seul.
+  static const personalLibrary = '/studio?visibility=personal';
 
   static String libraryOf(DocumentKind kind) => '$library?kind=${kind.name}';
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
-import 'package:rabanet/features/auth/presentation/labels.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/presentation/labels.dart';
 
 /// Choix du profil : enseignant, étudiant, élève.
 class RolePicker extends StatelessWidget {

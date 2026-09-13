@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/app/routes.dart';
-import 'package:rabanet/core/presentation/widgets/common.dart';
-import 'package:rabanet/core/presentation/widgets/skeleton.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/core/utils/formatters.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
-import 'package:rabanet/features/library/presentation/widgets/document_thumb.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/core/presentation/widgets/common.dart';
+import 'package:synerzam/core/presentation/widgets/skeleton.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/utils/formatters.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
 
 /// Carte verticale d'un rayon : la page, puis le titre et la matière.
 class DocumentCard extends StatelessWidget {
@@ -141,7 +141,8 @@ class DocumentTile extends StatelessWidget {
                           color: colors.success,
                           background: colors.success.withValues(alpha: .1),
                         ),
-                      if (document.isPrivate) Tag(label: 'Privé', icon: Icons.lock_outline_rounded),
+                      if (document.visibility != DocumentVisibility.public)
+                        Tag(label: document.visibility.label, icon: document.visibility.icon),
                       if (stats != null && (stats!.views > 0 || stats!.downloads > 0)) _Counters(stats: stats!),
                     ],
                   ),

@@ -1,17 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rabanet/app/di.dart';
-import 'package:rabanet/app/routes.dart';
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/core/presentation/widgets/common.dart';
-import 'package:rabanet/core/presentation/widgets/feedback.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
-import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/providers/library_providers.dart';
-import 'package:rabanet/features/library/presentation/widgets/document_thumb.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/presentation/widgets/common.dart';
+import 'package:synerzam/core/presentation/widgets/feedback.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
+import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
 
 /// Connexion : email et mot de passe, ou Google.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -132,7 +132,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Align(alignment: Alignment.centerLeft, child: RabaNetLogo(size: 26)),
+                    const Align(alignment: Alignment.centerLeft, child: SynerZamLogo(size: 26)),
                     const SizedBox(height: 12),
                     Text('Bon retour parmi nous', style: context.text.headlineMedium),
                     const SizedBox(height: 4),

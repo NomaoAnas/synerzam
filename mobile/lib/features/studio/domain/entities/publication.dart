@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
 /// Fichier choisi sur l'appareil, avant envoi.
 class LocalFile {
@@ -117,6 +117,7 @@ class NewCorrection {
     required this.format,
     required this.media,
     required this.authorId,
+    this.visibility = DocumentVisibility.public,
   });
 
   final String title;
@@ -125,6 +126,9 @@ class NewCorrection {
   final DocumentFormat format;
   final List<MediaItem> media;
   final String authorId;
+
+  /// Personnelle quand l'exercice l'est ; partagée sinon.
+  final DocumentVisibility visibility;
 }
 
 /// Modifications apportées à un document déjà publié.

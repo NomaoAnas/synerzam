@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/core/utils/youtube.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
-import 'package:rabanet/features/studio/domain/repositories/studio_repositories.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/utils/youtube.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
 
 /// Code d'accès d'un document privé : huit caractères faciles à dicter.
 String generateInvitationCode([Random? random]) {
@@ -117,6 +117,10 @@ class PublishDocument {
           format: draft.format,
           media: correctionMedia,
           authorId: author.id,
+          // La correction d'un document personnel reste personnelle, comme lui.
+          visibility: draft.visibility == DocumentVisibility.personal
+              ? DocumentVisibility.personal
+              : DocumentVisibility.public,
         ),
       );
     }

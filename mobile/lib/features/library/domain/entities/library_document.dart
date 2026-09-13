@@ -1,7 +1,7 @@
-import 'package:rabanet/core/utils/youtube.dart';
-import 'package:rabanet/features/library/domain/entities/classification.dart';
+import 'package:synerzam/core/utils/youtube.dart';
+import 'package:synerzam/features/library/domain/entities/classification.dart';
 
-export 'package:rabanet/features/library/domain/entities/classification.dart';
+export 'package:synerzam/features/library/domain/entities/classification.dart';
 
 enum MediaSource { upload, externalLink, youtube }
 
@@ -87,6 +87,7 @@ class LibraryDocument {
   final ExamInfo? exam;
 
   bool get isPrivate => visibility == DocumentVisibility.private;
+  bool get isPersonal => visibility == DocumentVisibility.personal;
   bool get isExam => kind == DocumentKind.exam;
   bool get isCourse => kind == DocumentKind.course;
 

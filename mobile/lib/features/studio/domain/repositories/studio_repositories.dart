@@ -1,5 +1,5 @@
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
 
 /// Écriture des documents d'un auteur.
 abstract interface class PublicationRepository {

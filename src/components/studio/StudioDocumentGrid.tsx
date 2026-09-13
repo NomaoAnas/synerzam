@@ -18,12 +18,13 @@ import type { ContentStatsMap } from '@/hooks/useContentStats';
 import type { Course, Exercise } from '@/types';
 import { cn } from '@/lib/utils';
 
-type Visibility = 'all' | 'public' | 'private';
+type Visibility = 'all' | 'public' | 'private' | 'personal';
 
 const VISIBILITY: { value: Visibility; label: string }[] = [
   { value: 'all', label: 'Tous' },
   { value: 'public', label: 'Publics' },
   { value: 'private', label: 'Privés' },
+  { value: 'personal', label: 'Personnels' },
 ];
 
 interface StudioDocumentGridProps<T extends Course | Exercise> {
@@ -54,7 +55,7 @@ const dateOf = (item: Course | Exercise) => new Date(item.publishedAt || item.cr
 /**
  * Documents d'un auteur, en cartes.
  *
- * Une recherche et un filtre public/privé suffisent à retrouver un document
+ * Une recherche et un filtre de diffusion (public, privé, personnel) suffisent à retrouver un document
  * dans son propre fonds ; les plus récents viennent en premier.
  */
 export function StudioDocumentGrid<T extends Course | Exercise>({
@@ -81,8 +82,7 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
     const term = normalize(query.trim());
     return items
       .filter((item) => {
-        if (visibility === 'private' && item.visibility !== 'private') return false;
-        if (visibility === 'public' && item.visibility === 'private') return false;
+        if (visibility !== 'all' && (item.visibility ?? 'public') !== visibility) return false;
         return !term || normalize(`${item.title} ${item.description ?? ''}`).includes(term);
       })
       .sort((a, b) => dateOf(b) - dateOf(a));
@@ -198,7 +198,7 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
                 fileType={item.typeFile}
                 thumbnail={resolveThumbnail(item)}
                 publishedAt={item.publishedAt || item.createdAt}
-                isPrivate={item.visibility === 'private'}
+                visibility={item.visibility ?? 'public'}
                 hasCorrection={'hasCorrection' in item ? item.hasCorrection : undefined}
                 examLabel={examLabelFor?.(item)}
                 stats={stats[item.id]}

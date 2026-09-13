@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:rabanet/features/auth/data/datasources/auth_remote_data_source.dart';
-import 'package:rabanet/features/auth/data/mappers/user_mapper.dart';
-import 'package:rabanet/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/features/auth/data/datasources/auth_remote_data_source.dart';
+import 'package:synerzam/features/auth/data/mappers/user_mapper.dart';
+import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 
 /// Authentification Firebase et profils dans la collection `users`, comme le site.
 class FirebaseAuthDataSource implements AuthRemoteDataSource {

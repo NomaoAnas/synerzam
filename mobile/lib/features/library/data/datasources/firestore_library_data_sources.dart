@@ -1,15 +1,17 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:rabanet/features/library/data/datasources/library_remote_data_sources.dart';
-import 'package:rabanet/features/library/data/mappers/document_mapper.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/data/datasources/library_remote_data_sources.dart';
+import 'package:synerzam/features/library/data/mappers/document_mapper.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
 /// Bibliothèque lue dans Firestore, avec les mêmes requêtes que le site.
 ///
-/// Les listes sont triées par date sans autre condition : Firestore n'exige
-/// alors aucun index composite. Les filtres (matière, visibilité…) se font
-/// ensuite en mémoire, comme sur le site.
+/// Les documents personnels sont protégés par les règles de la base : une
+/// requête qui pourrait en renvoyer à un autre que leur auteur est refusée en
+/// bloc. Chaque lecture partagée précise donc les visibilités qu'elle vise ;
+/// le tri par date s'appuie sur l'index `visibility` + `publishedAt` déclaré
+/// dans `firestore.indexes.json`.
 class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
   FirestoreDocumentDataSource(this._db);
 
@@ -18,11 +20,19 @@ class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
   /// Plafond par collection : large devant le fonds actuel.
   static const _libraryLimit = 500;
 
+  static final _shared = [for (final visibility in DocumentVisibility.shared) visibility.name];
+
+  Query<Map<String, dynamic>> _sharedLibrary(String collection) => _db
+      .collection(collection)
+      .where('visibility', whereIn: _shared)
+      .orderBy('publishedAt', descending: true)
+      .limit(_libraryLimit);
+
   @override
   Future<List<LibraryDocument>> fetchLibrary() async {
     final snapshots = await Future.wait([
-      _db.collection(DocumentMapper.courses).orderBy('publishedAt', descending: true).limit(_libraryLimit).get(),
-      _db.collection(DocumentMapper.exercises).orderBy('publishedAt', descending: true).limit(_libraryLimit).get(),
+      _sharedLibrary(DocumentMapper.courses).get(),
+      _sharedLibrary(DocumentMapper.exercises).get(),
     ]);
     return [
       for (final doc in snapshots[0].docs) DocumentMapper.fromFirestore(DocumentMapper.courses, doc.id, doc.data()),
@@ -38,21 +48,31 @@ class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
     return data == null ? null : DocumentMapper.fromFirestore(collection, snapshot.id, data);
   }
 
+  /// La correction d'un document personnel se lit en tant qu'auteur ; les
+  /// autres, parmi les corrections partagées.
   @override
-  Future<Correction?> fetchCorrection(String exerciseId) async {
-    final snapshot =
-        await _db.collection(DocumentMapper.corrections).where('exerciseId', isEqualTo: exerciseId).limit(1).get();
+  Future<Correction?> fetchCorrection(LibraryDocument exercise) async {
+    var query = _db.collection(DocumentMapper.corrections).where('exerciseId', isEqualTo: exercise.id);
+    query = exercise.isPersonal
+        ? query.where('teacherId', isEqualTo: exercise.author.id)
+        : query.where('visibility', whereIn: _shared);
+    final snapshot = await query.limit(1).get();
     if (snapshot.docs.isEmpty) return null;
     final doc = snapshot.docs.first;
     return DocumentMapper.correctionFromFirestore(doc.id, doc.data());
   }
 
   @override
-  Future<List<LibraryDocument>> fetchByAuthor(String authorId) async {
-    // Une seule condition d'égalité, sans tri : aucun index requis. On trie ensuite.
+  Future<List<LibraryDocument>> fetchByAuthor(String authorId, {required bool publicOnly}) async {
+    // Des égalités seulement, sans tri : aucun index composite. On trie ensuite.
+    Query<Map<String, dynamic>> byAuthor(String collection) {
+      final query = _db.collection(collection).where('teacherId', isEqualTo: authorId);
+      return publicOnly ? query.where('visibility', isEqualTo: DocumentVisibility.public.name) : query;
+    }
+
     final snapshots = await Future.wait([
-      _db.collection(DocumentMapper.courses).where('teacherId', isEqualTo: authorId).get(),
-      _db.collection(DocumentMapper.exercises).where('teacherId', isEqualTo: authorId).get(),
+      byAuthor(DocumentMapper.courses).get(),
+      byAuthor(DocumentMapper.exercises).get(),
     ]);
     return [
       for (final doc in snapshots[0].docs) DocumentMapper.fromFirestore(DocumentMapper.courses, doc.id, doc.data()),

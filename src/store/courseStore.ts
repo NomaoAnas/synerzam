@@ -3,11 +3,12 @@ import { Course, Discipline } from '../types';
 import { courseService, CreateCourseData } from '../services/courseService';
 import { collection, query, where, orderBy, onSnapshot, limit as fbLimit, type QueryConstraint } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { SHARED_VISIBILITIES } from '../lib/visibility';
 
 interface CourseStore {
   /** Documents publics : accueil, listes, recherche, profils. */
   courses: Course[];
-  /** Documents de l'enseignant connecté : tableau de bord, paramètres. */
+  /** Documents de l'enseignant connecté, personnels compris : Studio, paramètres. */
   teacherCourses: Course[];
   /** Horodatage du dernier chargement de la liste publique. */
   publicLoadedAt: number;
@@ -74,7 +75,7 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     if (courses.length > 0 && !disciplineFilter && !limitCount && Date.now() - publicLoadedAt < 60_000) {
       return;
     }
-    
+
     set({ loading: true, error: null });
     try {
       const courses = await courseService.getAllCourses(disciplineFilter, limitCount);
@@ -89,7 +90,9 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     const { unsubscribe } = get();
     if (unsubscribe) unsubscribe();
 
+    // Jamais les documents personnels : les règles refuseraient la requête.
     const constraints: QueryConstraint[] = [
+      where('visibility', 'in', SHARED_VISIBILITIES),
       orderBy('publishedAt', 'desc')
     ];
 
@@ -102,7 +105,7 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     }
 
     const q = query(collection(db, 'courses'), ...constraints);
-    
+
     const unsub = onSnapshot(q, (snapshot) => {
       const courses = snapshot.docs.map(doc => ({
         id: doc.id,
@@ -127,7 +130,7 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
       where('teacherId', '==', teacherId),
       orderBy('publishedAt', 'desc')
     );
-    
+
     const unsub = onSnapshot(q, (snapshot) => {
       const courses = snapshot.docs.map(doc => ({
         id: doc.id,
@@ -169,16 +172,22 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await courseService.updateCourse(courseId, teacherId, updates);
-      
+
       // Update local state
       const { currentCourse } = get();
       if (currentCourse?.id === courseId) {
         set({ currentCourse: { ...currentCourse, ...updates }, loading: false });
       }
-      
+
+      // Un cours devenu personnel quitte la liste publique.
       const patch = (list: Course[]) =>
         list.map((course) => (course.id === courseId ? { ...course, ...updates } : course));
-      set({ courses: patch(get().courses), teacherCourses: patch(get().teacherCourses), loading: false });
+      set({
+        courses: patch(get().courses).filter((course) => course.visibility !== 'personal'),
+        teacherCourses: patch(get().teacherCourses),
+        publicLoadedAt: 0,
+        loading: false,
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to update course';
       set({ loading: false, error: errorMessage });
@@ -190,7 +199,7 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await courseService.deleteCourse(courseId, teacherId);
-      
+
       // Update local state
       const { courses, teacherCourses } = get();
       set({
@@ -233,10 +242,10 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
   toggleLike: async (courseId, userId) => {
     try {
       const result = await courseService.toggleLike(courseId, userId);
-      
+
       // Les statistiques sont maintenant séparées, pas besoin de mettre à jour le cours
       // Si nécessaire, on pourrait récupérer les statistiques séparément
-      
+
       return result;
     } catch (error) {
       console.error('Failed to toggle like:', error);

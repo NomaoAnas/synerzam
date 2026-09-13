@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
-import 'package:rabanet/features/studio/domain/repositories/studio_repositories.dart';
-import 'package:rabanet/features/studio/domain/usecases/publish_document.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
+import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
 
 /// Doublures : le cas d'usage se teste sans Firebase ni Appwrite, uniquement
 /// à travers les contrats du domaine.

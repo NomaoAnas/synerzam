@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useCourseStore } from '@/store/courseStore';
-import { Course } from '@/types';
+import { ContentVisibility, Course } from '@/types';
+import { VISIBILITY_OPTIONS } from '@/lib/visibility';
 import { toast } from 'sonner';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
 
@@ -31,17 +32,17 @@ interface EditCourseModalProps {
 export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditCourseModalProps) => {
   const { updateCourse } = useCourseStore();
   const [loading, setLoading] = useState(false);
-  
+
   const [title, setTitle] = useState(course.title);
   const [description, setDescription] = useState(course.description || '');
-  const [visibility, setVisibility] = useState<'public' | 'private'>(course.visibility);
+  const [visibility, setVisibility] = useState<ContentVisibility>(course.visibility);
   const [invitationCode, setInvitationCode] = useState(course.invitationCode || '');
   const [isDownloadable, setIsDownloadable] = useState(course.isDownloadable);
-  
+
   // Files management
   const [existingFiles, setExistingFiles] = useState(course.mediaItems || []);
   const [newFiles, setNewFiles] = useState<File[]>([]);
-  
+
   // External links
   const [existingLinks, setExistingLinks] = useState(course.externalLinks || []);
   const [newLink, setNewLink] = useState('');
@@ -61,9 +62,10 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   }, [open, course]);
 
   // Générer automatiquement un code d'accès si la visibilité passe à privé
-  const handleVisibilityChange = (value: 'public' | 'private') => {
-    setVisibility(value);
-    if (value === 'private' && !invitationCode) {
+  const handleVisibilityChange = (value: string) => {
+    const next = value as ContentVisibility;
+    setVisibility(next);
+    if (next === 'private' && !invitationCode) {
       const newCode = generateAccessCode();
       setInvitationCode(newCode);
       toast.info(`Code d'accès généré : ${newCode}`);
@@ -73,7 +75,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const handleRemoveExistingFile = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
     const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
-    
+
     if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
@@ -84,7 +86,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const handleRemoveNewFile = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
     const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
-    
+
     if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
@@ -95,7 +97,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const handleRemoveExistingLink = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
     const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
-    
+
     if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
@@ -140,7 +142,15 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
       };
 
       await updateCourse(course.id, course.teacherId, updates);
-      toast.success('Cours modifié avec succès');
+      toast.success(
+        visibility === course.visibility
+          ? 'Cours modifié avec succès'
+          : visibility === 'personal'
+            ? 'Rangé dans votre bibliothèque personnelle'
+            : visibility === 'private'
+              ? 'Désormais accessible avec un code'
+              : 'Publié dans la bibliothèque'
+      );
       onOpenChange(false);
       onSuccess?.();
     } catch (error) {
@@ -183,24 +193,21 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             />
           </div>
 
-          {/* Visibility */}
+          {/* Diffusion : publique, privée avec code, ou personnelle */}
           <div className="space-y-2">
-            <Label>Visibilité *</Label>
-            <RadioGroup value={visibility} onValueChange={handleVisibilityChange}>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="public" id="public" />
-                <Label htmlFor="public" className="font-normal cursor-pointer">
-                  Public - Visible par tous
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="private" id="private" />
-                <Label htmlFor="private" className="font-normal cursor-pointer">
-                  Privé - Accessible uniquement avec un code
-                </Label>
-              </div>
+            <Label>Diffusion *</Label>
+            <RadioGroup value={visibility} onValueChange={handleVisibilityChange} className="gap-3">
+              {VISIBILITY_OPTIONS.map((option) => (
+                <div key={option.value} className="flex items-start space-x-2">
+                  <RadioGroupItem value={option.value} id={`course-visibility-${option.value}`} className="mt-0.5" />
+                  <Label htmlFor={`course-visibility-${option.value}`} className="cursor-pointer font-normal">
+                    <span className="font-medium">{option.label}</span>
+                    <span className="block text-sm text-muted-foreground">{option.description}</span>
+                  </Label>
+                </div>
+              ))}
             </RadioGroup>
-            
+
             {/* Afficher le code d'invitation si privé */}
             {visibility === 'private' && invitationCode && (
               <div className="mt-3 p-3 bg-warning/10 border border-warning/25 rounded-lg">
@@ -275,6 +282,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
               <Input
                 type="file"
                 multiple
+                accept="application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.txt"
                 onChange={(e) => handleAddFiles(e.target.files)}
                 className="flex-1"
               />

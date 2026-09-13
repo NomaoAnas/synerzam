@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/features/library/domain/repositories/download_service.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/features/library/domain/repositories/download_service.dart';
 
 /// Fichiers enregistrés dans le dossier de l'application : aucune permission
 /// de stockage n'est nécessaire, et ils restent consultables hors ligne.
@@ -33,7 +33,7 @@ class DioDownloadService implements DownloadService {
   @override
   Future<String> download({required String url, required String fileName, void Function(double fraction)? onProgress}) async {
     final root = await getApplicationDocumentsDirectory();
-    final folder = Directory('${root.path}${Platform.pathSeparator}RabaNet');
+    final folder = Directory('${root.path}${Platform.pathSeparator}SynerZam');
     if (!folder.existsSync()) await folder.create(recursive: true);
     final path = '${folder.path}${Platform.pathSeparator}$fileName';
 

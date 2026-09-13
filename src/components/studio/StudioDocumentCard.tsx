@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
+  BookLock,
   CheckCircle2,
   Download,
   Eye,
@@ -25,6 +26,8 @@ import { DocumentThumb } from '@/components/documents/DocumentThumb';
 import { formatCount, formatDate, getDiscipline } from '@/lib/content';
 import type { Thumbnail } from '@/lib/thumbnails';
 import type { ContentStats } from '@/hooks/useContentStats';
+import type { ContentVisibility } from '@/types';
+import { visibilityLabel } from '@/lib/visibility';
 import { cn } from '@/lib/utils';
 
 interface StudioDocumentCardProps {
@@ -34,7 +37,7 @@ interface StudioDocumentCardProps {
   fileType?: string | null;
   thumbnail: Thumbnail | null;
   publishedAt?: string;
-  isPrivate: boolean;
+  visibility: ContentVisibility;
   hasCorrection?: boolean;
   /** Sujets : « Bac 2024 ». */
   examLabel?: string;
@@ -57,7 +60,7 @@ export const StudioDocumentCard = ({
   fileType,
   thumbnail,
   publishedAt,
-  isPrivate,
+  visibility,
   hasCorrection,
   examLabel,
   stats,
@@ -93,11 +96,11 @@ export const StudioDocumentCard = ({
         <span
           className={cn(
             'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-warm',
-            isPrivate ? 'bg-foreground/80 text-background' : 'bg-background text-foreground',
+            visibility === 'private' ? 'bg-foreground/80 text-background' : visibility === 'personal' ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground',
           )}
         >
-          {isPrivate ? <Lock className="h-3 w-3" aria-hidden /> : <Globe2 className="h-3 w-3" aria-hidden />}
-          {isPrivate ? 'Privé' : 'Public'}
+          {visibility === 'private' ? <Lock className="h-3 w-3" aria-hidden /> : visibility === 'personal' ? <BookLock className="h-3 w-3" aria-hidden /> : <Globe2 className="h-3 w-3" aria-hidden />}
+          {visibilityLabel(visibility)}
         </span>
         {examLabel && (
           <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-ink-foreground shadow-warm">

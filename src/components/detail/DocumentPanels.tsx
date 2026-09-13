@@ -14,8 +14,9 @@ interface DocumentActionsProps {
   onUnlock: () => void;
   onDownload: () => void;
   onLike: () => void;
-  onShare: () => void;
-  onReport: () => void;
+  /** Absent pour un document personnel : il ne se partage pas. */
+  onShare?: () => void;
+  onReport?: () => void;
 }
 
 /** Barre d'actions d'une fiche. Télécharger passe en premier : c'est le geste attendu. */
@@ -52,11 +53,14 @@ export const DocumentActions = ({
       {isLiked ? 'Aimé' : "J'aime"}
     </Button>
 
+    {onShare && (
     <Button variant="outline" onClick={onShare} className="rounded-full">
       <Share2 className="h-4 w-4" aria-hidden />
       Partager
     </Button>
+    )}
 
+    {onReport && (
     <Button
       variant="ghost"
       size="icon"
@@ -67,6 +71,7 @@ export const DocumentActions = ({
     >
       <Flag className="h-4 w-4" aria-hidden />
     </Button>
+    )}
   </>
 );
 
@@ -78,6 +83,8 @@ interface DocumentInfoProps {
   updatedAt?: string;
   isDownloadable?: boolean;
   isPrivate?: boolean;
+  /** Bibliothèque personnelle : visible par l'auteur seul. */
+  isPersonal?: boolean;
   /** Lignes supplémentaires, après la matière (épreuve, année, session…). */
   extraRows?: { label: string; value: ReactNode }[];
   /** Encart supplémentaire, par exemple la correction d'un exercice. */
@@ -93,6 +100,7 @@ export const DocumentInfo = ({
   updatedAt,
   isDownloadable,
   isPrivate,
+  isPersonal,
   extraRows = [],
   children,
 }: DocumentInfoProps) => {
@@ -132,7 +140,7 @@ export const DocumentInfo = ({
             <span className="text-muted-foreground">Non autorisé</span>
           )}
         </Row>
-        <Row label="Accès">{isPrivate ? 'Sur code' : 'Public'}</Row>
+        <Row label="Accès">{isPersonal ? 'Vous seul' : isPrivate ? 'Sur code' : 'Public'}</Row>
       </dl>
       {children && <div className="mt-5 border-t border-border pt-5">{children}</div>}
     </section>

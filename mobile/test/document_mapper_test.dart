@@ -1,9 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rabanet/features/library/data/mappers/document_mapper.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/domain/usecases/download_document.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/library/data/mappers/document_mapper.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/usecases/download_document.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
 
 void main() {
   group('lecture', () {

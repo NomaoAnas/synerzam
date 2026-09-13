@@ -1,4 +1,4 @@
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
 /// Sources distantes de la bibliothèque.
 ///
@@ -6,14 +6,17 @@ import 'package:rabanet/features/library/domain/entities/library_document.dart';
 /// deux contrats et la déclarer dans `app/di.dart` : les dépôts, les cas
 /// d'usage et les écrans restent inchangés.
 abstract interface class DocumentRemoteDataSource {
+  /// Documents publics et privés : jamais les documents personnels.
   Future<List<LibraryDocument>> fetchLibrary();
 
   Future<LibraryDocument?> fetchDocument(DocumentKind kind, String id);
 
-  Future<Correction?> fetchCorrection(String exerciseId);
+  /// Correction fournie à part pour [exercise], ou `null`.
+  Future<Correction?> fetchCorrection(LibraryDocument exercise);
 
-  /// Tous les documents d'un auteur, privés compris.
-  Future<List<LibraryDocument>> fetchByAuthor(String authorId);
+  /// Documents d'un auteur : les publics seulement avec [publicOnly], sinon
+  /// tous (privés et personnels compris), ce que seul l'auteur peut lire.
+  Future<List<LibraryDocument>> fetchByAuthor(String authorId, {required bool publicOnly});
 
   Future<void> createReport({
     required LibraryDocument document,

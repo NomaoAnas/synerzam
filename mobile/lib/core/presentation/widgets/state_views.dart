@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/error/failure.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
+import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
 
 /// Écran ou bloc vide : dire ce qui manque, et proposer la suite.
 class EmptyState extends StatelessWidget {

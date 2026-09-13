@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/presentation/labels.dart';
-import 'package:rabanet/features/library/presentation/widgets/document_list_view.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/widgets/document_list_view.dart';
 
 /// Bibliothèque : cours, exercices et sujets, chacun dans son onglet.
 class LibraryScreen extends StatefulWidget {

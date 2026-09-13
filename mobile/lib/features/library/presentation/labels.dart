@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/theme/app_colors.dart';
-import 'package:rabanet/features/library/domain/entities/library_document.dart';
-import 'package:rabanet/features/library/domain/services/document_query.dart';
+import 'package:synerzam/core/theme/app_colors.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/services/document_query.dart';
 
 /// Libellés, icônes et couleurs du classement : ce que l'écran affiche.
 /// Le domaine, lui, ne manipule que les valeurs.
@@ -148,6 +148,32 @@ extension DocumentSortLabels on DocumentSort {
 List<int> examYears() {
   final now = DateTime.now().year;
   return List.generate(26, (index) => now - index);
+}
+
+extension DocumentVisibilityLabels on DocumentVisibility {
+  String get label => switch (this) {
+        DocumentVisibility.public => 'Public',
+        DocumentVisibility.private => 'Privé',
+        DocumentVisibility.personal => 'Personnel',
+      };
+
+  String get plural => switch (this) {
+        DocumentVisibility.public => 'Publics',
+        DocumentVisibility.private => 'Privés',
+        DocumentVisibility.personal => 'Personnels',
+      };
+
+  String get description => switch (this) {
+        DocumentVisibility.public => 'Dans la bibliothèque, pour tout le monde.',
+        DocumentVisibility.private => 'Absent des listes : il s’ouvre avec un code d’accès que vous partagez.',
+        DocumentVisibility.personal => 'Rangé dans votre bibliothèque personnelle : vous seul pouvez le voir.',
+      };
+
+  IconData get icon => switch (this) {
+        DocumentVisibility.public => Icons.public_rounded,
+        DocumentVisibility.private => Icons.key_rounded,
+        DocumentVisibility.personal => Icons.lock_person_outlined,
+      };
 }
 
 /// Motifs de signalement proposés au lecteur.

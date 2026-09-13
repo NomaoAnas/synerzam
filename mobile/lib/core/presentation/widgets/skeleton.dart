@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:rabanet/core/theme/app_theme.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
 
 /// Emplacement en cours de chargement : une pulsation lente, sans scintillement.
 ///

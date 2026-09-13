@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:rabanet/core/presentation/widgets/feedback.dart';
+import 'package:synerzam/core/presentation/widgets/feedback.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Ouvre un lien dans l'application adaptée : navigateur, YouTube, messagerie.

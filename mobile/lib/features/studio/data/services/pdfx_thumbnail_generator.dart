@@ -1,6 +1,6 @@
 import 'package:pdfx/pdfx.dart';
-import 'package:rabanet/features/studio/domain/entities/publication.dart';
-import 'package:rabanet/features/studio/domain/repositories/studio_repositories.dart';
+import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
 
 /// Première page d'un PDF rendue en JPEG, comme le fait le site au dépôt.
 class PdfxThumbnailGenerator implements ThumbnailGenerator {
