@@ -182,7 +182,11 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               crossAxisCount: 2,
               mainAxisSpacing: 14,
               crossAxisSpacing: 14,
-              mainAxisExtent: (cardWidth - 20) / DocumentThumb.aspectRatio + 118,
+              // Page + marges et ligne d'actions (fixes) + titre et date, qui
+              // grandissent avec la taille de texte choisie sur le téléphone.
+              mainAxisExtent: (cardWidth - 20) / DocumentThumb.aspectRatio +
+                  80 +
+                  60 * MediaQuery.textScalerOf(context).scale(1),
             ),
             itemBuilder: (context, index) => FadeSlideIn(
               index: index,

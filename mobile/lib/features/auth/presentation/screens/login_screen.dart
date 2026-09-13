@@ -8,6 +8,7 @@ import 'package:rabanet/core/presentation/widgets/common.dart';
 import 'package:rabanet/core/presentation/widgets/feedback.dart';
 import 'package:rabanet/core/theme/app_theme.dart';
 import 'package:rabanet/features/auth/domain/entities/app_user.dart';
+import 'package:rabanet/features/auth/presentation/providers/session_providers.dart';
 import 'package:rabanet/features/library/domain/entities/library_document.dart';
 import 'package:rabanet/features/library/presentation/providers/library_providers.dart';
 import 'package:rabanet/features/library/presentation/widgets/document_thumb.dart';
@@ -28,6 +29,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
   bool _obscure = true;
   bool _busy = false;
+  bool _left = false;
   String? _error;
 
   @override
@@ -45,12 +47,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
     try {
       final session = await action();
-      if (!mounted) return;
-      if (session is ProfileRequired) {
-        context.go(Routes.completeProfile);
-      } else {
-        _leave();
-      }
+      if (mounted) _leave(session);
     } catch (error) {
       if (mounted) setState(() => _error = describeError(error));
     } finally {
@@ -58,8 +55,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
-  void _leave() {
-    if (widget.from != null) {
+  /// Quitte l'écran une fois connecté, une seule fois : par la fin de l'appel,
+  /// ou par la session, quand Android rend la main à l'application après la
+  /// page Google sans que l'appel ne se termine.
+  void _leave(AuthSession? session) {
+    if (_left) return;
+    _left = true;
+    if (session is ProfileRequired) {
+      context.go(Routes.completeProfile);
+    } else if (widget.from != null) {
       context.go(widget.from!);
     } else if (context.canPop()) {
       context.pop();
@@ -96,6 +100,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final colors = context.colors;
     final documents = ref.watch(libraryProvider).value;
 
+    ref.listen(sessionProvider, (_, next) {
+      final session = next.value;
+      if (session is SignedIn || session is ProfileRequired) _leave(session);
+    });
+
     return Scaffold(
       body: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -108,34 +117,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 SafeArea(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Fermer',
-                          onPressed: () => context.canPop() ? context.pop() : context.go(Routes.home),
-                          icon: const Icon(Icons.close_rounded),
-                        ),
-                      ],
+                    child: IconButton(
+                      tooltip: 'Fermer',
+                      onPressed: () => context.canPop() ? context.pop() : context.go(Routes.home),
+                      icon: const Icon(Icons.close_rounded),
                     ),
                   ),
                 ),
               ],
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
               child: AutofillGroup(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Align(alignment: Alignment.centerLeft, child: RabaNetLogo(size: 30)),
-                    const SizedBox(height: 18),
+                    const Align(alignment: Alignment.centerLeft, child: RabaNetLogo(size: 26)),
+                    const SizedBox(height: 12),
                     Text('Bon retour parmi nous', style: context.text.headlineMedium),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
-                      'Retrouvez vos documents, vos favoris et votre Studio.',
+                      'Retrouvez vos documents et votre Studio.',
                       style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     TextField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
@@ -144,7 +149,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       autocorrect: false,
                       decoration: const InputDecoration(labelText: 'Adresse email', prefixIcon: Icon(Icons.mail_outline_rounded)),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: _password,
                       obscureText: _obscure,
@@ -196,7 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
                           : const Text('Se connecter'),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         const Expanded(child: Divider()),
@@ -207,13 +212,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const Expanded(child: Divider()),
                       ],
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _google,
                       icon: const _GoogleMark(),
                       label: const Text('Continuer avec Google'),
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 6),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -235,7 +240,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-/// Mur de documents qui glisse lentement : la bibliothèque, en vitrine.
+/// Bandeau de documents qui glisse lentement : la bibliothèque, en vitrine.
+/// Assez bas pour que tout le formulaire tienne sur l'écran d'un téléphone.
 class _DocumentWall extends StatefulWidget {
   const _DocumentWall({required this.documents});
 
@@ -249,8 +255,9 @@ class _DocumentWallState extends State<_DocumentWall> with SingleTickerProviderS
   // Très lent : on doit à peine le voir bouger.
   late final _controller = AnimationController(vsync: this, duration: const Duration(seconds: 120))..repeat();
 
-  static const _width = 84.0;
-  static const _gap = 12.0;
+  static const _height = 136.0;
+  static const _width = 62.0;
+  static const _gap = 10.0;
 
   @override
   void dispose() {
@@ -266,7 +273,7 @@ class _DocumentWallState extends State<_DocumentWall> with SingleTickerProviderS
 
     if (documents.length < 4) {
       return Container(
-        height: 150 + top,
+        height: 96 + top,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
@@ -282,30 +289,31 @@ class _DocumentWallState extends State<_DocumentWall> with SingleTickerProviderS
     final rows = [first, second.length >= 4 ? second : first.reversed.toList()];
 
     return SizedBox(
-      height: 250 + top,
+      height: _height + top,
       child: ShaderMask(
         blendMode: BlendMode.dstIn,
         shaderCallback: (bounds) => const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [Colors.black, Colors.black, Colors.transparent],
-          stops: [0, .55, 1],
+          stops: [0, .5, 1],
         ).createShader(bounds),
         child: ClipRect(
           child: Transform.rotate(
             angle: -.05,
             child: OverflowBox(
               maxWidth: double.infinity,
+              maxHeight: double.infinity,
               alignment: Alignment.topLeft,
               child: AnimatedBuilder(
                 animation: _controller,
                 builder: (context, _) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(height: top + 12),
+                    SizedBox(height: top + 6),
                     for (final (index, row) in rows.indexed) ...[
-                      _row(row, index.isEven ? _controller.value : 1 - _controller.value, index * 40.0),
-                      const SizedBox(height: 14),
+                      _row(row, index.isEven ? _controller.value : 1 - _controller.value, index * 30.0),
+                      const SizedBox(height: _gap),
                     ],
                   ],
                 ),

@@ -62,7 +62,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   onTapOutside: (_) => _focus.unfocus(),
                   decoration: InputDecoration(
                     hintText: 'Un cours, un sujet, un auteur…',
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.only(left: 6),
+                      child: Icon(Icons.search_rounded),
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: BorderSide(color: colors.border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: BorderSide(color: colors.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(999),
+                      borderSide: BorderSide(color: colors.primary, width: 1.4),
+                    ),
                     suffixIcon: value.text.isEmpty
                         ? null
                         : IconButton(

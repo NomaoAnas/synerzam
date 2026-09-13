@@ -144,15 +144,12 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 18),
           Material(
             color: colors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(Radii.md),
-              side: BorderSide(color: colors.border),
-            ),
+            shape: StadiumBorder(side: BorderSide(color: colors.border)),
             child: InkWell(
-              borderRadius: BorderRadius.circular(Radii.md),
+              customBorder: const StadiumBorder(),
               onTap: () => context.go(Routes.search),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
                 child: Row(
                   children: [
                     Icon(Icons.search_rounded, color: colors.mutedForeground),
