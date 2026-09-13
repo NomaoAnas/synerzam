@@ -3,12 +3,11 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 
 /// Configuration Firebase du projet `studnet-99cac`, partagé avec le site.
 ///
-/// Les valeurs web sont celles du site. Android et iOS doivent chacun être
-/// déclarés dans la console Firebase : la commande
+/// Les valeurs web sont celles du site ; l'application Android est déclarée
+/// dans le projet (empreintes SHA de la clé de débogage comprises). Reste iOS,
+/// qui se déclare depuis un Mac :
 ///
-///     flutterfire configure --project=studnet-99cac
-///
-/// régénère ce fichier avec leurs identifiants.
+///     flutterfire configure --project=studnet-99cac --platforms=ios
 class DefaultFirebaseOptions {
   const DefaultFirebaseOptions._();
 
@@ -30,7 +29,16 @@ class DefaultFirebaseOptions {
     storageBucket: 'studnet-99cac.firebasestorage.app',
   );
 
-  static FirebaseOptions get android => throw const FirebaseNotConfigured('Android');
+  /// Application Android `com.sahelsoftedge.rabanet`, déclarée dans le projet.
+  static const android = FirebaseOptions(
+    apiKey: 'AIzaSyBBuY4anlqhYwXjoZ-Zwn5CktPGFMM2RJY',
+    appId: '1:767682043722:android:f10d32d22e47a6239cabb3',
+    messagingSenderId: '767682043722',
+    projectId: 'studnet-99cac',
+    storageBucket: 'studnet-99cac.firebasestorage.app',
+  );
+
+  /// À déclarer depuis un Mac : `flutterfire configure --project=studnet-99cac --platforms=ios`.
 
   static FirebaseOptions get ios => throw const FirebaseNotConfigured('iOS');
 }
