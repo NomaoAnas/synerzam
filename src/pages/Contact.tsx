@@ -80,7 +80,7 @@ const Contact = () => {
                     </div>
                     <div>
                       <h3 className="font-semibold">Email</h3>
-                      <p className="text-sm text-muted-foreground">sahelsoftedge@gmail.com</p>
+                      <p className="text-sm text-muted-foreground">synerzam@gmail.com</p>
                     </div>
                   </div>
                 </CardContent>

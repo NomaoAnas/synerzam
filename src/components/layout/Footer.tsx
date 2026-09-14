@@ -79,11 +79,11 @@ export const Footer = () => (
           <ul className="mt-4 space-y-2.5 text-sm text-ink-foreground/75">
             <li>
               <a
-                href="mailto:sahelsoftedge@gmail.com"
+                href="mailto:synerzam@gmail.com"
                 className="flex items-center gap-2 transition-colors hover:text-ink-foreground"
               >
                 <Mail className="h-4 w-4 shrink-0 text-ink-foreground/50" aria-hidden />
-                sahelsoftedge@gmail.com
+                synerzam@gmail.com
               </a>
             </li>
             <li>
