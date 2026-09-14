@@ -3,6 +3,7 @@ import { ArrowLeft, Settings as SettingsIcon, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { STUDIO_SECTIONS, type StudioSection } from './sections';
 import { cn } from '@/lib/utils';
+import { BrandMark } from '@/components/common/BrandMark';
 
 interface StudioSidebarProps {
   current: StudioSection;
@@ -32,7 +33,7 @@ export const StudioSidebar = ({ current, counts, onChange, open, onClose }: Stud
     >
       <div className="flex h-16 items-center justify-between gap-2 px-5">
         <Link to="/studio" onClick={onClose} className="flex items-center gap-2" aria-label="SynerZam Studio">
-          <img src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
+          <BrandMark className="h-8 w-8" />
           <span className="font-bold tracking-tight">SynerZam</span>
           <span className="rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">
             Studio

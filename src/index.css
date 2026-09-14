@@ -28,9 +28,9 @@
     --surface: 216 24% 97%;
     --surface-foreground: 222 24% 12%;
 
-    /* --- Accent par défaut « Océan ». Le visiteur peut en choisir un
-           autre : les valeurs sont alors posées par src/lib/accents.ts --- */
-    --primary: 192 74% 27%;
+    /* --- Accent : le bordeaux du logo (#780000). Une seule couleur,
+           reprise par l'application mobile (core/theme/app_colors.dart) --- */
+    --primary: 0 100% 24%;
     --primary-foreground: 0 0% 100%;
 
     /* Encre : aplats sombres (pied de page, bandeau de contribution) */
@@ -43,8 +43,8 @@
     --muted: 216 20% 95%;
     --muted-foreground: 218 11% 41%;
 
-    --accent: 192 38% 94%;
-    --accent-foreground: 192 74% 22%;
+    --accent: 0 38% 94%;
+    --accent-foreground: 0 100% 22%;
 
     /* --- Sémantique --- */
     --success: 152 56% 29%;
@@ -59,7 +59,7 @@
     /* --- Traits --- */
     --border: 216 18% 89%;
     --input: 216 16% 84%;
-    --ring: 192 74% 27%;
+    --ring: 0 100% 24%;
 
     --radius: 0.5rem;
 
@@ -89,12 +89,12 @@
 
     --sidebar-background: 216 24% 97%;
     --sidebar-foreground: 222 22% 20%;
-    --sidebar-primary: 192 74% 27%;
+    --sidebar-primary: 0 100% 24%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 216 20% 92%;
-    --sidebar-accent-foreground: 192 74% 22%;
+    --sidebar-accent-foreground: 0 100% 22%;
     --sidebar-border: 216 18% 88%;
-    --sidebar-ring: 192 74% 27%;
+    --sidebar-ring: 0 100% 24%;
   }
 
   .dark {
@@ -110,7 +110,8 @@
     --surface: 222 17% 13%;
     --surface-foreground: 216 24% 94%;
 
-    --primary: 188 64% 52%;
+    /* Le bordeaux éclairci : même teinte, lisible sur fond sombre */
+    --primary: 0 68% 62%;
     --primary-foreground: 222 32% 9%;
 
     --ink: 222 24% 6%;
@@ -122,8 +123,8 @@
     --muted: 222 15% 15%;
     --muted-foreground: 216 11% 64%;
 
-    --accent: 190 30% 17%;
-    --accent-foreground: 188 64% 66%;
+    --accent: 0 30% 16%;
+    --accent-foreground: 0 70% 72%;
 
     --success: 152 45% 48%;
     --success-foreground: 222 32% 9%;
@@ -136,7 +137,7 @@
 
     --border: 222 14% 20%;
     --input: 222 14% 24%;
-    --ring: 188 64% 52%;
+    --ring: 0 68% 62%;
 
     /* Papier légèrement atténué pour ne pas éblouir dans le noir */
     --paper: 0 0% 94%;
@@ -161,12 +162,12 @@
 
     --sidebar-background: 222 18% 10%;
     --sidebar-foreground: 216 20% 88%;
-    --sidebar-primary: 188 64% 52%;
+    --sidebar-primary: 0 68% 62%;
     --sidebar-primary-foreground: 222 32% 9%;
     --sidebar-accent: 222 15% 17%;
-    --sidebar-accent-foreground: 188 64% 66%;
+    --sidebar-accent-foreground: 0 70% 72%;
     --sidebar-border: 222 14% 20%;
-    --sidebar-ring: 188 64% 52%;
+    --sidebar-ring: 0 68% 62%;
   }
 }
 

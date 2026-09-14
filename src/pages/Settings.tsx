@@ -33,7 +33,6 @@ import { doc, deleteDoc, collection, query, where, getDocs, updateDoc } from 'fi
 import { auth, db } from '@/services/firebase';
 import { appwriteService } from '@/services/appwrite';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { AccentPicker } from '@/components/common/AccentPicker';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 
 const Settings = () => {
@@ -275,15 +274,11 @@ const Settings = () => {
           <CardHeader>
             <CardTitle>Apparence</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Choisissez la couleur du site et son thème. Ces réglages sont enregistrés sur cet appareil.
+              Choisissez le thème du site. Ce réglage est enregistré sur cet appareil.
             </p>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div>
-              <Label className="mb-3 block">Couleur du site</Label>
-              <AccentPicker variant="panel" />
-            </div>
-            <div className="flex items-center justify-between border-t border-border pt-5">
+            <div className="flex items-center justify-between">
               <div>
                 <Label className="block">Thème</Label>
                 <p className="mt-1 text-xs text-muted-foreground">Clair ou sombre</p>

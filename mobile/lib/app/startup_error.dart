@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/common.dart';
-import 'package:synerzam/core/theme/app_colors.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 
 /// Affiché si Firebase ne démarre pas : le plus souvent, l'application n'a pas
@@ -13,7 +12,7 @@ class StartupErrorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.build(brightness: Brightness.light, accent: accentOptions.first),
+        theme: AppTheme.build(brightness: Brightness.light),
         home: Builder(
           builder: (context) => Scaffold(
             body: SafeArea(

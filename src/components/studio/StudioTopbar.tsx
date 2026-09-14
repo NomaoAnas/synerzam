@@ -13,7 +13,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
-import { AccentPicker } from '@/components/common/AccentPicker';
 import { initials } from '@/lib/content';
 
 interface StudioTopbarProps {
@@ -54,10 +53,6 @@ export const StudioTopbar = ({ title, subtitle, publishLabel, onPublish, onOpenM
               <div className="mt-4 flex items-center justify-between">
                 <span className="text-sm">Thème</span>
                 <ThemeToggle />
-              </div>
-              <div className="mt-4">
-                <span className="text-sm">Couleur du site</span>
-                <AccentPicker className="mt-2.5" />
               </div>
             </PopoverContent>
           </Popover>

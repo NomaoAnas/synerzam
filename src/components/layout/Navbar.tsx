@@ -26,7 +26,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Logo } from '@/components/common/Logo';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
-import { AccentPicker } from '@/components/common/AccentPicker';
 import { initials } from '@/lib/content';
 import { cn } from '@/lib/utils';
 
@@ -164,10 +163,6 @@ export const Navbar = () => {
                 <span className="text-sm">Thème</span>
                 <ThemeToggle />
               </div>
-              <div className="mt-4">
-                <span className="text-sm">Couleur du site</span>
-                <AccentPicker className="mt-2.5" />
-              </div>
             </PopoverContent>
           </Popover>
 
@@ -270,10 +265,6 @@ export const Navbar = () => {
               <div className="flex items-center justify-between px-3">
                 <span className="text-sm text-muted-foreground">Thème</span>
                 <ThemeToggle />
-              </div>
-              <div className="px-3">
-                <span className="text-sm text-muted-foreground">Couleur du site</span>
-                <AccentPicker className="mt-2.5" />
               </div>
             </div>
 

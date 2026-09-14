@@ -7,7 +7,6 @@ import 'package:synerzam/app/routes.dart';
 import 'package:synerzam/core/presentation/launch.dart';
 import 'package:synerzam/core/presentation/widgets/common.dart';
 import 'package:synerzam/core/presentation/widgets/feedback.dart';
-import 'package:synerzam/core/theme/app_colors.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/presentation/labels.dart';
@@ -217,8 +216,6 @@ class _Appearance extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final preferences = ref.watch(preferencesProvider);
     final controller = ref.read(preferencesProvider.notifier);
-    final colors = context.colors;
-    final brightness = Theme.of(context).brightness;
 
     return Panel(
       child: Column(
@@ -237,51 +234,6 @@ class _Appearance extends ConsumerWidget {
               selected: {preferences.themeMode},
               onSelectionChanged: (selection) => controller.setThemeMode(selection.first),
             ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Text('Couleur', style: context.text.titleSmall),
-              const Spacer(),
-              Text(
-                accentById(preferences.accentId).label,
-                style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final accent in accentOptions)
-                Tooltip(
-                  message: accent.label,
-                  child: InkResponse(
-                    onTap: () => controller.setAccent(accent.id),
-                    radius: 26,
-                    child: AnimatedContainer(
-                      duration: Motion.medium,
-                      width: 42,
-                      height: 42,
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: preferences.accentId == accent.id ? colors.foreground : Colors.transparent,
-                          width: 2,
-                        ),
-                      ),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: accent.colorFor(brightness), shape: BoxShape.circle),
-                        child: preferences.accentId == accent.id
-                            ? Icon(Icons.check_rounded, size: 18, color: brightness == Brightness.dark ? Colors.black : Colors.white)
-                            : null,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
           ),
         ],
       ),

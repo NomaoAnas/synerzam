@@ -13,8 +13,6 @@ class PreferencesController extends Notifier<AppPreferences> {
 
   void setThemeMode(AppThemeMode mode) => _update(state.copyWith(themeMode: mode));
 
-  void setAccent(String accentId) => _update(state.copyWith(accentId: accentId));
-
   void _update(AppPreferences next) {
     state = next;
     ref.read(preferencesRepositoryProvider).save(next);
