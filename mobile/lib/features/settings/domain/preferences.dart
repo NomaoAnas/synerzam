@@ -1,16 +1,13 @@
 /// Réglages d'affichage, propres à l'appareil.
 enum AppThemeMode { system, light, dark }
 
+/// La couleur n'est pas un réglage : c'est celle du logo, partout.
 class AppPreferences {
-  const AppPreferences({this.themeMode = AppThemeMode.system, this.accentId = 'ocean'});
+  const AppPreferences({this.themeMode = AppThemeMode.system});
 
   final AppThemeMode themeMode;
 
-  /// Couleur d'accent choisie parmi celles proposées par l'interface.
-  final String accentId;
-
-  AppPreferences copyWith({AppThemeMode? themeMode, String? accentId}) =>
-      AppPreferences(themeMode: themeMode ?? this.themeMode, accentId: accentId ?? this.accentId);
+  AppPreferences copyWith({AppThemeMode? themeMode}) => AppPreferences(themeMode: themeMode ?? this.themeMode);
 }
 
 abstract interface class PreferencesRepository {

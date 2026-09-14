@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 
-/// Logotype SynerZam : le monogramme, suivi du nom.
+/// Logotype SynerZam : le monogramme, suivi du nom. En thème sombre, le
+/// monogramme passe à sa version aux traits clairs.
 class SynerZamLogo extends StatelessWidget {
   const SynerZamLogo({super.key, this.size = 34, this.showName = true});
 
@@ -12,7 +13,12 @@ class SynerZamLogo extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset('assets/images/logo.png', width: size, height: size, fit: BoxFit.contain),
+          Image.asset(
+            context.isDark ? 'assets/images/logo_dark.png' : 'assets/images/logo.png',
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+          ),
           if (showName) ...[
             SizedBox(width: size * .25),
             Text(

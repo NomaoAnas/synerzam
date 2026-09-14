@@ -88,31 +88,12 @@ class AppPalette {
   );
 }
 
-/// Couleurs d'accent proposées au visiteur, identiques à celles du site.
-/// Chacune a sa déclinaison sombre ; toutes passent le contraste AA.
-class AccentOption {
-  const AccentOption(this.id, this.label, this.lightHsl, this.darkHsl);
+/// Couleur de la marque : le bordeaux du logo (#780000), la même que sur le
+/// site (`--primary` dans src/index.css). En thème sombre, une nuance plus
+/// claire du même rouge garde le contraste.
+class BrandColors {
+  const BrandColors._();
 
-  final String id;
-  final String label;
-  final (double, double, double) lightHsl;
-  final (double, double, double) darkHsl;
-
-  Color colorFor(Brightness brightness) {
-    final (h, s, l) = brightness == Brightness.dark ? darkHsl : lightHsl;
-    return hsl(h, s, l);
-  }
+  static Color primaryFor(Brightness brightness) =>
+      brightness == Brightness.dark ? hsl(0, 68, 62) : hsl(0, 100, 24);
 }
-
-const accentOptions = [
-  AccentOption('ocean', 'Océan', (192, 74, 27), (188, 64, 52)),
-  AccentOption('encre', 'Encre', (220, 62, 40), (216, 80, 68)),
-  AccentOption('foret', 'Forêt', (158, 58, 26), (158, 52, 50)),
-  AccentOption('terracotta', 'Terracotta', (16, 60, 42), (18, 68, 55)),
-  AccentOption('prune', 'Prune', (300, 38, 36), (300, 46, 68)),
-  AccentOption('bordeaux', 'Bordeaux', (348, 62, 38), (348, 68, 64)),
-  AccentOption('ocre', 'Ocre', (36, 78, 31), (40, 80, 56)),
-  AccentOption('ardoise', 'Ardoise', (210, 24, 32), (210, 28, 64)),
-];
-
-AccentOption accentById(String id) => accentOptions.firstWhere((option) => option.id == id, orElse: () => accentOptions.first);

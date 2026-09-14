@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { DISCIPLINES } from '@/lib/content';
+import { BrandMark } from '@/components/common/BrandMark';
 
 const NAVIGATION = [
   { to: '/explore', label: 'Explorer' },
@@ -27,7 +28,7 @@ export const Footer = () => (
         {/* Marque */}
         <div className="md:col-span-4">
           <div className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+            <BrandMark tone="dark" className="h-10 w-10 shrink-0" />
             <span className="font-display text-xl font-semibold tracking-tight">SynerZam</span>
           </div>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-foreground/70">

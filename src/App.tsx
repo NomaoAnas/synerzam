@@ -9,7 +9,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout/Layout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { useApplyAccent } from "@/hooks/useApplyAccent";
 import { useAuthStore } from "@/store/authStore";
 import { viewSyncService } from "@/services/viewSyncService";
 
@@ -38,12 +37,6 @@ const queryClient = new QueryClient({
   },
 });
 
-/** Pose la couleur d'accent choisie ; doit vivre sous le ThemeProvider. */
-const AccentSync = () => {
-  useApplyAccent();
-  return null;
-};
-
 /** L'ancienne adresse du tableau de bord mène au studio, paramètres compris. */
 const LegacyDashboard = () => {
   const { search } = useLocation();
@@ -67,7 +60,6 @@ const App = () => {
         enableSystem
         disableTransitionOnChange
       >
-        <AccentSync />
         <QueryClientProvider client={queryClient}>
           <TooltipProvider delayDuration={200}>
             <Toaster />

@@ -10,7 +10,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   final AppPalette palette;
 
-  /// Couleur d'accent choisie par l'utilisateur.
+  /// Couleur de la marque, celle du logo.
   final Color primary;
 
   /// Aplat léger de l'accent : puces actives, badges.
@@ -89,10 +89,10 @@ class AppTheme {
   static TextStyle serif({double? fontSize, FontWeight? fontWeight, Color? color, double? height}) =>
       GoogleFonts.sourceSerif4(fontSize: fontSize, fontWeight: fontWeight, color: color, height: height);
 
-  static ThemeData build({required Brightness brightness, required AccentOption accent}) {
+  static ThemeData build({required Brightness brightness}) {
     final isDark = brightness == Brightness.dark;
     final palette = isDark ? AppPalette.dark : AppPalette.light;
-    final primary = accent.colorFor(brightness);
+    final primary = BrandColors.primaryFor(brightness);
     final accentHue = HSLColor.fromColor(primary).hue;
     final primarySoft = isDark ? hsl(accentHue, 30, 16) : hsl(accentHue, 38, 94);
     final primaryStrong = isDark ? hsl(accentHue, 70, 72) : HSLColor.fromColor(primary).withLightness(.22).toColor();
