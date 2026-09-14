@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://rabanet.vercel.app/sitemap.xml
+Sitemap: https://synerzam.vercel.app/sitemap.xml
 
 # Espaces personnels : rien d'utile à indexer
 Disallow: /studio

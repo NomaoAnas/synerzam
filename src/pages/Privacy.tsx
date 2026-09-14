@@ -125,7 +125,7 @@ const Privacy = () => {
                   <li><strong>Droit à la portabilité :</strong> Recevoir vos données dans un format structuré</li>
                 </ul>
                 <p className="text-muted-foreground mt-4">
-                  Pour exercer ces droits, contactez-nous à : <strong>privacy@rabanet.com</strong>
+                  Pour exercer ces droits, contactez-nous à : <strong>synerzam@gmail.com</strong>
                 </p>
               </CardContent>
             </Card>
@@ -197,7 +197,7 @@ const Privacy = () => {
                   vous pouvez nous contacter :
                 </p>
                 <ul className="space-y-2 text-muted-foreground">
-                  <li><strong>Email :</strong> privacy@rabanet.com</li>
+                  <li><strong>Email :</strong> synerzam@gmail.com</li>
                   <li><strong>Adresse :</strong> Monastir, Tunisie</li>
                   <li><strong>Téléphone :</strong> +216 52098223</li>
                 </ul>
