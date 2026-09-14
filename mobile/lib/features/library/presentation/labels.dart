@@ -54,29 +54,89 @@ extension DisciplineLabels on Discipline {
   }
 }
 
+extension BookTypeLabels on BookType {
+  String get label => switch (this) {
+        BookType.livre => 'Livre ou manuel',
+        BookType.dictionnaire => 'Dictionnaire',
+        BookType.oeuvre => 'Roman ou œuvre',
+        BookType.memoire => 'Mémoire ou rapport',
+        BookType.modele => 'Modèle',
+        BookType.autre => 'Autre',
+      };
+
+  /// Forme courte des badges.
+  String get short => switch (this) {
+        BookType.livre => 'Livre',
+        BookType.dictionnaire => 'Dictionnaire',
+        BookType.oeuvre => 'Œuvre',
+        BookType.memoire => 'Mémoire',
+        BookType.modele => 'Modèle',
+        BookType.autre => 'Ouvrage',
+      };
+
+  String get description => switch (this) {
+        BookType.livre => 'Manuels scolaires, livres de cours, ouvrages de référence',
+        BookType.dictionnaire => 'Dictionnaires, lexiques, encyclopédies',
+        BookType.oeuvre => 'Romans, œuvres au programme, poésie, théâtre',
+        BookType.memoire => 'Mémoires, thèses, rapports de stage, exposés',
+        BookType.modele => 'Lettres types, plans et structures exemplaires',
+        BookType.autre => 'Tout autre document utile',
+      };
+
+  IconData get icon => switch (this) {
+        BookType.livre => Icons.menu_book_rounded,
+        BookType.dictionnaire => Icons.spellcheck_rounded,
+        BookType.oeuvre => Icons.history_edu_rounded,
+        BookType.memoire => Icons.article_outlined,
+        BookType.modele => Icons.dashboard_customize_outlined,
+        BookType.autre => Icons.inventory_2_outlined,
+      };
+}
+
+extension BookInfoLabels on BookInfo {
+  /// « Dictionnaire · Larousse · 2019 ».
+  String label() => [
+        type.short,
+        if (publisher != null && publisher!.isNotEmpty) publisher!,
+        if (year != null) '$year',
+      ].join(' · ');
+}
+
 extension DocumentKindLabels on DocumentKind {
   String get label => switch (this) {
         DocumentKind.course => 'Cours',
         DocumentKind.exercise => 'Exercice',
         DocumentKind.exam => 'Sujet',
+        DocumentKind.book => 'Ouvrage',
       };
 
   String get plural => switch (this) {
         DocumentKind.course => 'Cours',
         DocumentKind.exercise => 'Exercices',
         DocumentKind.exam => 'Sujets',
+        DocumentKind.book => 'Ouvrages',
+      };
+
+  /// Pour les décomptes : `('sujet', 'sujets')`.
+  (String, String) get noun => switch (this) {
+        DocumentKind.course => ('cours', 'cours'),
+        DocumentKind.exercise => ('exercice', 'exercices'),
+        DocumentKind.exam => ('sujet', 'sujets'),
+        DocumentKind.book => ('ouvrage', 'ouvrages'),
       };
 
   String get tagline => switch (this) {
         DocumentKind.course => 'Leçons, résumés et fiches de révision',
         DocumentKind.exercise => "Séries d'exercices, souvent corrigées",
         DocumentKind.exam => 'Devoirs, interrogations, examens, concours et bac',
+        DocumentKind.book => 'Livres, dictionnaires, œuvres, mémoires et modèles',
       };
 
   IconData get icon => switch (this) {
         DocumentKind.course => Icons.auto_stories_outlined,
         DocumentKind.exercise => Icons.edit_note_rounded,
         DocumentKind.exam => Icons.assignment_outlined,
+        DocumentKind.book => Icons.import_contacts_rounded,
       };
 
   /// Segment d'adresse : `/document/exam/…`.

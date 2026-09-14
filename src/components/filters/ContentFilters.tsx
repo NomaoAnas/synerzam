@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/select';
 import { DISCIPLINES, FILE_TYPES, getDiscipline, getFileType } from '@/lib/content';
 import { EXAM_TYPES, getExamType } from '@/lib/exams';
+import { BOOK_TYPES, getBookType } from '@/lib/books';
 import { SORT_OPTIONS, type FilterState } from '@/hooks/useContentFilters';
 
 interface ContentFiltersProps {
@@ -22,6 +23,8 @@ interface ContentFiltersProps {
   resultCount: number;
   /** Ajoute le filtre par type d'épreuve (listes de sujets d'examen). */
   showExamType?: boolean;
+  /** Ajoute le filtre par type d'ouvrage (liste des ouvrages). */
+  showBookType?: boolean;
 }
 
 /** Barre de filtres d'une liste sur petit écran : recherche, matière, format, tri. */
@@ -32,6 +35,7 @@ export const ContentFilters = ({
   activeCount,
   resultCount,
   showExamType = false,
+  showBookType = false,
 }: ContentFiltersProps) => {
   const [term, setTerm] = useState(filters.search);
 
@@ -73,6 +77,22 @@ export const ContentFilters = ({
               <SelectContent>
                 <SelectItem value="all">Toutes les épreuves</SelectItem>
                 {EXAM_TYPES.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {showBookType && (
+            <Select value={filters.bookType} onValueChange={(value) => onChange('bookType', value)}>
+              <SelectTrigger className="w-[170px] bg-surface" aria-label="Filtrer par type d'ouvrage">
+                <SelectValue placeholder="Type d'ouvrage" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tous les ouvrages</SelectItem>
+                {BOOK_TYPES.map(({ value, label }) => (
                   <SelectItem key={value} value={value}>
                     {label}
                   </SelectItem>
@@ -139,6 +159,9 @@ export const ContentFilters = ({
             <FilterChip label={getExamType(filters.examType).label} onRemove={() => onChange('examType', 'all')} />
           )}
           {filters.year !== 'all' && <FilterChip label={filters.year} onRemove={() => onChange('year', 'all')} />}
+          {filters.bookType !== 'all' && (
+            <FilterChip label={getBookType(filters.bookType).label} onRemove={() => onChange('bookType', 'all')} />
+          )}
           {filters.discipline !== 'all' && (
             <FilterChip
               label={getDiscipline(filters.discipline).label}

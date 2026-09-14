@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Library } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StudioDocumentGrid } from '@/components/studio/StudioDocumentGrid';
 import { EditCourseModal } from '@/components/modals/EditCourseModal';
 import { useCourseStore } from '@/store/courseStore';
+import { bookLabel, coursePath, isBook } from '@/lib/books';
 import type { ContentStatsMap } from '@/hooks/useContentStats';
 import type { Course } from '@/types';
 
@@ -13,27 +14,59 @@ interface CoursesSectionProps {
   stats: ContentStatsMap;
   onPublishCourse: () => void;
   onChanged: () => void;
+  /** Les ouvrages vivent avec les cours ; seul le vocabulaire change. */
+  variant?: 'course' | 'book';
 }
 
-/** Studio — les cours de l'auteur, en cartes. */
-export function CoursesSection({ courses, loading, stats, onPublishCourse, onChanged }: CoursesSectionProps) {
+const COPY = {
+  course: {
+    label: 'Mes cours',
+    search: 'Rechercher dans mes cours',
+    emptyTitle: "Vous n'avez pas encore publié de cours",
+    emptyDescription:
+      'Déposez un support de leçon, une synthèse ou une fiche de révision : il apparaîtra dans la bibliothèque.',
+    emptyAction: 'Publier mon premier cours',
+    deleteWarning: 'Le cours et ses statistiques seront définitivement supprimés. Cette action est irréversible.',
+  },
+  book: {
+    label: 'Mes ouvrages',
+    search: 'Rechercher dans mes ouvrages',
+    emptyTitle: "Vous n'avez pas encore d'ouvrage",
+    emptyDescription:
+      'Livres, dictionnaires, mémoires, lettres types : rangez-les dans votre bibliothèque personnelle, ou partagez ceux que vous avez le droit de diffuser.',
+    emptyAction: 'Ajouter mon premier ouvrage',
+    deleteWarning: "L'ouvrage et ses statistiques seront définitivement supprimés. Cette action est irréversible.",
+  },
+};
+
+/** Studio — les cours, ou les ouvrages, de l'auteur, en cartes. */
+export function CoursesSection({
+  courses,
+  loading,
+  stats,
+  onPublishCourse,
+  onChanged,
+  variant = 'course',
+}: CoursesSectionProps) {
   const { deleteCourse } = useCourseStore();
   const [editing, setEditing] = useState<Course | null>(null);
+  const copy = COPY[variant];
 
   return (
-    <section aria-label="Mes cours">
+    <section aria-label={copy.label}>
       <StudioDocumentGrid<Course>
         items={courses}
         loading={loading}
         stats={stats}
-        hrefFor={(course) => `/courses/${course.id}`}
-        searchPlaceholder="Rechercher dans mes cours"
-        emptyIcon={BookOpen}
-        emptyTitle="Vous n'avez pas encore publié de cours"
-        emptyDescription="Déposez un support de leçon, une synthèse ou une fiche de révision : il apparaîtra dans la bibliothèque."
+        hrefFor={coursePath}
+        examLabelFor={(course) => (isBook(course) ? bookLabel(course.book) : undefined)}
+        searchPlaceholder={copy.search}
+        emptyIcon={variant === 'book' ? Library : BookOpen}
+        emptyTitle={copy.emptyTitle}
+        emptyDescription={copy.emptyDescription}
         emptyAction={
           <Button onClick={onPublishCourse} className="rounded-full">
-            Publier mon premier cours
+            {copy.emptyAction}
           </Button>
         }
         onEdit={setEditing}
@@ -41,7 +74,7 @@ export function CoursesSection({ courses, loading, stats, onPublishCourse, onCha
           await deleteCourse(course.id, course.teacherId);
           onChanged();
         }}
-        deleteWarning="Le cours et ses statistiques seront définitivement supprimés. Cette action est irréversible."
+        deleteWarning={copy.deleteWarning}
       />
 
       {editing && (

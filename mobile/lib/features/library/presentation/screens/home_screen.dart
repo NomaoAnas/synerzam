@@ -14,7 +14,7 @@ import 'package:synerzam/features/library/presentation/providers/library_provide
 import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 
-/// Accueil : ce qui vient d'arriver, les sujets, les matières.
+/// Accueil : ce qui vient d'arriver, les sujets, les ouvrages, les matières.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -78,6 +78,7 @@ class HomeScreen extends ConsumerWidget {
     }
 
     final exams = documents.where((document) => document.isExam).take(12).toList();
+    final books = documents.where((document) => document.isBook).take(12).toList();
     final corrected =
         documents.where((document) => document.kind == DocumentKind.exercise && document.hasCorrection).take(12).toList();
     final popular = [...documents.where((document) => (stats[document.id]?.views ?? 0) > 0)]
@@ -103,6 +104,10 @@ class HomeScreen extends ConsumerWidget {
         SliverToBoxAdapter(
           child: shelf('Sujets', 'Devoirs, interrogations, examens, concours et bac', exams,
               () => context.go(Routes.libraryOf(DocumentKind.exam))),
+        ),
+      if (books.isNotEmpty)
+        SliverToBoxAdapter(
+          child: shelf('Ouvrages', DocumentKind.book.tagline, books, () => context.go(Routes.libraryOf(DocumentKind.book))),
         ),
       if (corrected.isNotEmpty)
         SliverToBoxAdapter(
@@ -140,7 +145,7 @@ class _Hero extends StatelessWidget {
             style: context.text.labelLarge?.copyWith(color: colors.mutedForeground),
           ),
           const SizedBox(height: 6),
-          Text('Cours, exercices et sujets, prêts à réviser.', style: context.text.headlineMedium),
+          Text('Cours, exercices, sujets et ouvrages, prêts à réviser.', style: context.text.headlineMedium),
           const SizedBox(height: 18),
           Material(
             color: colors.surface,
@@ -156,7 +161,7 @@ class _Hero extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Un cours, un sujet, un auteur…',
+                        'Un cours, un sujet, un livre, un auteur…',
                         style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
                       ),
                     ),
@@ -185,7 +190,7 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// Trois portes d'entrée : cours, exercices, sujets.
+/// Quatre portes d'entrée, en grille : cours, exercices, sujets, ouvrages.
 class _KindShortcuts extends StatelessWidget {
   const _KindShortcuts({required this.documents});
 
@@ -194,27 +199,28 @@ class _KindShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-      child: Row(
-        children: [
-          for (final (index, kind) in DocumentKind.values.indexed) ...[
-            if (index > 0) const SizedBox(width: 10),
-            Expanded(
-              child: Material(
-                color: index == 2 ? colors.primarySoft : colors.surface,
-                borderRadius: BorderRadius.circular(Radii.lg),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(Radii.lg),
-                  onTap: () => context.go(Routes.libraryOf(kind)),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+    const kinds = DocumentKind.values;
+
+    Widget card(DocumentKind kind) {
+      final highlighted = kind == DocumentKind.exam;
+      return Expanded(
+        child: Material(
+          color: highlighted ? colors.primarySoft : colors.surface,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.lg),
+            onTap: () => context.go(Routes.libraryOf(kind)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(kind.icon, size: 22, color: highlighted ? colors.primaryStrong : colors.foreground),
+                  const SizedBox(width: 12),
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(kind.icon, size: 22, color: index == 2 ? colors.primaryStrong : colors.foreground),
-                        const SizedBox(height: 14),
-                        Text(kind.plural, style: context.text.titleSmall),
+                        Text(kind.plural, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
                         Text(
                           documents == null
                               ? ' '
@@ -224,8 +230,26 @@ class _KindShortcuts extends StatelessWidget {
                       ],
                     ),
                   ),
-                ),
+                ],
               ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      child: Column(
+        children: [
+          for (var start = 0; start < kinds.length; start += 2) ...[
+            if (start > 0) const SizedBox(height: 10),
+            Row(
+              children: [
+                card(kinds[start]),
+                const SizedBox(width: 10),
+                if (start + 1 < kinds.length) card(kinds[start + 1]) else const Spacer(),
+              ],
             ),
           ],
         ],
@@ -308,12 +332,12 @@ class _StudioInvitation extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Vous enseignez ?',
+              'Vous enseignez, vous étudiez ?',
               style: context.text.labelLarge?.copyWith(color: colors.inkForeground.withValues(alpha: .7)),
             ),
             const SizedBox(height: 6),
             Text(
-              'Partagez vos cours, exercices et sujets avec vos élèves.',
+              'Partagez vos documents, ou rangez-les dans votre bibliothèque personnelle.',
               style: AppTheme.serif(fontSize: 21, fontWeight: FontWeight.w600, color: colors.inkForeground, height: 1.25),
             ),
             const SizedBox(height: 18),

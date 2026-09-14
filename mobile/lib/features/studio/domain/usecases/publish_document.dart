@@ -13,6 +13,16 @@ String generateInvitationCode([Random? random]) {
   return List.generate(8, (_) => alphabet[generator.nextInt(alphabet.length)]).join();
 }
 
+/// Un ouvrage (livre, dictionnaire, roman…) est souvent protégé par le droit
+/// d'auteur : pour le diffuser, public ou sur code, la personne qui le dépose
+/// doit déclarer en avoir le droit. Dans sa bibliothèque personnelle, non.
+bool needsSharingRights(DocumentKind kind, DocumentVisibility visibility) =>
+    kind == DocumentKind.book && visibility != DocumentVisibility.personal;
+
+const sharingRightsMissing = ValidationFailure(
+  'Confirmez que vous avez le droit de partager cet ouvrage, ou gardez-le dans votre bibliothèque personnelle',
+);
+
 /// Publication d'un document.
 ///
 /// Le déroulé est une règle métier, pas un détail technique : on envoie les
@@ -34,7 +44,7 @@ class PublishDocument {
   }) async {
     _validate(draft);
 
-    final correction = draft.correction;
+    final correction = draft.kind.supportsCorrection ? draft.correction : null;
     final separateCorrection = correction != null && !correction.includedInDocument && !correction.isEmpty;
     final uploads = draft.files.length + (separateCorrection ? correction.files.length : 0);
     var done = 0;
@@ -101,6 +111,8 @@ class PublishDocument {
       author: author,
       thumbnailUrl: thumbnailUrl,
       exam: draft.kind == DocumentKind.exam ? draft.exam : null,
+      book: draft.kind == DocumentKind.book ? draft.book : null,
+      rightsConfirmed: draft.kind == DocumentKind.book && draft.rightsConfirmed,
       hasCorrection: correction != null && !correction.isEmpty,
       correctionIncluded: correction?.includedInDocument ?? false,
     ));
@@ -139,8 +151,16 @@ class PublishDocument {
     if (draft.kind == DocumentKind.exam && draft.exam == null) {
       throw const ValidationFailure("Précisez l'épreuve et l'année du sujet");
     }
-    if (draft.kind == DocumentKind.course && draft.correction != null) {
-      throw const ValidationFailure("Un cours n'a pas de correction");
+    if (draft.kind == DocumentKind.book && draft.book == null) {
+      throw const ValidationFailure("Précisez le type d'ouvrage");
+    }
+    if (!draft.kind.supportsCorrection && draft.correction != null) {
+      throw ValidationFailure(
+        draft.kind == DocumentKind.book ? "Un ouvrage n'a pas de correction" : "Un cours n'a pas de correction",
+      );
+    }
+    if (needsSharingRights(draft.kind, draft.visibility) && !draft.rightsConfirmed) {
+      throw sharingRightsMissing;
     }
   }
 }

@@ -1,21 +1,22 @@
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, FileEdit, GraduationCap, type LucideIcon } from 'lucide-react';
+import { BookOpen, FileEdit, GraduationCap, Library, type LucideIcon } from 'lucide-react';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { DisciplineShelf } from '@/components/home/DisciplineShelf';
 import { buildDisciplineGroups, groupTotal } from '@/lib/disciplineGroups';
 import { EXAM_TYPES, isExam } from '@/lib/exams';
+import { BOOK_TYPES } from '@/lib/books';
 import { countExamFacets } from '@/lib/facets';
 import { formatCount } from '@/lib/content';
 
 /**
- * Explorer : l'annuaire complet du fonds. Les trois familles de documents,
- * toutes les matières avec ce qu'elles contiennent, et les sujets rangés par
- * épreuve.
+ * Explorer : l'annuaire complet du fonds. Les quatre familles de documents,
+ * toutes les matières avec ce qu'elles contiennent, les sujets rangés par
+ * épreuve et les ouvrages par type.
  */
 const Explore = () => {
-  const { courses, fetchPublicCourses, loading: coursesLoading } = useCourseStore();
+  const { courses, books, fetchPublicCourses, loading: coursesLoading } = useCourseStore();
   const { exercises, fetchPublicExercises, loading: exercisesLoading } = useExerciseStore();
 
   useEffect(() => {
@@ -24,12 +25,21 @@ const Explore = () => {
   }, [fetchPublicCourses, fetchPublicExercises]);
 
   const publicCourses = useMemo(() => courses.filter((c) => c.visibility !== 'private'), [courses]);
+  const publicBooks = useMemo(() => books.filter((b) => b.visibility !== 'private'), [books]);
   const publicAll = useMemo(() => exercises.filter((e) => e.visibility !== 'private'), [exercises]);
   const exercisesOnly = useMemo(() => publicAll.filter((e) => !isExam(e)), [publicAll]);
   const exams = useMemo(() => publicAll.filter(isExam), [publicAll]);
 
   const groups = useMemo(() => buildDisciplineGroups(publicCourses, publicAll), [publicCourses, publicAll]);
   const examCounts = useMemo(() => countExamFacets(exams).types, [exams]);
+  const bookCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const book of publicBooks) {
+      const type = book.book?.type ?? 'autre';
+      counts[type] = (counts[type] ?? 0) + 1;
+    }
+    return counts;
+  }, [publicBooks]);
 
   const loading = (coursesLoading || exercisesLoading) && courses.length === 0 && exercises.length === 0;
   const filled = groups.filter((group) => groupTotal(group) > 0).length;
@@ -56,6 +66,13 @@ const Explore = () => {
       icon: GraduationCap,
       count: exams.length,
     },
+    {
+      to: '/ouvrages',
+      label: 'Ouvrages',
+      description: 'Livres, dictionnaires, œuvres, mémoires, modèles.',
+      icon: Library,
+      count: publicBooks.length,
+    },
   ];
 
   return (
@@ -73,7 +90,7 @@ const Explore = () => {
       <header className="mt-3">
         <h1>Explorer</h1>
         <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
-          Tout le fonds, rangé par famille de documents, par matière et par épreuve.
+          Tout le fonds, rangé par famille de documents, par matière, par épreuve et par type d'ouvrage.
         </p>
       </header>
 
@@ -82,7 +99,7 @@ const Explore = () => {
         <h2 id="familles" className="sr-only">
           Familles de documents
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {families.map(({ to, label, description, icon: Icon, count }) => (
             <li key={to}>
               <Link
@@ -152,6 +169,34 @@ const Explore = () => {
                   <GraduationCap className="h-4 w-4 text-muted-foreground" aria-hidden />
                   {label}
                   <span className="font-numeric text-xs text-muted-foreground">{examCounts[value]}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Ouvrages par type */}
+      {publicBooks.length > 0 && (
+        <section aria-labelledby="ouvrages-par-type" className="mt-12">
+          <div className="mb-5">
+            <h2 id="ouvrages-par-type" className="text-lg md:text-xl">
+              Ouvrages par type
+            </h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Livres, dictionnaires, œuvres, mémoires et modèles partagés par la communauté.
+            </p>
+          </div>
+          <ul className="flex flex-wrap gap-2">
+            {BOOK_TYPES.filter((type) => bookCounts[type.value]).map(({ value, label }) => (
+              <li key={value}>
+                <Link
+                  to={`/ouvrages?type=${value}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-warm-md"
+                >
+                  <Library className="h-4 w-4 text-muted-foreground" aria-hidden />
+                  {label}
+                  <span className="font-numeric text-xs text-muted-foreground">{bookCounts[value]}</span>
                 </Link>
               </li>
             ))}

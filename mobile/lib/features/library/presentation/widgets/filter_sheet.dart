@@ -48,6 +48,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     final disciplines = Discipline.values.where((value) => documents.any((document) => document.discipline == value));
     final formats = DocumentFormat.values.where((value) => documents.any((document) => document.format == value));
     final examTypes = ExamType.values.where((value) => documents.any((document) => document.exam?.type == value));
+    final bookTypes = BookType.values.where((value) => documents.any((document) => document.book?.type == value));
     final years = documents.map((document) => document.exam?.year).whereType<int>().where((year) => year > 0).toSet().toList()
       ..sort((a, b) => b.compareTo(a));
     final count = _query.apply(documents, widget.stats).length;
@@ -111,6 +112,21 @@ class _FilterSheetState extends State<_FilterSheet> {
                           label: '$year',
                           selected: _query.year == year,
                           onTap: () => setState(() => _query = _query.copyWith(year: _query.year == year ? null : year)),
+                        ),
+                    ],
+                  ),
+                if (bookTypes.isNotEmpty)
+                  _Section(
+                    title: 'Type d’ouvrage',
+                    children: [
+                      for (final type in bookTypes)
+                        _Choice(
+                          label: type.label,
+                          icon: type.icon,
+                          selected: _query.bookType == type,
+                          onTap: () => setState(
+                            () => _query = _query.copyWith(bookType: _query.bookType == type ? null : type),
+                          ),
                         ),
                     ],
                   ),

@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, Download, Eye, FileEdit, GraduationCap, Heart, type LucideIcon } from 'lucide-react';
+import { BookOpen, Download, Eye, FileEdit, GraduationCap, Heart, Library, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { DocumentThumb } from '@/components/documents/DocumentThumb';
 import type { PublishKind } from '@/components/modals/PublishChoiceDialog';
 import { formatCount, getDiscipline } from '@/lib/content';
 import { examLabel, exercisePath, isExam } from '@/lib/exams';
+import { bookLabel, coursePath, isBook } from '@/lib/books';
 import { resolveThumbnail } from '@/lib/thumbnails';
 import type { ContentStatsMap } from '@/hooks/useContentStats';
 import type { Course, Exercise } from '@/types';
@@ -13,6 +14,7 @@ import { cn } from '@/lib/utils';
 
 interface OverviewSectionProps {
   userName?: string;
+  /** Cours et ouvrages confondus. */
   courses: Course[];
   /** Exercices et sujets confondus. */
   exercises: Exercise[];
@@ -25,6 +27,7 @@ const QUICK_PUBLISH: { kind: PublishKind; label: string; description: string; ic
   { kind: 'course', label: 'Un cours', description: 'Leçon, synthèse, fiche de révision', icon: BookOpen },
   { kind: 'exercise', label: 'Un exercice', description: 'Un énoncé, avec sa correction', icon: FileEdit },
   { kind: 'exam', label: 'Un sujet', description: 'Devoir, interrogation, examen, concours', icon: GraduationCap },
+  { kind: 'book', label: 'Un ouvrage', description: 'Livre, dictionnaire, mémoire, modèle', icon: Library },
 ];
 
 const sum = (stats: ContentStatsMap, key: 'viewsCount' | 'downloadCount' | 'likeCount') =>
@@ -50,12 +53,17 @@ export function OverviewSection({
 
   // Les plus consultés d'abord ; à égalité (au début, tout est à zéro), les plus récents.
   const highlights = [
-    ...courses.map((doc) => ({ doc, href: `/courses/${doc.id}`, stats: courseStats[doc.id], exam: undefined })),
+    ...courses.map((doc) => ({
+      doc,
+      href: coursePath(doc),
+      stats: courseStats[doc.id],
+      badge: isBook(doc) ? bookLabel(doc.book) : undefined,
+    })),
     ...exercises.map((doc) => ({
       doc,
       href: exercisePath(doc),
       stats: exerciseStats[doc.id],
-      exam: isExam(doc) ? examLabel(doc.exam) : undefined,
+      badge: isExam(doc) ? examLabel(doc.exam) : undefined,
     })),
   ]
     .sort((a, b) => (b.stats?.viewsCount ?? 0) - (a.stats?.viewsCount ?? 0) || dateOf(b.doc) - dateOf(a.doc))
@@ -67,7 +75,7 @@ export function OverviewSection({
         <h2 className="text-2xl md:text-[1.75rem]">Bonjour{userName ? `, ${userName}` : ''}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {totals.documents > 0
-            ? `Vous partagez ${totals.documents} ${totals.documents > 1 ? 'documents' : 'document'} avec la communauté.`
+            ? `Vous avez ${totals.documents} ${totals.documents > 1 ? 'documents' : 'document'} dans votre studio.`
             : "Votre studio est prêt : il n'attend que votre premier document."}
         </p>
       </div>
@@ -83,9 +91,9 @@ export function OverviewSection({
       {/* Publication rapide */}
       <section aria-labelledby="publier">
         <h3 id="publier" className="mb-3 text-base font-semibold">
-          Publier
+          Ajouter
         </h3>
-        <ul className="grid gap-3 sm:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {QUICK_PUBLISH.map(({ kind, label, description, icon: Icon }) => (
             <li key={kind}>
               <button
@@ -119,14 +127,14 @@ export function OverviewSection({
             description="Dès votre premier document publié, vous verrez ici ce qui intéresse le plus les visiteurs."
             action={
               <Button onClick={() => onPublish()} className="rounded-full">
-                Publier un document
+                Ajouter un document
               </Button>
             }
             className="bg-card"
           />
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {highlights.map(({ doc, href, stats, exam }) => {
+            {highlights.map(({ doc, href, stats, badge }) => {
               const subject = getDiscipline(doc.discipline);
               return (
                 <li key={doc.id}>
@@ -140,7 +148,7 @@ export function OverviewSection({
                         discipline={doc.discipline}
                         fileType={doc.typeFile}
                         thumbnail={resolveThumbnail(doc)}
-                        examLabel={exam}
+                        examLabel={badge}
                         className="rounded-t-[4px] border border-b-0 border-border shadow-warm transition-transform duration-300 ease-out group-hover:-translate-y-1"
                       />
                     </div>

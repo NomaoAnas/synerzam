@@ -275,6 +275,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
       DocumentKind.course => '/courses/${document.id}',
       DocumentKind.exercise => '/exercises/${document.id}',
       DocumentKind.exam => '/exams/${document.id}',
+      DocumentKind.book => '/ouvrages/${document.id}',
     };
     final code = isAuthor && document.isPrivate && document.invitationCode != null
         ? '\nCode d’accès : ${document.invitationCode}'
@@ -347,7 +348,7 @@ class _DocumentBody extends ConsumerWidget {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        Tag(label: exam?.label() ?? document.kind.label, icon: document.kind.icon),
+                        Tag(label: exam?.label() ?? document.book?.type.short ?? document.kind.label, icon: document.book?.type.icon ?? document.kind.icon),
                         Tag(label: document.format.label, icon: document.format.icon),
                         if (document.visibility != DocumentVisibility.public)
                           Tag(label: document.visibility.label, icon: document.visibility.icon),
@@ -404,6 +405,31 @@ class _DocumentBody extends ConsumerWidget {
               ),
             ),
           ),
+        if (document.book != null)
+          Builder(
+            builder: (context) {
+              final book = document.book!;
+              final rows = [
+                ('Type', book.type.label),
+                if (book.author != null) ('Auteur', book.author!),
+                if (book.publisher != null) ('Éditeur', book.publisher!),
+                if (book.year != null) ('Année', '${book.year}'),
+              ];
+              return _Section(
+                title: 'L’ouvrage',
+                child: Panel(
+                  color: colors.surface,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: Column(
+                    children: [
+                      for (final (index, (label, value)) in rows.indexed)
+                        _InfoLine(label: label, value: value, last: index == rows.length - 1),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         if (document.media.isNotEmpty)
           _Section(
             title: document.media.length > 1 ? 'Contenu · ${document.media.length}' : 'Contenu',
@@ -414,7 +440,7 @@ class _DocumentBody extends ConsumerWidget {
               ],
             ),
           ),
-        if (!document.isCourse)
+        if (document.supportsCorrection)
           _Section(
             title: document.isExam ? 'Corrigé' : 'Correction',
             child: _CorrectionBlock(document: document, onOpen: onOpen),

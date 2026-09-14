@@ -16,7 +16,7 @@ import { useAuthStore } from '@/store/authStore';
 import { applyFilters, SORT_OPTIONS, useContentFilters } from '@/hooks/useContentFilters';
 import type { ContentStatsMap } from '@/hooks/useContentStats';
 import { getDiscipline } from '@/lib/content';
-import { countExamFacets, countFacets, withDe } from '@/lib/facets';
+import { countBookFacets, countExamFacets, countFacets, withDe } from '@/lib/facets';
 import type { Course, Exercise } from '@/types';
 
 type LibraryItems = { kind: 'course'; items: Course[] } | { kind: 'exercise'; items: Exercise[] };
@@ -34,12 +34,14 @@ type LibraryViewProps = LibraryItems & {
   basePath?: string;
   /** Sujets d'examen : filtres par épreuve et par année. */
   withExamFilters?: boolean;
+  /** Ouvrages : filtre par type d'ouvrage. */
+  withBookFilters?: boolean;
   emptyLibraryTitle: string;
   emptyLibraryDescription: string;
 };
 
 /**
- * Page de catalogue commune aux cours, exercices et sujets d'examen : fil
+ * Page de catalogue commune aux cours, exercices, sujets et ouvrages : fil
  * d'Ariane, titre qui suit la matière choisie, filtres en colonne sur grand
  * écran (en barre sur mobile), grille dense de vignettes.
  */
@@ -52,6 +54,7 @@ export const LibraryView = (props: LibraryViewProps) => {
     publishLabel,
     publishTo = '/studio?action=publish',
     withExamFilters = false,
+    withBookFilters = false,
     emptyLibraryTitle,
     emptyLibraryDescription,
   } = props;
@@ -64,6 +67,10 @@ export const LibraryView = (props: LibraryViewProps) => {
   const examFacets = useMemo(
     () => (withExamFilters ? countExamFacets(all as Exercise[]) : undefined),
     [all, withExamFilters],
+  );
+  const bookFacets = useMemo(
+    () => (withBookFilters ? countBookFacets(all as Course[]) : undefined),
+    [all, withBookFilters],
   );
 
   const base = props.basePath ?? (props.kind === 'course' ? '/courses' : '/exercises');
@@ -152,6 +159,7 @@ export const LibraryView = (props: LibraryViewProps) => {
           activeCount={activeCount}
           facets={facets}
           examFacets={examFacets}
+          bookFacets={bookFacets}
         />
 
         <div className="min-w-0">
@@ -163,6 +171,7 @@ export const LibraryView = (props: LibraryViewProps) => {
               activeCount={activeCount}
               resultCount={visible.length}
               showExamType={withExamFilters}
+              showBookType={withBookFilters}
             />
           </div>
 

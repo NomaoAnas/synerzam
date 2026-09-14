@@ -7,6 +7,7 @@ import {
   FileEdit,
   GraduationCap,
   Home,
+  Library,
   type LucideIcon,
 } from 'lucide-react';
 import { DISCIPLINES } from '@/lib/content';
@@ -17,9 +18,10 @@ const SECTIONS: { to: string; label: string; icon: LucideIcon; isActive: (path: 
   { to: '/courses', label: 'Cours', icon: BookOpen, isActive: (path) => path.startsWith('/courses') },
   { to: '/exercises', label: 'Exercices', icon: FileEdit, isActive: (path) => path.startsWith('/exercises') },
   { to: '/exams', label: 'Sujets', icon: GraduationCap, isActive: (path) => path.startsWith('/exams') },
+  { to: '/ouvrages', label: 'Ouvrages', icon: Library, isActive: (path) => path.startsWith('/ouvrages') },
 ];
 
-const LISTS = ['/courses', '/exercises', '/exams'];
+const LISTS = ['/courses', '/exercises', '/exams', '/ouvrages'];
 
 const BAR_DISCIPLINES = DISCIPLINES.filter((d) => d.value !== 'autre');
 

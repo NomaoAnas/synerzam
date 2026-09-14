@@ -66,13 +66,64 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
     );
   }
 
+  /// Raccourcis sous la barre de filtres : les types d'épreuve pour les sujets,
+  /// les types d'ouvrage pour les ouvrages, sinon les matières.
+  List<Widget> _shortcuts(List<LibraryDocument> documents) {
+    final examTypes = ExamType.values.where((type) => documents.any((document) => document.exam?.type == type)).toList();
+    final bookTypes = BookType.values.where((type) => documents.any((document) => document.book?.type == type)).toList();
+    final disciplines =
+        Discipline.values.where((value) => documents.any((document) => document.discipline == value)).toList();
+
+    Widget chip({required String label, IconData? icon, required bool selected, required ValueChanged<bool> onSelected}) =>
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ChoiceChip(
+            avatar: icon == null ? null : Icon(icon, size: 16),
+            label: Text(label),
+            selected: selected,
+            onSelected: onSelected,
+          ),
+        );
+
+    if (examTypes.length > 1) {
+      return [
+        for (final type in examTypes)
+          chip(
+            label: type.short,
+            selected: _query.examType == type,
+            onSelected: (selected) => setState(() => _query = _query.copyWith(examType: selected ? type : null)),
+          ),
+      ];
+    }
+    if (bookTypes.length > 1) {
+      return [
+        for (final type in bookTypes)
+          chip(
+            label: type.short,
+            icon: type.icon,
+            selected: _query.bookType == type,
+            onSelected: (selected) => setState(() => _query = _query.copyWith(bookType: selected ? type : null)),
+          ),
+      ];
+    }
+    if (widget.showDisciplineFilter && disciplines.length > 1) {
+      return [
+        for (final discipline in disciplines)
+          chip(
+            label: discipline.label,
+            icon: discipline.icon,
+            selected: _query.discipline == discipline,
+            onSelected: (selected) =>
+                setState(() => _query = _query.copyWith(discipline: selected ? discipline : null)),
+          ),
+      ];
+    }
+    return const [];
+  }
+
   List<Widget> _results(List<LibraryDocument> documents, Map<String, DocumentStats> stats) {
     final results = _query.apply(documents, stats);
     final colors = context.colors;
-    final hasExams = documents.any((document) => document.isExam);
-    final examTypes = ExamType.values.where((type) => documents.any((document) => document.exam?.type == type)).toList();
-    final disciplines =
-        Discipline.values.where((value) => documents.any((document) => document.discipline == value)).toList();
 
     Future<void> openFilters() async {
       final next = await showFilterSheet(
@@ -105,30 +156,7 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
                 onPressed: openFilters,
               ),
               const SizedBox(width: 12),
-              // Raccourcis : les types d'épreuve pour les sujets, sinon les matières.
-              if (hasExams && examTypes.length > 1)
-                for (final type in examTypes)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(type.short),
-                      selected: _query.examType == type,
-                      onSelected: (selected) =>
-                          setState(() => _query = _query.copyWith(examType: selected ? type : null)),
-                    ),
-                  )
-              else if (widget.showDisciplineFilter && disciplines.length > 1)
-                for (final discipline in disciplines)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      avatar: Icon(discipline.icon, size: 16),
-                      label: Text(discipline.label),
-                      selected: _query.discipline == discipline,
-                      onSelected: (selected) =>
-                          setState(() => _query = _query.copyWith(discipline: selected ? discipline : null)),
-                    ),
-                  ),
+              ..._shortcuts(documents),
             ],
           ),
         ),

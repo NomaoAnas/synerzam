@@ -11,6 +11,8 @@ export interface FilterState {
   examType: string;
   /** Sujets d'examen seulement : année de l'épreuve. */
   year: string;
+  /** Ouvrages seulement : livre, dictionnaire, œuvre, mémoire, modèle… */
+  bookType: string;
   sort: SortOption;
 }
 
@@ -27,6 +29,7 @@ const DEFAULTS: FilterState = {
   fileType: 'all',
   examType: 'all',
   year: 'all',
+  bookType: 'all',
   sort: 'recent',
 };
 
@@ -37,6 +40,7 @@ const PARAMS: Record<keyof FilterState, string> = {
   fileType: 'format',
   examType: 'examen',
   year: 'annee',
+  bookType: 'type',
   sort: 'tri',
 };
 
@@ -56,6 +60,7 @@ export const useContentFilters = () => {
       fileType: params.get(PARAMS.fileType) ?? DEFAULTS.fileType,
       examType: params.get(PARAMS.examType) ?? DEFAULTS.examType,
       year: params.get(PARAMS.year) ?? DEFAULTS.year,
+      bookType: params.get(PARAMS.bookType) ?? DEFAULTS.bookType,
       sort: (params.get(PARAMS.sort) as SortOption) ?? DEFAULTS.sort,
     }),
     [params],
@@ -83,7 +88,8 @@ export const useContentFilters = () => {
     (filters.discipline !== 'all' ? 1 : 0) +
     (filters.fileType !== 'all' ? 1 : 0) +
     (filters.examType !== 'all' ? 1 : 0) +
-    (filters.year !== 'all' ? 1 : 0);
+    (filters.year !== 'all' ? 1 : 0) +
+    (filters.bookType !== 'all' ? 1 : 0);
 
   return { filters, setFilter, reset, activeCount };
 };
@@ -97,6 +103,7 @@ interface Filterable {
   publishedAt?: string;
   createdAt?: string;
   exam?: { type?: string; year?: number };
+  book?: { type?: string; author?: string; publisher?: string };
 }
 
 interface ApplyOptions<T> {
@@ -126,10 +133,20 @@ export const applyFilters = <T extends Filterable & { id: string }>({
     if (filters.fileType !== 'all' && item.typeFile !== filters.fileType) return false;
     if (filters.examType !== 'all' && item.exam?.type !== filters.examType) return false;
     if (filters.year !== 'all' && String(item.exam?.year ?? '') !== filters.year) return false;
+    if (filters.bookType !== 'all' && (item.book?.type ?? 'autre') !== filters.bookType) return false;
     if (!term) return true;
 
     // La description est facultative dans les données : ne jamais la supposer présente.
-    const haystack = normalize([item.title, item.description ?? '', item.teacherName ?? ''].join(' '));
+    // Un ouvrage se retrouve aussi par son auteur ou son éditeur.
+    const haystack = normalize(
+      [
+        item.title,
+        item.description ?? '',
+        item.teacherName ?? '',
+        item.book?.author ?? '',
+        item.book?.publisher ?? '',
+      ].join(' '),
+    );
     return haystack.includes(term);
   });
 

@@ -9,6 +9,8 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useCourseStore } from '@/store/courseStore';
 import { ContentVisibility, Course } from '@/types';
 import { VISIBILITY_OPTIONS } from '@/lib/visibility';
+import { isBook, needsSharingRights } from '@/lib/books';
+import { BookFields, SharingRightsCheck, bookDraftFrom, bookFromDraft, type BookDraft } from './BookFields';
 import { toast } from 'sonner';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
 
@@ -39,6 +41,12 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const [invitationCode, setInvitationCode] = useState(course.invitationCode || '');
   const [isDownloadable, setIsDownloadable] = useState(course.isDownloadable);
 
+  // Ouvrages : fiche et déclaration de droits
+  const isBookDoc = isBook(course);
+  const [bookDraft, setBookDraft] = useState<BookDraft>(bookDraftFrom(course.book));
+  const [rightsConfirmed, setRightsConfirmed] = useState(Boolean(course.rightsConfirmed));
+  const rightsNeeded = isBookDoc && needsSharingRights('book', visibility);
+
   // Files management
   const [existingFiles, setExistingFiles] = useState(course.mediaItems || []);
   const [newFiles, setNewFiles] = useState<File[]>([]);
@@ -58,6 +66,8 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
       setExistingLinks(course.externalLinks || []);
       setNewFiles([]);
       setNewLink('');
+      setBookDraft(bookDraftFrom(course.book));
+      setRightsConfirmed(Boolean(course.rightsConfirmed));
     }
   }, [open, course]);
 
@@ -126,6 +136,11 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
       return;
     }
 
+    if (rightsNeeded && !rightsConfirmed) {
+      toast.error("Pour partager cet ouvrage, confirmez que vous en avez le droit");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -139,12 +154,15 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
         isDownloadable,
         mediaItems: existingFiles,
         externalLinks: existingLinks,
+        ...(isBookDoc ? { book: bookFromDraft(bookDraft), rightsConfirmed: rightsNeeded && rightsConfirmed } : {}),
       };
 
       await updateCourse(course.id, course.teacherId, updates);
       toast.success(
         visibility === course.visibility
-          ? 'Cours modifié avec succès'
+          ? isBookDoc
+            ? 'Ouvrage modifié'
+            : 'Cours modifié avec succès'
           : visibility === 'personal'
             ? 'Rangé dans votre bibliothèque personnelle'
             : visibility === 'private'
@@ -165,7 +183,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Modifier le cours</DialogTitle>
+          <DialogTitle>{isBookDoc ? "Modifier l'ouvrage" : 'Modifier le cours'}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -176,7 +194,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Titre du cours"
+              placeholder={isBookDoc ? "Titre de l'ouvrage" : 'Titre du cours'}
               required
             />
           </div>
@@ -188,10 +206,12 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Description du cours..."
+              placeholder={isBookDoc ? 'Ce que contient cet ouvrage…' : 'Description du cours...'}
               rows={4}
             />
           </div>
+
+          {isBookDoc && <BookFields value={bookDraft} onChange={setBookDraft} idPrefix="edit-book" />}
 
           {/* Diffusion : publique, privée avec code, ou personnelle */}
           <div className="space-y-2">
@@ -207,6 +227,16 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
                 </div>
               ))}
             </RadioGroup>
+
+            {rightsNeeded && (
+              <div className="pt-2">
+                <SharingRightsCheck
+                  id="edit-sharing-rights"
+                  checked={rightsConfirmed}
+                  onChange={setRightsConfirmed}
+                />
+              </div>
+            )}
 
             {/* Afficher le code d'invitation si privé */}
             {visibility === 'private' && invitationCode && (
@@ -231,7 +261,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
                   </Button>
                 </div>
                 <p className="text-xs text-warning mt-2">
-                  Partagez ce code avec les personnes qui doivent accéder à ce cours
+                  Partagez ce code avec les personnes qui doivent accéder à ce document
                 </p>
               </div>
             )}
@@ -356,7 +386,11 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
               Annuler
             </Button>
-            <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90">
+            <Button
+              type="submit"
+              disabled={loading || (rightsNeeded && !rightsConfirmed)}
+              className="bg-primary hover:bg-primary/90"
+            >
               {loading ? 'Modification...' : 'Modifier'}
             </Button>
           </div>

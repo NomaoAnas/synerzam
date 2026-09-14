@@ -15,11 +15,13 @@ class DocumentMapper {
   static const exercises = 'exercises';
   static const corrections = 'exercise_corrections';
 
-  static String collectionFor(DocumentKind kind) => kind == DocumentKind.course ? courses : exercises;
+  /// Cours et ouvrages vont dans `courses`, exercices et sujets dans `exercises`.
+  static String collectionFor(DocumentKind kind) =>
+      kind == DocumentKind.course || kind == DocumentKind.book ? courses : exercises;
 
   static LibraryDocument fromFirestore(String collection, String id, Map<String, dynamic> data) {
     final kind = collection == courses
-        ? DocumentKind.course
+        ? (data['docType'] == 'book' ? DocumentKind.book : DocumentKind.course)
         : (data['docType'] == 'exam' ? DocumentKind.exam : DocumentKind.exercise);
 
     return LibraryDocument(
@@ -45,6 +47,8 @@ class DocumentMapper {
       correctionIncluded: data['correctionIncluded'] == true,
       correctionId: _optional(data['correctionId']),
       exam: kind == DocumentKind.exam ? examFrom(data['exam']) : null,
+      book: kind == DocumentKind.book ? bookFrom(data['book']) : null,
+      rightsConfirmed: data['rightsConfirmed'] == true,
     );
   }
 
@@ -113,6 +117,18 @@ class DocumentMapper {
     );
   }
 
+  /// Un ouvrage sans fiche reste un ouvrage : de type « Autre ».
+  static BookInfo bookFrom(Object? raw) {
+    if (raw is! Map) return const BookInfo(type: BookType.autre);
+    final year = raw['year'];
+    return BookInfo(
+      type: BookType.fromValue(raw['type'] as String?),
+      author: _optional(raw['author']),
+      publisher: _optional(raw['publisher']),
+      year: year is int ? year : int.tryParse('${year ?? ''}'),
+    );
+  }
+
   /* ------------------------------------------------------------------
      Écriture
      ------------------------------------------------------------------ */
@@ -136,6 +152,13 @@ class DocumentMapper {
         if (exam.track != null && exam.track!.isNotEmpty) 'track': exam.track,
       };
 
+  static Map<String, dynamic> bookToFirestore(BookInfo book) => {
+        'type': book.type.name,
+        if (book.author != null && book.author!.trim().isNotEmpty) 'author': book.author!.trim(),
+        if (book.publisher != null && book.publisher!.trim().isNotEmpty) 'publisher': book.publisher!.trim(),
+        if (book.year != null) 'year': book.year,
+      };
+
   /// Champs communs aux documents et aux corrections, sous la forme du site :
   /// `mediaItems` d'une part, et les trois anciennes listes pour compatibilité.
   static Map<String, dynamic> _mediaFields(List<MediaItem> media) => {
@@ -146,7 +169,6 @@ class DocumentMapper {
       };
 
   static Map<String, dynamic> newDocumentToFirestore(NewDocument document, {required String id, required String now}) {
-    final isCourse = document.kind == DocumentKind.course;
     return {
       'id': id,
       'title': document.title,
@@ -164,7 +186,12 @@ class DocumentMapper {
       if (document.author.avatarUrl != null) 'teacherAvatar': document.author.avatarUrl,
       'publishedAt': now,
       'createdAt': now,
-      if (!isCourse) ...{
+      if (document.kind == DocumentKind.book) ...{
+        'docType': 'book',
+        if (document.book != null) 'book': bookToFirestore(document.book!),
+        'rightsConfirmed': document.rightsConfirmed,
+      },
+      if (document.kind.supportsCorrection) ...{
         'hasCorrection': document.hasCorrection,
         'correctionIncluded': document.correctionIncluded,
         if (document.kind == DocumentKind.exam) 'docType': 'exam',

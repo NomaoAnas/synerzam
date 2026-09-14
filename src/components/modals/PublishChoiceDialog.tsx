@@ -1,4 +1,4 @@
-import { BookOpen, FileEdit, GraduationCap } from 'lucide-react';
+import { BookOpen, FileEdit, GraduationCap, Library } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -7,7 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-export type PublishKind = 'course' | 'exercise' | 'exam';
+export type PublishKind = 'course' | 'exercise' | 'exam' | 'book';
 
 interface PublishChoiceDialogProps {
   open: boolean;
@@ -20,7 +20,7 @@ const CHOICES = [
     kind: 'course' as const,
     icon: BookOpen,
     title: 'Un cours',
-    description: 'Support de leçon, synthèse, fiche de révision, vidéo explicative.',
+    description: 'Support de leçon, synthèse, fiche de révision.',
   },
   {
     kind: 'exercise' as const,
@@ -34,6 +34,12 @@ const CHOICES = [
     title: 'Un sujet',
     description: 'Devoir, interrogation, examen, concours ou bac, avec son corrigé.',
   },
+  {
+    kind: 'book' as const,
+    icon: Library,
+    title: 'Un ouvrage',
+    description: 'Livre, manuel, dictionnaire, roman, mémoire, modèle de lettre…',
+  },
 ];
 
 /** Première étape de la publication : de quel type de document s'agit-il ? */
@@ -41,13 +47,14 @@ export const PublishChoiceDialog = ({ open, onOpenChange, onChoose }: PublishCho
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="sm:max-w-2xl">
       <DialogHeader>
-        <DialogTitle>Que souhaitez-vous partager ?</DialogTitle>
+        <DialogTitle>Que souhaitez-vous ajouter ?</DialogTitle>
         <DialogDescription>
-          Vous pourrez ensuite choisir qui y a accès et si le fichier peut être téléchargé.
+          Vous choisirez ensuite de le publier, de le réserver à ceux qui ont le code, ou de le garder dans votre
+          bibliothèque personnelle.
         </DialogDescription>
       </DialogHeader>
 
-      <div className="mt-2 grid gap-3 sm:grid-cols-3">
+      <div className="mt-2 grid gap-3 sm:grid-cols-2">
         {CHOICES.map(({ kind, icon: Icon, title, description }) => (
           <button
             key={kind}

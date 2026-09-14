@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Eye, GraduationCap, Lock } from 'lucide-react';
+import { CheckCircle2, Eye, GraduationCap, Lock, type LucideIcon } from 'lucide-react';
 import { DocumentThumb } from '@/components/documents/DocumentThumb';
 import { formatCount, getDiscipline } from '@/lib/content';
 import type { Thumbnail } from '@/lib/thumbnails';
@@ -16,8 +16,10 @@ export interface ContentCardProps {
   isPrivate?: boolean;
   /** Exercices et sujets : signale qu'une correction accompagne l'énoncé. */
   hasCorrection?: boolean;
-  /** Sujets d'examen : « Bac 2024 ». */
+  /** Sujets d'examen : « Bac 2024 » ; ouvrages : « Dictionnaire · Larousse ». */
   examLabel?: string;
+  /** Icône du badge : toque pour les sujets, livres pour les ouvrages. */
+  badgeIcon?: LucideIcon;
   stats?: ContentStats;
   className?: string;
 }
@@ -39,6 +41,7 @@ export const ContentCard = ({
   isPrivate,
   hasCorrection,
   examLabel,
+  badgeIcon: BadgeIcon = GraduationCap,
   stats,
   className,
 }: ContentCardProps) => {
@@ -61,7 +64,7 @@ export const ContentCard = ({
             <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
               {examLabel && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-ink-foreground shadow-warm">
-                  <GraduationCap className="h-3 w-3" aria-hidden />
+                  <BadgeIcon className="h-3 w-3" aria-hidden />
                   {examLabel}
                 </span>
               )}

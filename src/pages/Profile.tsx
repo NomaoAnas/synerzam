@@ -27,7 +27,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 const Profile = () => {
   const { id } = useParams();
-  const { courses, fetchPublicCourses } = useCourseStore();
+  const { courses, books, fetchPublicCourses } = useCourseStore();
   const { exercises, fetchPublicExercises } = useExerciseStore();
   const [profile, setProfile] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -55,13 +55,15 @@ const Profile = () => {
   }, [id]);
 
   const userCourses = useMemo(() => courses.filter((course) => course.teacherId === id), [courses, id]);
+  const userBooks = useMemo(() => books.filter((book) => book.teacherId === id), [books, id]);
   const userAll = useMemo(() => exercises.filter((exercise) => exercise.teacherId === id), [exercises, id]);
   const userExercises = useMemo(() => userAll.filter((exercise) => !isExam(exercise)), [userAll]);
   const userExams = useMemo(() => userAll.filter(isExam), [userAll]);
 
+  // Cours et ouvrages comptent ensemble, dans `courseStatistics`.
   const courseStats = useContentStats(
     'courseStatistics',
-    useMemo(() => userCourses.map((course) => course.id), [userCourses]),
+    useMemo(() => [...userCourses, ...userBooks].map((course) => course.id), [userCourses, userBooks]),
   );
   const exerciseStats = useContentStats(
     'exerciseStatistics',
@@ -103,7 +105,7 @@ const Profile = () => {
   const location = [profile.showCity && profile.city, profile.showCountry && profile.country]
     .filter(Boolean)
     .join(', ');
-  const total = userCourses.length + userAll.length;
+  const total = userCourses.length + userBooks.length + userAll.length;
 
   return (
     <>
@@ -186,6 +188,13 @@ const Profile = () => {
               <section>
                 <SectionHeading title="Exercices" description={`${userExercises.length} publiés`} />
                 <ContentGrid kind="exercise" items={userExercises} stats={exerciseStats} />
+              </section>
+            )}
+
+            {userBooks.length > 0 && (
+              <section>
+                <SectionHeading title="Ouvrages" description={`${userBooks.length} partagés`} />
+                <ContentGrid kind="course" items={userBooks} stats={courseStats} />
               </section>
             )}
           </>

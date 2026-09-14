@@ -35,6 +35,16 @@ export const countExamFacets = (items: { exam?: { type?: string; year?: number }
   return { types, years };
 };
 
+/** Décompte des ouvrages par type : livre, dictionnaire, œuvre… */
+export const countBookFacets = (items: { book?: { type?: string } }[]): Record<string, number> => {
+  const types: Record<string, number> = {};
+  for (const { book } of items) {
+    const type = book?.type ?? 'autre';
+    types[type] = (types[type] ?? 0) + 1;
+  }
+  return types;
+};
+
 /**
  * « Cours de mathématiques », « Cours d'anglais » : l'élision devant une
  * voyelle ou un h muet, pour que les titres générés se lisent naturellement.

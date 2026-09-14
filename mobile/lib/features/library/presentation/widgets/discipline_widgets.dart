@@ -69,20 +69,12 @@ class DisciplineTile extends StatelessWidget {
 
 /// Répartition d'une liste par famille : « 12 cours · 8 exercices · 3 sujets ».
 String kindBreakdown(Iterable<LibraryDocument> documents) {
-  var courses = 0, exercises = 0, exams = 0;
+  final counts = <DocumentKind, int>{};
   for (final document in documents) {
-    switch (document.kind) {
-      case DocumentKind.course:
-        courses++;
-      case DocumentKind.exercise:
-        exercises++;
-      case DocumentKind.exam:
-        exams++;
-    }
+    counts[document.kind] = (counts[document.kind] ?? 0) + 1;
   }
   return [
-    if (courses > 0) plural(courses, 'cours', 'cours'),
-    if (exercises > 0) plural(exercises, 'exercice', 'exercices'),
-    if (exams > 0) plural(exams, 'sujet', 'sujets'),
+    for (final kind in DocumentKind.values)
+      if ((counts[kind] ?? 0) > 0) plural(counts[kind]!, kind.noun.$1, kind.noun.$2),
   ].join(' · ');
 }

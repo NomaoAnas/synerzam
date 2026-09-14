@@ -14,13 +14,14 @@ import { Button } from '@/components/ui/button';
 import { isExam } from '@/lib/exams';
 import { cn } from '@/lib/utils';
 
-type Tab = 'all' | 'courses' | 'exercises' | 'exams';
+type Tab = 'all' | 'courses' | 'exercises' | 'exams' | 'books';
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'all', label: 'Tout' },
   { value: 'courses', label: 'Cours' },
   { value: 'exercises', label: 'Exercices' },
   { value: 'exams', label: 'Sujets' },
+  { value: 'books', label: 'Ouvrages' },
 ];
 
 /** En vue « Tout », chaque famille montre ses premiers résultats. */
@@ -30,7 +31,7 @@ const SearchResults = () => {
   const [searchParams] = useSearchParams();
   const [tab, setTab] = useState<Tab>('all');
 
-  const { courses, loading: coursesLoading, fetchPublicCourses } = useCourseStore();
+  const { courses, books, loading: coursesLoading, fetchPublicCourses } = useCourseStore();
   const { exercises: allExercises, loading: exercisesLoading, fetchPublicExercises } = useExerciseStore();
   const { filters, setFilter, reset, activeCount } = useContentFilters();
 
@@ -39,9 +40,10 @@ const SearchResults = () => {
     fetchPublicExercises();
   }, [fetchPublicCourses, fetchPublicExercises]);
 
+  // Cours et ouvrages comptent ensemble, dans `courseStatistics`.
   const courseStats = useContentStats(
     'courseStatistics',
-    useMemo(() => courses.map((course) => course.id), [courses]),
+    useMemo(() => [...courses, ...books].map((course) => course.id), [courses, books]),
   );
   const exerciseStats = useContentStats(
     'exerciseStatistics',
@@ -52,6 +54,10 @@ const SearchResults = () => {
     () => applyFilters({ items: courses, filters, stats: courseStats }),
     [courses, filters, courseStats],
   );
+  const matchedBooks = useMemo(
+    () => applyFilters({ items: books, filters, stats: courseStats }),
+    [books, filters, courseStats],
+  );
   const matchedAll = useMemo(
     () => applyFilters({ items: allExercises, filters, stats: exerciseStats }),
     [allExercises, filters, exerciseStats],
@@ -59,8 +65,9 @@ const SearchResults = () => {
   const matchedExercises = useMemo(() => matchedAll.filter((e) => !isExam(e)), [matchedAll]);
   const matchedExams = useMemo(() => matchedAll.filter(isExam), [matchedAll]);
 
-  const loading = (coursesLoading || exercisesLoading) && courses.length === 0 && allExercises.length === 0;
-  const total = matchedCourses.length + matchedAll.length;
+  const loading =
+    (coursesLoading || exercisesLoading) && courses.length === 0 && books.length === 0 && allExercises.length === 0;
+  const total = matchedCourses.length + matchedBooks.length + matchedAll.length;
   const query = searchParams.get('q')?.trim();
 
   const counts: Record<Tab, number> = {
@@ -68,12 +75,14 @@ const SearchResults = () => {
     courses: matchedCourses.length,
     exercises: matchedExercises.length,
     exams: matchedExams.length,
+    books: matchedBooks.length,
   };
 
   const sections = [
     { tab: 'courses' as const, title: 'Cours', link: '/courses', kind: 'course' as const, items: matchedCourses, stats: courseStats },
     { tab: 'exams' as const, title: 'Sujets', link: '/exams', kind: 'exercise' as const, items: matchedExams, stats: exerciseStats },
     { tab: 'exercises' as const, title: 'Exercices', link: '/exercises', kind: 'exercise' as const, items: matchedExercises, stats: exerciseStats },
+    { tab: 'books' as const, title: 'Ouvrages', link: '/ouvrages', kind: 'course' as const, items: matchedBooks, stats: courseStats },
   ];
 
   return (
@@ -140,6 +149,9 @@ const SearchResults = () => {
                 <Button asChild variant="outline">
                   <Link to="/exams">Sujets</Link>
                 </Button>
+                <Button asChild variant="outline">
+                  <Link to="/ouvrages">Ouvrages</Link>
+                </Button>
               </div>
             }
           />
@@ -156,7 +168,7 @@ const SearchResults = () => {
                 {section.kind === 'course' ? (
                   <ContentGrid
                     kind="course"
-                    items={tab === 'all' ? matchedCourses.slice(0, PREVIEW) : matchedCourses}
+                    items={tab === 'all' ? section.items.slice(0, PREVIEW) : section.items}
                     stats={section.stats}
                     loading={loading}
                     skeletonCount={6}

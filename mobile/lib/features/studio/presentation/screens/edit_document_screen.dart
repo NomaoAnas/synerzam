@@ -15,11 +15,13 @@ import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
 import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
 import 'package:synerzam/features/studio/presentation/providers/studio_providers.dart';
+import 'package:synerzam/features/studio/presentation/widgets/book_fields.dart';
 import 'package:synerzam/features/studio/presentation/widgets/exam_fields.dart';
 import 'package:synerzam/features/studio/presentation/widgets/visibility_picker.dart';
 
-/// Modification d'un document : textes, diffusion, épreuve.
+/// Modification d'un document : textes, diffusion, épreuve, fiche d'ouvrage.
 class EditDocumentScreen extends ConsumerWidget {
   const EditDocumentScreen({super.key, required this.kind, required this.id});
 
@@ -53,18 +55,27 @@ class _EditFormState extends ConsumerState<_EditForm> {
   late final _title = TextEditingController(text: widget.document.title);
   late final _description = TextEditingController(text: widget.document.description);
   late final _track = TextEditingController(text: widget.document.exam?.track ?? '');
+  late final _bookAuthor = TextEditingController(text: widget.document.book?.author ?? '');
+  late final _publisher = TextEditingController(text: widget.document.book?.publisher ?? '');
   late DocumentVisibility _visibility = widget.document.visibility;
   late bool _downloadable = widget.document.isDownloadable;
   late ExamType _examType = widget.document.exam?.type ?? ExamType.devoir;
   late int _year = widget.document.exam?.year ?? DateTime.now().year;
   late String? _session = widget.document.exam?.session;
+  late BookType? _bookType = widget.document.book?.type;
+  late int? _bookYear = widget.document.book?.year;
+  late bool _rightsConfirmed = widget.document.rightsConfirmed;
   bool _busy = false;
+
+  /// La case n'apparaît que si la déclaration manque encore.
+  bool get _askRights =>
+      needsSharingRights(widget.document.kind, _visibility) && !widget.document.rightsConfirmed;
 
   @override
   void dispose() {
-    _title.dispose();
-    _description.dispose();
-    _track.dispose();
+    for (final controller in [_title, _description, _track, _bookAuthor, _publisher]) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -78,6 +89,8 @@ class _EditFormState extends ConsumerState<_EditForm> {
   Future<void> _save() async {
     final document = widget.document;
     final track = _track.text.trim();
+    final bookAuthor = _bookAuthor.text.trim();
+    final publisher = _publisher.text.trim();
     setState(() => _busy = true);
     try {
       await ref.read(updateDocumentProvider).call(
@@ -91,6 +104,15 @@ class _EditFormState extends ConsumerState<_EditForm> {
               exam: document.isExam
                   ? ExamInfo(type: _examType, year: _year, session: _session, track: track.isEmpty ? null : track)
                   : null,
+              book: document.isBook
+                  ? BookInfo(
+                      type: _bookType ?? BookType.autre,
+                      author: bookAuthor.isEmpty ? null : bookAuthor,
+                      publisher: publisher.isEmpty ? null : publisher,
+                      year: _bookYear,
+                    )
+                  : null,
+              rightsConfirmed: _rightsConfirmed,
             ),
           );
       _refresh();
@@ -118,7 +140,8 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final confirmed = await confirmAction(
       context,
       title: 'Supprimer ce document ?',
-      message: '« ${document.title} » sera retiré de SynerZam${document.isCourse ? '' : ', avec sa correction'}. Cette action est définitive.',
+      message:
+          '« ${document.title} » sera retiré de SynerZam${document.supportsCorrection ? ', avec sa correction' : ''}. Cette action est définitive.',
       confirmLabel: 'Supprimer',
       destructive: true,
     );
@@ -163,7 +186,10 @@ class _EditFormState extends ConsumerState<_EditForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(document.exam?.label() ?? document.kind.label, style: context.text.labelLarge),
+                    Text(
+                      document.exam?.label() ?? document.book?.type.label ?? document.kind.label,
+                      style: context.text.labelLarge,
+                    ),
                     Text(
                       '${document.discipline.label} · ${document.media.length} fichier${document.media.length > 1 ? 's' : ''}',
                       style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
@@ -202,10 +228,36 @@ class _EditFormState extends ConsumerState<_EditForm> {
               onSessionChanged: (value) => setState(() => _session = value),
             ),
           ],
+          if (document.isBook) ...[
+            const SizedBox(height: 28),
+            Text('L’ouvrage', style: context.text.titleMedium),
+            const SizedBox(height: 14),
+            BookFields(
+              type: _bookType,
+              onTypeChanged: (value) => setState(() => _bookType = value),
+              author: _bookAuthor,
+              publisher: _publisher,
+              year: _bookYear,
+              onYearChanged: (value) => setState(() => _bookYear = value),
+            ),
+          ],
           const SizedBox(height: 28),
           Text('Diffusion', style: context.text.titleMedium),
           const SizedBox(height: 12),
           VisibilityPicker(value: _visibility, onChanged: (value) => setState(() => _visibility = value)),
+          AnimatedSize(
+            duration: Motion.medium,
+            curve: Motion.curve,
+            child: !_askRights
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: SharingRightsCheck(
+                      value: _rightsConfirmed,
+                      onChanged: (value) => setState(() => _rightsConfirmed = value),
+                    ),
+                  ),
+          ),
           AnimatedSize(
             duration: Motion.medium,
             curve: Motion.curve,

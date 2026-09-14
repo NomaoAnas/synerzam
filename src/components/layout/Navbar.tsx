@@ -36,6 +36,7 @@ const SECTIONS = [
   { to: '/courses', label: 'Cours' },
   { to: '/exercises', label: 'Exercices' },
   { to: '/exams', label: 'Sujets' },
+  { to: '/ouvrages', label: 'Ouvrages' },
 ];
 
 /** Le champ de recherche se cadre sur une famille de documents. */
@@ -44,6 +45,7 @@ const SCOPES = [
   { value: 'courses', label: 'Cours', path: '/courses' },
   { value: 'exercises', label: 'Exercices', path: '/exercises' },
   { value: 'exams', label: 'Sujets', path: '/exams' },
+  { value: 'books', label: 'Ouvrages', path: '/ouvrages' },
 ];
 
 /** Libellés des rôles ; les comptes créés avant correction portent encore les valeurs françaises. */

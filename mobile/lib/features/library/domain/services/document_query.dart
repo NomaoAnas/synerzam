@@ -14,6 +14,7 @@ class DocumentQuery {
     this.format,
     this.examType,
     this.year,
+    this.bookType,
     this.sort = DocumentSort.recent,
   });
 
@@ -22,19 +23,28 @@ class DocumentQuery {
   final DocumentFormat? format;
   final ExamType? examType;
   final int? year;
+
+  /// Ouvrages : dictionnaire, roman, modèle…
+  final BookType? bookType;
   final DocumentSort sort;
 
   static const _unset = Object();
 
   bool get hasFilters =>
-      search.trim().isNotEmpty || discipline != null || format != null || examType != null || year != null;
+      search.trim().isNotEmpty ||
+      discipline != null ||
+      format != null ||
+      examType != null ||
+      year != null ||
+      bookType != null;
 
   int get activeFilterCount =>
       (search.trim().isNotEmpty ? 1 : 0) +
       (discipline != null ? 1 : 0) +
       (format != null ? 1 : 0) +
       (examType != null ? 1 : 0) +
-      (year != null ? 1 : 0);
+      (year != null ? 1 : 0) +
+      (bookType != null ? 1 : 0);
 
   DocumentQuery copyWith({
     String? search,
@@ -42,6 +52,7 @@ class DocumentQuery {
     Object? format = _unset,
     Object? examType = _unset,
     Object? year = _unset,
+    Object? bookType = _unset,
     DocumentSort? sort,
   }) =>
       DocumentQuery(
@@ -50,6 +61,7 @@ class DocumentQuery {
         format: identical(format, _unset) ? this.format : format as DocumentFormat?,
         examType: identical(examType, _unset) ? this.examType : examType as ExamType?,
         year: identical(year, _unset) ? this.year : year as int?,
+        bookType: identical(bookType, _unset) ? this.bookType : bookType as BookType?,
         sort: sort ?? this.sort,
       );
 
@@ -64,8 +76,11 @@ class DocumentQuery {
       if (format != null && document.format != format) return false;
       if (examType != null && document.exam?.type != examType) return false;
       if (year != null && document.exam?.year != year) return false;
+      if (bookType != null && document.book?.type != bookType) return false;
       if (term.isEmpty) return true;
-      final haystack = normalizeForSearch('${document.title} ${document.description} ${document.author.name}');
+      final haystack = normalizeForSearch(
+        '${document.title} ${document.description} ${document.author.name} ${document.book?.author ?? ''}',
+      );
       return haystack.contains(term);
     }).toList();
 

@@ -5,14 +5,15 @@ import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { getDiscipline } from '@/lib/content';
 import { examLabel, exercisePath, isExam } from '@/lib/exams';
+import { bookLabel, coursePath, isBook } from '@/lib/books';
 import { resolveThumbnail } from '@/lib/thumbnails';
 import type { Course, Exercise } from '@/types';
 import { cn } from '@/lib/utils';
 
 interface SimilarDocumentsProps {
   kind: 'course' | 'exercise';
-  /** Pour les exercices : proposer des exercices ou des sujets d'examen. */
-  variant?: 'exercise' | 'exam';
+  /** Exercices : proposer des exercices ou des sujets. Cours : des cours ou des ouvrages. */
+  variant?: 'exercise' | 'exam' | 'course' | 'book';
   discipline?: string;
   /** Le document affiché, à exclure de la liste. */
   excludeId: string;
@@ -30,7 +31,7 @@ export const SimilarDocuments = ({
   excludeId,
   limit = 6,
 }: SimilarDocumentsProps) => {
-  const { courses, fetchPublicCourses } = useCourseStore();
+  const { courses, books, fetchPublicCourses } = useCourseStore();
   const { exercises, fetchPublicExercises } = useExerciseStore();
 
   useEffect(() => {
@@ -40,25 +41,43 @@ export const SimilarDocuments = ({
 
   const items = useMemo(() => {
     const pool: (Course | Exercise)[] =
-      kind === 'course' ? courses : exercises.filter((doc: Exercise) => isExam(doc) === (variant === 'exam'));
+      kind === 'course'
+        ? variant === 'book'
+          ? books
+          : courses
+        : exercises.filter((doc: Exercise) => isExam(doc) === (variant === 'exam'));
     const others = pool.filter((doc) => doc.id !== excludeId && doc.visibility !== 'private');
     const same = others.filter((doc) => doc.discipline === discipline);
     const rest = others.filter((doc) => doc.discipline !== discipline);
     return [...same, ...rest].slice(0, limit);
-  }, [kind, variant, courses, exercises, excludeId, discipline, limit]);
+  }, [kind, variant, courses, books, exercises, excludeId, discipline, limit]);
 
   if (items.length === 0) return null;
+
+  const heading =
+    kind === 'exercise' && variant === 'exam'
+      ? 'Autres sujets'
+      : kind === 'course' && variant === 'book'
+        ? 'Autres ouvrages'
+        : 'Documents similaires';
 
   return (
     <section aria-labelledby="documents-similaires">
       <h2 id="documents-similaires" className="font-sans text-sm font-semibold">
-        {variant === 'exam' && kind === 'exercise' ? 'Autres sujets' : 'Documents similaires'}
+        {heading}
       </h2>
       <ul className="mt-4 space-y-4">
         {items.map((doc) => {
           const subject = getDiscipline(doc.discipline);
-          const exam = kind === 'exercise' && isExam(doc as Exercise) ? examLabel((doc as Exercise).exam) : undefined;
-          const href = kind === 'course' ? `/courses/${doc.id}` : exercisePath(doc as Exercise);
+          const badge =
+            kind === 'exercise'
+              ? isExam(doc as Exercise)
+                ? examLabel((doc as Exercise).exam)
+                : undefined
+              : isBook(doc as Course)
+                ? bookLabel((doc as Course).book)
+                : undefined;
+          const href = kind === 'course' ? coursePath(doc as Course) : exercisePath(doc as Exercise);
           return (
             <li key={doc.id}>
               <Link to={href} className="group flex gap-3 rounded-sm">
@@ -67,13 +86,13 @@ export const SimilarDocuments = ({
                   discipline={doc.discipline}
                   fileType={doc.typeFile}
                   thumbnail={resolveThumbnail(doc)}
-                  examLabel={exam}
+                  examLabel={badge}
                   className="w-16 shrink-0 rounded-[3px] border border-border shadow-warm transition-shadow group-hover:shadow-warm-md"
                 />
                 <span className="min-w-0 pt-0.5">
-                  {exam && (
+                  {badge && (
                     <span className="mb-0.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {exam}
+                      {badge}
                     </span>
                   )}
                   <span className="line-clamp-2 text-sm font-semibold leading-snug transition-colors group-hover:text-primary">

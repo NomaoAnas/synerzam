@@ -270,6 +270,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                   DocumentKind.course => 'Un cours',
                   DocumentKind.exercise => 'Un exercice',
                   DocumentKind.exam => 'Un sujet',
+                  DocumentKind.book => 'Un ouvrage',
                 }),
                 subtitle: Text(kind.tagline),
                 onTap: () => Navigator.pop(context, kind),
@@ -353,7 +354,7 @@ class _StudioCard extends ConsumerWidget {
           final confirmed = await confirmAction(
             context,
             title: 'Supprimer ce document ?',
-            message: '« ${document.title} » sera retiré de SynerZam${document.isCourse ? '' : ', avec sa correction'}. Cette action est définitive.',
+            message: '« ${document.title} » sera retiré de SynerZam${document.supportsCorrection ? ', avec sa correction' : ''}. Cette action est définitive.',
             confirmLabel: 'Supprimer',
             destructive: true,
           );
@@ -403,7 +404,7 @@ class _StudioCard extends ConsumerWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${document.exam?.label() ?? document.kind.label} · ${formatRelativeDate(document.publishedAt)}',
+                '${document.exam?.label() ?? document.book?.type.short ?? document.kind.label} · ${formatRelativeDate(document.publishedAt)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: muted,

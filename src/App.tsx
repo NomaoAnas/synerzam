@@ -19,6 +19,7 @@ import CourseDetail from "./pages/CourseDetail";
 import Exercises from "./pages/Exercises";
 import ExerciseDetail from "./pages/ExerciseDetail";
 import Exams from "./pages/Exams";
+import Books from "./pages/Books";
 import Explore from "./pages/Explore";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -95,6 +96,8 @@ const App = () => {
                     <Route path="/exercises/:id" element={<ExerciseDetail />} />
                     <Route path="/exams" element={<Exams />} />
                     <Route path="/exams/:id" element={<ExerciseDetail />} />
+                    <Route path="/ouvrages" element={<Books />} />
+                    <Route path="/ouvrages/:id" element={<CourseDetail />} />
                     <Route path="/explore" element={<Explore />} />
                     <Route path="/search" element={<SearchResults />} />
                     <Route path="/profile/:id" element={<Profile />} />

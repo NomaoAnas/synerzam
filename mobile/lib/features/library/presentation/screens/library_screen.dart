@@ -51,11 +51,7 @@ class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProvider
             for (final kind in DocumentKind.values)
               DocumentListView(
                 scope: (document) => document.kind == kind,
-                noun: switch (kind) {
-                  DocumentKind.course => ('cours', 'cours'),
-                  DocumentKind.exercise => ('exercice', 'exercices'),
-                  DocumentKind.exam => ('sujet', 'sujets'),
-                },
+                noun: kind.noun,
               ),
           ],
         ),

@@ -1,8 +1,9 @@
 import { ReactNode, useEffect, useState } from 'react';
-import { GraduationCap, Search } from 'lucide-react';
+import { GraduationCap, Library, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { DISCIPLINES, FILE_TYPES } from '@/lib/content';
 import { EXAM_TYPES } from '@/lib/exams';
+import { BOOK_TYPES } from '@/lib/books';
 import type { FilterState } from '@/hooks/useContentFilters';
 import type { ExamFacets, Facets } from '@/lib/facets';
 import { cn } from '@/lib/utils';
@@ -15,6 +16,8 @@ interface FilterSidebarProps {
   facets: Facets;
   /** Listes de sujets d'examen : filtres par épreuve et par année. */
   examFacets?: ExamFacets;
+  /** Listes d'ouvrages : filtre par type (livre, dictionnaire…). */
+  bookFacets?: Record<string, number>;
   className?: string;
 }
 
@@ -30,6 +33,7 @@ export const FilterSidebar = ({
   activeCount,
   facets,
   examFacets,
+  bookFacets,
   className,
 }: FilterSidebarProps) => {
   const [term, setTerm] = useState(filters.search);
@@ -52,6 +56,9 @@ export const FilterSidebar = ({
     : [];
   const years = examFacets
     ? Object.keys(examFacets.years).sort((a, b) => Number(b) - Number(a))
+    : [];
+  const bookTypes = bookFacets
+    ? BOOK_TYPES.filter((t) => bookFacets[t.value] || filters.bookType === t.value)
     : [];
 
   return (
@@ -123,6 +130,27 @@ export const FilterSidebar = ({
             })}
           </ul>
         </div>
+      )}
+
+      {bookTypes.length > 0 && (
+        <FacetGroup title="Type d'ouvrage">
+          <FacetButton
+            active={filters.bookType === 'all'}
+            onClick={() => onChange('bookType', 'all')}
+            label="Tous les ouvrages"
+            count={facets.total}
+          />
+          {bookTypes.map(({ value, label }) => (
+            <FacetButton
+              key={value}
+              active={filters.bookType === value}
+              onClick={() => onChange('bookType', value)}
+              label={label}
+              count={bookFacets?.[value] ?? 0}
+              leading={<Library className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+            />
+          ))}
+        </FacetGroup>
       )}
 
       <FacetGroup title="Matière">

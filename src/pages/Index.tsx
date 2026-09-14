@@ -27,7 +27,7 @@ const SHELF_SIZE = 12;
 const HOME_DISCIPLINES = 9;
 
 const Index = () => {
-  const { courses, fetchPublicCourses, loading: coursesLoading } = useCourseStore();
+  const { courses, books, fetchPublicCourses, loading: coursesLoading } = useCourseStore();
   const { exercises, fetchPublicExercises, loading: exercisesLoading } = useExerciseStore();
   const [stats, setStats] = useState<HeroStats>();
 
@@ -61,10 +61,11 @@ const Index = () => {
   const publicAll = useMemo(() => exercises.filter((e) => e.visibility !== 'private'), [exercises]);
   const publicExercises = useMemo(() => publicAll.filter((e) => !isExam(e)), [publicAll]);
   const publicExams = useMemo(() => publicAll.filter(isExam), [publicAll]);
+  const publicBooks = useMemo(() => books.filter((b) => b.visibility !== 'private'), [books]);
 
   const courseStats = useContentStats(
     'courseStatistics',
-    useMemo(() => publicCourses.map((c) => c.id), [publicCourses]),
+    useMemo(() => [...publicCourses, ...publicBooks].map((c) => c.id), [publicCourses, publicBooks]),
   );
   const exerciseStats = useContentStats(
     'exerciseStatistics',
@@ -75,8 +76,9 @@ const Index = () => {
     () => [
       ...publicCourses.map((doc) => ({ kind: 'course' as const, doc })),
       ...publicAll.map((doc) => ({ kind: 'exercise' as const, doc })),
+      ...publicBooks.map((doc) => ({ kind: 'course' as const, doc })),
     ],
-    [publicCourses, publicAll],
+    [publicCourses, publicAll, publicBooks],
   );
 
   const viewsOf = (entry: Entry) =>
@@ -128,7 +130,8 @@ const Index = () => {
     </ShelfItem>
   );
 
-  const loading = (coursesLoading || exercisesLoading) && courses.length === 0 && exercises.length === 0;
+  const loading =
+    (coursesLoading || exercisesLoading) && courses.length === 0 && books.length === 0 && exercises.length === 0;
   const empty = !loading && all.length === 0;
 
   return (
@@ -195,6 +198,17 @@ const Index = () => {
             linkLabel="Tous les exercices"
           >
             {correctedFirst.map((doc) => renderEntry({ kind: 'exercise', doc }))}
+          </Shelf>
+        )}
+
+        {publicBooks.length > 0 && (
+          <Shelf
+            title="Ouvrages"
+            description="Livres, dictionnaires, œuvres, mémoires et modèles partagés par la communauté."
+            linkTo="/ouvrages"
+            linkLabel="Tous les ouvrages"
+          >
+            {publicBooks.slice(0, SHELF_SIZE).map((doc) => renderEntry({ kind: 'course', doc }))}
           </Shelf>
         )}
 

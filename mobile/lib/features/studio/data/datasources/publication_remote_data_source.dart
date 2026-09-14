@@ -74,9 +74,11 @@ class FirestorePublicationDataSource implements PublicationRemoteDataSource {
         'invitationCode': changes.invitationCode ?? FieldValue.delete(),
         'isDownloadable': changes.isDownloadable,
         if (changes.exam != null) 'exam': DocumentMapper.examToFirestore(changes.exam!),
+        if (changes.book != null) 'book': DocumentMapper.bookToFirestore(changes.book!),
+        if (document.isBook) 'rightsConfirmed': changes.rightsConfirmed,
         'updatedAt': now,
       });
-    if (!document.isCourse) {
+    if (document.supportsCorrection) {
       final correctionVisibility =
           changes.visibility == DocumentVisibility.personal ? DocumentVisibility.personal : DocumentVisibility.public;
       for (final correction in await _ownCorrections(document)) {
@@ -90,7 +92,7 @@ class FirestorePublicationDataSource implements PublicationRemoteDataSource {
   @override
   Future<void> delete(LibraryDocument document) async {
     final batch = _db.batch();
-    if (!document.isCourse) {
+    if (document.supportsCorrection) {
       for (final correction in await _ownCorrections(document)) {
         batch.delete(correction.reference);
       }

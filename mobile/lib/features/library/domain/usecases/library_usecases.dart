@@ -28,7 +28,7 @@ class GetCorrection {
   final DocumentRepository _documents;
 
   Future<Correction?> call(LibraryDocument document) async {
-    if (!document.hasCorrection || document.correctionIncluded || document.isCourse) return null;
+    if (!document.hasCorrection || document.correctionIncluded || !document.supportsCorrection) return null;
     return _documents.getCorrection(document);
   }
 }

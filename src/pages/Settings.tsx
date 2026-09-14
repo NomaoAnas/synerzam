@@ -39,7 +39,9 @@ import { ThemeToggle } from '@/components/common/ThemeToggle';
 const Settings = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
-  const { teacherCourses: courses, fetchTeacherCourses } = useCourseStore();
+  const { teacherCourses, teacherBooks, fetchTeacherCourses } = useCourseStore();
+  // Les ouvrages vivent dans la collection des cours : ils partent avec eux.
+  const courses = [...teacherCourses, ...teacherBooks];
   const { teacherExercises: exercises, fetchTeacherExercises } = useExerciseStore();
 
   // La suppression du compte doit viser tous les documents de l'utilisateur,
@@ -468,7 +470,7 @@ const Settings = () => {
               </p>
               <ul className="list-disc ml-6 space-y-1">
                 <li>Votre compte utilisateur</li>
-                <li><strong>{courses.filter((c) => c.teacherId === user.id).length}</strong> cours</li>
+                <li><strong>{courses.filter((c) => c.teacherId === user.id).length}</strong> cours et ouvrages</li>
                 <li><strong>{exercises.filter((e) => e.teacherId === user.id).length}</strong> exercices</li>
               </ul>
               <p className="text-destructive font-medium mt-4">

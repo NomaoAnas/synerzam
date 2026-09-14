@@ -1,6 +1,6 @@
-import { BookOpen, FileEdit, GraduationCap, LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { BookOpen, FileEdit, GraduationCap, LayoutDashboard, Library, type LucideIcon } from 'lucide-react';
 
-export type StudioSection = 'overview' | 'courses' | 'exercises' | 'exams';
+export type StudioSection = 'overview' | 'courses' | 'exercises' | 'exams' | 'books';
 
 export interface StudioSectionMeta {
   id: StudioSection;
@@ -16,6 +16,7 @@ export const STUDIO_SECTIONS: StudioSectionMeta[] = [
   { id: 'courses', label: 'Cours', title: 'Mes cours', icon: BookOpen },
   { id: 'exercises', label: 'Exercices', title: 'Mes exercices', icon: FileEdit },
   { id: 'exams', label: 'Sujets', title: 'Mes sujets', icon: GraduationCap },
+  { id: 'books', label: 'Ouvrages', title: 'Mes ouvrages', icon: Library },
 ];
 
 export const isStudioSection = (value: string | null): value is StudioSection =>

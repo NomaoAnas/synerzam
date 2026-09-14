@@ -55,6 +55,8 @@ class PublicationDraft {
     this.invitationCode,
     this.isDownloadable = true,
     this.exam,
+    this.book,
+    this.rightsConfirmed = false,
     this.correction,
   });
 
@@ -71,6 +73,12 @@ class PublicationDraft {
   final String? invitationCode;
   final bool isDownloadable;
   final ExamInfo? exam;
+
+  /// Ouvrages : type, auteur, éditeur, année.
+  final BookInfo? book;
+
+  /// Ouvrages : « J'ai le droit de le partager », exigé pour le diffuser.
+  final bool rightsConfirmed;
   final CorrectionDraft? correction;
 }
 
@@ -89,6 +97,8 @@ class NewDocument {
     this.invitationCode,
     this.thumbnailUrl,
     this.exam,
+    this.book,
+    this.rightsConfirmed = false,
     this.hasCorrection = false,
     this.correctionIncluded = false,
   });
@@ -105,6 +115,8 @@ class NewDocument {
   final DocumentAuthor author;
   final String? thumbnailUrl;
   final ExamInfo? exam;
+  final BookInfo? book;
+  final bool rightsConfirmed;
   final bool hasCorrection;
   final bool correctionIncluded;
 }
@@ -140,6 +152,8 @@ class DocumentChanges {
     required this.isDownloadable,
     this.invitationCode,
     this.exam,
+    this.book,
+    this.rightsConfirmed = false,
   });
 
   final String title;
@@ -148,6 +162,8 @@ class DocumentChanges {
   final String? invitationCode;
   final bool isDownloadable;
   final ExamInfo? exam;
+  final BookInfo? book;
+  final bool rightsConfirmed;
 }
 
 /// Avancement d'une publication, pour la barre de progression.

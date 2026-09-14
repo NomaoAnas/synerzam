@@ -1,13 +1,26 @@
-/// Classement des documents : famille, matière, format, épreuve.
+/// Classement des documents : famille, matière, format, épreuve, ouvrage.
 ///
 /// Les valeurs techniques (`name`) sont celles stockées en base ; les libellés
 /// affichés relèvent de la présentation.
 library;
 
-/// Famille d'un document. Cours et exercices vivent dans deux collections, et
-/// un sujet est un exercice marqué comme tel : le domaine ne connaît que ces
-/// trois familles, pas la façon dont elles sont rangées.
-enum DocumentKind { course, exercise, exam }
+/// Famille d'un document.
+///
+/// Cours et ouvrages vivent dans une même collection, exercices et sujets dans
+/// une autre : un sujet est un exercice marqué comme tel, un ouvrage un
+/// document de la collection des cours marqué comme tel. Le domaine ne connaît
+/// que ces quatre familles, pas la façon dont elles sont rangées.
+enum DocumentKind {
+  course,
+  exercise,
+  exam,
+
+  /// Livres, manuels, dictionnaires, œuvres, mémoires, modèles…
+  book;
+
+  /// Seuls les exercices et les sujets ont une correction.
+  bool get supportsCorrection => this == DocumentKind.exercise || this == DocumentKind.exam;
+}
 
 enum Discipline {
   mathematique,
@@ -87,4 +100,38 @@ class ExamInfo {
 
   /// Section ou série : « Sciences expérimentales »…
   final String? track;
+}
+
+/// Types d'ouvrage. « Autre » accueille tout ce qui n'entre nulle part ailleurs.
+enum BookType {
+  /// Livres et manuels.
+  livre,
+
+  /// Dictionnaires, lexiques, encyclopédies.
+  dictionnaire,
+
+  /// Romans et œuvres : littérature, œuvres au programme, poésie, théâtre.
+  oeuvre,
+
+  /// Mémoires, thèses, rapports, exposés.
+  memoire,
+
+  /// Modèles : lettres types, plans et structures exemplaires.
+  modele,
+
+  autre;
+
+  static BookType fromValue(String? value) =>
+      BookType.values.firstWhere((type) => type.name == value, orElse: () => BookType.autre);
+}
+
+class BookInfo {
+  const BookInfo({required this.type, this.author, this.publisher, this.year});
+
+  final BookType type;
+
+  /// Auteur de l'ouvrage, distinct de la personne qui le dépose.
+  final String? author;
+  final String? publisher;
+  final int? year;
 }

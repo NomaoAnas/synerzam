@@ -215,7 +215,7 @@ class _Badges extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final showCorrection = document.hasCorrection && !document.isCourse;
+    final showCorrection = document.hasCorrection && document.supportsCorrection;
     if (document.visibility == DocumentVisibility.public && !showCorrection) return const SizedBox.shrink();
     final small = width < 90;
     return Positioned(

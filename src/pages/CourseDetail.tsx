@@ -17,8 +17,10 @@ import { statisticsService } from '@/services/statisticsService';
 import { trackView } from '@/services/viewService';
 import { viewSyncService } from '@/services/viewSyncService';
 import { openDocument, downloadDocument, shareCurrentPage } from '@/lib/documentActions';
+import { bookLabel, getBookType, isBook } from '@/lib/books';
 import type { CourseStatistics } from '@/types';
 
+/** Fiche d'un cours ou d'un ouvrage : même collection, vocabulaire adapté. */
 const CourseDetail = () => {
   const { id } = useParams();
   const { user } = useAuthStore();
@@ -51,11 +53,11 @@ const CourseDetail = () => {
       <div className="page-container py-20">
         <EmptyState
           icon={FileQuestion}
-          title="Ce cours est introuvable"
+          title="Ce document est introuvable"
           description="Il a peut-être été retiré par son auteur, ou l'adresse est incorrecte."
           action={
             <Button asChild>
-              <Link to="/courses">Retour aux cours</Link>
+              <Link to="/courses">Retour à la bibliothèque</Link>
             </Button>
           }
         />
@@ -63,11 +65,23 @@ const CourseDetail = () => {
     );
   }
 
+  const book = isBook(course);
+  const sectionTo = book ? '/ouvrages' : '/courses';
   const isPrivate = course.visibility === 'private';
   const isPersonal = course.visibility === 'personal';
   const isOwner = user?.id === course.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
+
+  const bookRows =
+    book && course.book
+      ? [
+          { label: 'Type', value: getBookType(course.book.type).label },
+          ...(course.book.author ? [{ label: 'Auteur', value: course.book.author }] : []),
+          ...(course.book.publisher ? [{ label: 'Éditeur', value: course.book.publisher }] : []),
+          ...(course.book.year ? [{ label: 'Année', value: <span className="font-numeric">{course.book.year}</span> }] : []),
+        ]
+      : [];
 
   const handleCodeSubmit = (code: string) => {
     if (code === course.invitationCode) {
@@ -102,7 +116,7 @@ const CourseDetail = () => {
 
   const handleLike = async () => {
     if (!user) {
-      toast.error('Connectez-vous pour ajouter ce cours à vos favoris');
+      toast.error('Connectez-vous pour ajouter ce document à vos favoris');
       return;
     }
     try {
@@ -128,14 +142,15 @@ const CourseDetail = () => {
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
           <DocumentHeader
-            sectionTo="/courses"
-            sectionLabel="Cours"
+            sectionTo={sectionTo}
+            sectionLabel={book ? 'Ouvrages' : 'Cours'}
             title={course.title}
             discipline={course.discipline}
             fileType={course.typeFile}
             publishedAt={course.publishedAt || course.createdAt}
             isPrivate={isPrivate}
             isPersonal={isPersonal}
+            examLabel={book ? bookLabel(course.book) : undefined}
             authorId={course.teacherId}
             authorName={course.teacherName}
             authorAvatar={course.teacherAvatar}
@@ -173,7 +188,7 @@ const CourseDetail = () => {
               <EmptyState
                 icon={Lock}
                 title="Document réservé"
-                description="Ce cours n'est accessible qu'avec le code communiqué par son auteur."
+                description="Ce document n'est accessible qu'avec le code communiqué par son auteur."
                 action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
                 className="border-none bg-transparent"
               />
@@ -204,7 +219,7 @@ const CourseDetail = () => {
 
         <aside className="space-y-10">
           <DocumentInfo
-            sectionTo="/courses"
+            sectionTo={sectionTo}
             discipline={course.discipline}
             fileType={course.typeFile}
             publishedAt={course.publishedAt || course.createdAt}
@@ -212,8 +227,14 @@ const CourseDetail = () => {
             isDownloadable={course.isDownloadable}
             isPrivate={isPrivate}
             isPersonal={isPersonal}
+            extraRows={bookRows}
           />
-          <SimilarDocuments kind="course" discipline={course.discipline} excludeId={course.id} />
+          <SimilarDocuments
+            kind="course"
+            variant={book ? 'book' : 'course'}
+            discipline={course.discipline}
+            excludeId={course.id}
+          />
         </aside>
       </div>
 

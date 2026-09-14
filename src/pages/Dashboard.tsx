@@ -18,12 +18,15 @@ import { isExam } from '@/lib/exams';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
 
+const PUBLISH_KINDS: PublishKind[] = ['course', 'exercise', 'exam', 'book'];
+
 /**
  * Studio : l'espace de travail de l'auteur.
  *
  * Une application à part, sans la navigation du site public : un menu
- * latéral (vue d'ensemble, cours, exercices, sujets), un en-tête qui porte le
- * titre de la section et l'action de publication, et les documents en cartes.
+ * latéral (vue d'ensemble, cours, exercices, sujets, ouvrages), un en-tête
+ * qui porte le titre de la section et l'action de publication, et les
+ * documents en cartes.
  */
 export default function Studio() {
   const { user } = useAuthStore();
@@ -33,12 +36,21 @@ export default function Studio() {
   const [publishCourseOpen, setPublishCourseOpen] = useState(false);
   const [publishExerciseOpen, setPublishExerciseOpen] = useState(false);
   const [publishExamOpen, setPublishExamOpen] = useState(false);
+  const [publishBookOpen, setPublishBookOpen] = useState(false);
 
-  const { teacherCourses: courses, fetchTeacherCourses, loading: coursesLoading } = useCourseStore();
+  const {
+    teacherCourses: courses,
+    teacherBooks: books,
+    fetchTeacherCourses,
+    loading: coursesLoading,
+  } = useCourseStore();
   const { teacherExercises: allExercises, fetchTeacherExercises, loading: exercisesLoading } = useExerciseStore();
 
+  // Cours et ouvrages partagent une collection et ses statistiques.
+  const allCourses = useMemo(() => [...courses, ...books], [courses, books]);
+
   // Vignettes des PDF publiés avant que leur génération ne soit automatique
-  useThumbnailBackfill(courses, allExercises);
+  useThumbnailBackfill(allCourses, allExercises);
 
   // Exercices et sujets partagent une collection ; on les sépare ici.
   const exercises = useMemo(() => allExercises.filter((exercise) => !isExam(exercise)), [allExercises]);
@@ -62,15 +74,16 @@ export default function Studio() {
     if (kind === 'course') setPublishCourseOpen(true);
     else if (kind === 'exercise') setPublishExerciseOpen(true);
     else if (kind === 'exam') setPublishExamOpen(true);
+    else if (kind === 'book') setPublishBookOpen(true);
     else setChoiceOpen(true);
   }, []);
 
   // Le site renvoie ici avec ?action=publish, et éventuellement
-  // &type=course|exercise|exam pour ouvrir directement le bon formulaire.
+  // &type=course|exercise|exam|book pour ouvrir directement le bon formulaire.
   useEffect(() => {
     if (searchParams.get('action') !== 'publish') return;
-    const type = searchParams.get('type');
-    openPublish(type === 'course' || type === 'exercise' || type === 'exam' ? type : undefined);
+    const type = searchParams.get('type') as PublishKind | null;
+    openPublish(type && PUBLISH_KINDS.includes(type) ? type : undefined);
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -84,7 +97,7 @@ export default function Studio() {
 
   const courseStats = useContentStats(
     'courseStatistics',
-    useMemo(() => courses.map((course) => course.id), [courses]),
+    useMemo(() => allCourses.map((course) => course.id), [allCourses]),
   );
   const exerciseStats = useContentStats(
     'exerciseStatistics',
@@ -102,16 +115,18 @@ export default function Studio() {
     courses: { label: 'Nouveau cours', kind: 'course' },
     exercises: { label: 'Nouvel exercice', kind: 'exercise' },
     exams: { label: 'Nouveau sujet', kind: 'exam' },
+    books: { label: 'Nouvel ouvrage', kind: 'book' },
   };
 
   const subtitle: Record<StudioSection, string> = {
-    overview: plural(courses.length + allExercises.length, 'document publié', 'documents publiés'),
+    overview: plural(allCourses.length + allExercises.length, 'document publié', 'documents publiés'),
     courses: plural(courses.length, 'cours publié', 'cours publiés'),
     exercises: plural(exercises.length, 'exercice publié', 'exercices publiés'),
     exams: plural(exams.length, 'sujet publié', 'sujets publiés'),
+    books: plural(books.length, 'ouvrage', 'ouvrages'),
   };
 
-  const loading = (coursesLoading || exercisesLoading) && courses.length === 0 && allExercises.length === 0;
+  const loading = (coursesLoading || exercisesLoading) && allCourses.length === 0 && allExercises.length === 0;
 
   return (
     <div className="flex min-h-screen bg-surface">
@@ -124,7 +139,7 @@ export default function Studio() {
 
       <StudioSidebar
         current={section}
-        counts={{ courses: courses.length, exercises: exercises.length, exams: exams.length }}
+        counts={{ courses: courses.length, exercises: exercises.length, exams: exams.length, books: books.length }}
         onChange={goTo}
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
@@ -144,7 +159,7 @@ export default function Studio() {
             {section === 'overview' && (
               <OverviewSection
                 userName={user?.firstName}
-                courses={courses}
+                courses={allCourses}
                 exercises={allExercises}
                 courseStats={courseStats}
                 exerciseStats={exerciseStats}
@@ -179,6 +194,17 @@ export default function Studio() {
                 loading={loading}
                 stats={exerciseStats}
                 onPublishExercise={() => openPublish('exam')}
+                onChanged={refresh}
+              />
+            )}
+
+            {section === 'books' && (
+              <CoursesSection
+                variant="book"
+                courses={books}
+                loading={loading}
+                stats={courseStats}
+                onPublishCourse={() => openPublish('book')}
                 onChanged={refresh}
               />
             )}
@@ -218,6 +244,15 @@ export default function Studio() {
         onSuccess={() => {
           refresh();
           goTo('exams');
+        }}
+      />
+      <PublishCourseModal
+        kind="book"
+        open={publishBookOpen}
+        onOpenChange={setPublishBookOpen}
+        onSuccess={() => {
+          refresh();
+          goTo('books');
         }}
       />
     </div>

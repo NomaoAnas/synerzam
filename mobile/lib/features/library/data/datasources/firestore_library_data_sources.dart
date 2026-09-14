@@ -28,6 +28,7 @@ class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
       .orderBy('publishedAt', descending: true)
       .limit(_libraryLimit);
 
+  /// Cours et ouvrages sont lus ensemble dans `courses` ; le mappeur les distingue.
   @override
   Future<List<LibraryDocument>> fetchLibrary() async {
     final snapshots = await Future.wait([
@@ -82,7 +83,8 @@ class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
 
   /// Écrit dans `reports`, la collection prévue par les règles Firestore :
   /// l'auteur du signalement doit être l'utilisateur connecté, et la date un
-  /// horodatage serveur.
+  /// horodatage serveur. Le type de contenu désigne la collection, comme sur
+  /// le site : un ouvrage est rangé avec les cours.
   @override
   Future<void> createReport({
     required LibraryDocument document,
@@ -93,7 +95,7 @@ class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
       _db.collection('reports').add({
         'reporterId': reporterId,
         'reporterName': reporterName,
-        'contentType': document.isCourse ? 'course' : 'exercise',
+        'contentType': DocumentMapper.collectionFor(document.kind) == DocumentMapper.courses ? 'course' : 'exercise',
         'contentId': document.id,
         'contentTitle': document.title,
         'reason': reason,
@@ -111,8 +113,9 @@ class FirestoreStatisticsDataSource implements StatisticsRemoteDataSource {
   /// Firestore n'accepte que 30 valeurs dans une clause `whereIn`.
   static const _chunk = 30;
 
+  /// Les compteurs suivent la collection du document : un ouvrage compte avec les cours.
   static String _collectionFor(DocumentKind kind) =>
-      kind == DocumentKind.course ? 'courseStatistics' : 'exerciseStatistics';
+      DocumentMapper.collectionFor(kind) == DocumentMapper.courses ? 'courseStatistics' : 'exerciseStatistics';
 
   DocumentReference<Map<String, dynamic>> _ref(LibraryDocument document) =>
       _db.collection(_collectionFor(document.kind)).doc(document.id);

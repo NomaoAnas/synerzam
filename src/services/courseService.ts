@@ -15,7 +15,7 @@ import {
   QueryConstraint
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Course, ContentVisibility, Discipline, FileType } from '../types';
+import { BookInfo, Course, ContentVisibility, Discipline, FileType, MediaItem } from '../types';
 import { SHARED_VISIBILITIES } from '../lib/visibility';
 
 const COURSES_COLLECTION = 'courses';
@@ -30,6 +30,13 @@ export interface CreateCourseData {
   isDownloadable: boolean;
   mainImageUrl?: string;
   invitationCode?: string;
+  mediaItems?: MediaItem[];
+  externalLinks?: string[];
+  youtubeLinks?: string[];
+  /** Ouvrages : « book », avec leur fiche et la déclaration de droits. */
+  docType?: 'course' | 'book';
+  book?: BookInfo;
+  rightsConfirmed?: boolean;
 }
 
 class CourseService {

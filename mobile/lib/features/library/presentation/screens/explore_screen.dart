@@ -118,7 +118,7 @@ class DisciplineScreen extends ConsumerStatefulWidget {
 }
 
 class _DisciplineScreenState extends ConsumerState<DisciplineScreen> with SingleTickerProviderStateMixin {
-  static const _tabs = <DocumentKind?>[null, DocumentKind.course, DocumentKind.exercise, DocumentKind.exam];
+  static const _tabs = <DocumentKind?>[null, DocumentKind.course, DocumentKind.exercise, DocumentKind.exam, DocumentKind.book];
   late final _controller = TabController(length: _tabs.length, vsync: this);
 
   @override
@@ -199,12 +199,7 @@ class _DisciplineScreenState extends ConsumerState<DisciplineScreen> with Single
             for (final kind in _tabs)
               DocumentListView(
                 scope: (document) => document.discipline == discipline && (kind == null || document.kind == kind),
-                noun: switch (kind) {
-                  null => ('document', 'documents'),
-                  DocumentKind.course => ('cours', 'cours'),
-                  DocumentKind.exercise => ('exercice', 'exercices'),
-                  DocumentKind.exam => ('sujet', 'sujets'),
-                },
+                noun: kind?.noun ?? ('document', 'documents'),
                 showDisciplineFilter: false,
               ),
           ],

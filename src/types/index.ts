@@ -46,7 +46,19 @@ export interface MediaItem {
   type?: FileType;
 }
 
+/** Ouvrages : livres, dictionnaires, œuvres, mémoires, modèles… (voir lib/books). */
+export type BookType = 'livre' | 'dictionnaire' | 'oeuvre' | 'memoire' | 'modele' | 'autre';
+
+export interface BookInfo {
+  type: BookType;
+  /** Auteur de l'ouvrage, distinct de la personne qui le dépose. */
+  author?: string;
+  publisher?: string;
+  year?: number;
+}
+
 // Updated Course interface (SANS statistiques - séparées dans CourseStatistics)
+// Un ouvrage est rangé dans la même collection, distingué par docType: 'book'.
 export interface Course {
   id: string;
   title: string;
@@ -63,6 +75,12 @@ export interface Course {
   isDownloadable: boolean;
   reportCount: number;
   mainImageUrl?: string;
+  /** « book » pour un ouvrage ; absent ou « course » pour un cours. */
+  docType?: 'course' | 'book';
+  /** Ouvrages : type, auteur, éditeur, année. */
+  book?: BookInfo;
+  /** Ouvrages : la personne qui le dépose a déclaré avoir le droit de le partager. */
+  rightsConfirmed?: boolean;
   teacherId: string;
   teacherName: string;
   teacherAvatar?: string;

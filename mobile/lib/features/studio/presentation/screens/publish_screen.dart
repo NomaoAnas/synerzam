@@ -12,6 +12,7 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/studio/domain/entities/publication.dart';
 import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
+import 'package:synerzam/features/studio/presentation/widgets/book_fields.dart';
 import 'package:synerzam/features/studio/presentation/widgets/exam_fields.dart';
 import 'package:synerzam/features/studio/presentation/widgets/visibility_picker.dart';
 
@@ -30,8 +31,8 @@ const acceptedExtensions = [
 
 const _videoExtensions = {'mp4', 'mov', 'webm', 'mkv', 'avi', '3gp', 'm4v'};
 
-/// Publication d'un cours, d'un exercice ou d'un sujet, ou dépôt dans la
-/// bibliothèque personnelle.
+/// Publication d'un cours, d'un exercice, d'un sujet ou d'un ouvrage, ou dépôt
+/// dans la bibliothèque personnelle.
 class PublishScreen extends ConsumerStatefulWidget {
   const PublishScreen({super.key, required this.kind});
 
@@ -48,6 +49,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   final _link = TextEditingController();
   final _correctionLink = TextEditingController();
   final _track = TextEditingController();
+  final _bookAuthor = TextEditingController();
+  final _publisher = TextEditingController();
 
   final _files = <LocalFile>[];
   final _links = <String>[];
@@ -59,19 +62,27 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   ExamType _examType = ExamType.devoir;
   int _year = DateTime.now().year;
   String? _session;
+  BookType? _bookType;
+  int? _bookYear;
   _CorrectionMode _correction = _CorrectionMode.none;
-  DocumentVisibility _visibility = DocumentVisibility.public;
+
+  /// Un ouvrage est souvent protégé : il va d'abord dans la bibliothèque personnelle.
+  late DocumentVisibility _visibility =
+      widget.kind == DocumentKind.book ? DocumentVisibility.personal : DocumentVisibility.public;
+  bool _rightsConfirmed = false;
   bool _downloadable = true;
   bool _submitted = false;
   PublishProgress? _progress;
 
-  bool get _isCourse => widget.kind == DocumentKind.course;
   bool get _isExam => widget.kind == DocumentKind.exam;
+  bool get _isBook => widget.kind == DocumentKind.book;
+  bool get _supportsCorrection => widget.kind.supportsCorrection;
   bool get _isPersonal => _visibility == DocumentVisibility.personal;
+  bool get _needsRights => needsSharingRights(widget.kind, _visibility);
 
   @override
   void dispose() {
-    for (final controller in [_title, _description, _link, _correctionLink, _track]) {
+    for (final controller in [_title, _description, _link, _correctionLink, _track, _bookAuthor, _publisher]) {
       controller.dispose();
     }
     super.dispose();
@@ -125,8 +136,15 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   String? _problem() {
     if (_files.isEmpty && _links.isEmpty) return 'Ajoutez au moins un fichier ou un lien';
     if (_discipline == null) return 'Choisissez une matière';
-    if (_correction == _CorrectionMode.separate && _correctionFiles.isEmpty && _correctionLinks.isEmpty) {
+    if (_isBook && _bookType == null) return 'Choisissez le type d’ouvrage';
+    if (_supportsCorrection &&
+        _correction == _CorrectionMode.separate &&
+        _correctionFiles.isEmpty &&
+        _correctionLinks.isEmpty) {
       return 'Ajoutez le fichier ou le lien de la correction';
+    }
+    if (_needsRights && !_rightsConfirmed) {
+      return 'Cochez « J’ai le droit de partager cet ouvrage », ou gardez-le dans votre bibliothèque personnelle';
     }
     return null;
   }
@@ -145,6 +163,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     final visibility = _visibility;
     final code = visibility == DocumentVisibility.private ? generateInvitationCode() : null;
     final track = _track.text.trim();
+    final bookAuthor = _bookAuthor.text.trim();
+    final publisher = _publisher.text.trim();
     final draft = PublicationDraft(
       kind: widget.kind,
       title: _title.text,
@@ -157,7 +177,16 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       invitationCode: code,
       isDownloadable: _downloadable,
       exam: _isExam ? ExamInfo(type: _examType, year: _year, session: _session, track: track.isEmpty ? null : track) : null,
-      correction: _isCourse
+      book: _isBook
+          ? BookInfo(
+              type: _bookType!,
+              author: bookAuthor.isEmpty ? null : bookAuthor,
+              publisher: publisher.isEmpty ? null : publisher,
+              year: _bookYear,
+            )
+          : null,
+      rightsConfirmed: _isBook && _rightsConfirmed,
+      correction: !_supportsCorrection
           ? null
           : switch (_correction) {
               _CorrectionMode.none => null,
@@ -256,6 +285,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       DocumentKind.course => 'Nouveau cours',
       DocumentKind.exercise => 'Nouvel exercice',
       DocumentKind.exam => 'Nouveau sujet',
+      DocumentKind.book => 'Nouvel ouvrage',
     };
     var step = 0;
 
@@ -298,7 +328,11 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     maxLength: 140,
                     decoration: InputDecoration(
                       labelText: 'Titre',
-                      hintText: _isExam ? 'Devoir de mathématiques, 1er trimestre' : 'Les fonctions dérivées',
+                      hintText: switch (widget.kind) {
+                        DocumentKind.exam => 'Devoir de mathématiques, 1er trimestre',
+                        DocumentKind.book => 'Dictionnaire des synonymes',
+                        _ => 'Les fonctions dérivées',
+                      },
                     ),
                     validator: (value) => (value ?? '').trim().length < 3 ? 'Au moins 3 caractères' : null,
                   ),
@@ -308,9 +342,9 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     textCapitalization: TextCapitalization.sentences,
                     minLines: 3,
                     maxLines: 6,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Description (facultatif)',
-                      hintText: 'Niveau, chapitres abordés, conseils…',
+                      hintText: _isBook ? 'Édition, niveau, chapitres utiles…' : 'Niveau, chapitres abordés, conseils…',
                       alignLabelWithHint: true,
                     ),
                   ),
@@ -359,7 +393,20 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                       onSessionChanged: (value) => setState(() => _session = value),
                     ),
                   ],
-                  if (!_isCourse) ...[
+                  if (_isBook) ...[
+                    const SizedBox(height: 32),
+                    FormStepHeader(number: ++step, title: 'L’ouvrage', subtitle: 'Pour le retrouver par type, auteur et édition'),
+                    BookFields(
+                      type: _bookType,
+                      onTypeChanged: (value) => setState(() => _bookType = value),
+                      author: _bookAuthor,
+                      publisher: _publisher,
+                      year: _bookYear,
+                      onYearChanged: (value) => setState(() => _bookYear = value),
+                      showTypeError: _submitted && _bookType == null,
+                    ),
+                  ],
+                  if (_supportsCorrection) ...[
                     const SizedBox(height: 32),
                     FormStepHeader(number: ++step, title: _isExam ? 'Corrigé' : 'Correction'),
                     for (final (mode, label, detail) in [
@@ -397,9 +444,25 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   FormStepHeader(
                     number: ++step,
                     title: 'Diffusion',
-                    subtitle: 'Vous pourrez la changer à tout moment',
+                    subtitle: _isBook
+                        ? 'Un ouvrage protégé par le droit d’auteur se garde pour soi'
+                        : 'Vous pourrez la changer à tout moment',
                   ),
                   VisibilityPicker(value: _visibility, onChanged: (value) => setState(() => _visibility = value)),
+                  AnimatedSize(
+                    duration: Motion.medium,
+                    curve: Motion.curve,
+                    child: !_needsRights
+                        ? const SizedBox(width: double.infinity)
+                        : Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: SharingRightsCheck(
+                              value: _rightsConfirmed,
+                              onChanged: (value) => setState(() => _rightsConfirmed = value),
+                              highlight: _submitted,
+                            ),
+                          ),
+                  ),
                   if (!_isPersonal)
                     _SwitchRow(
                       title: 'Autoriser le téléchargement',

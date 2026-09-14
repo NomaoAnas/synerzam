@@ -19,6 +19,12 @@ class UpdateDocument {
     if (changes.title.trim().length < 3) {
       throw const ValidationFailure('Le titre doit contenir au moins 3 caractères');
     }
+    // Sortir un ouvrage de la bibliothèque personnelle demande la même
+    // déclaration qu'à son dépôt.
+    final rightsConfirmed = document.rightsConfirmed || changes.rightsConfirmed;
+    if (needsSharingRights(document.kind, changes.visibility) && !rightsConfirmed) {
+      throw sharingRightsMissing;
+    }
     final isPrivate = changes.visibility == DocumentVisibility.private;
     return _publications.updateDocument(
       document,
@@ -30,6 +36,8 @@ class UpdateDocument {
         // Un document qui devient privé reçoit un code s'il n'en a pas encore.
         invitationCode: isPrivate ? (changes.invitationCode ?? generateInvitationCode()) : null,
         exam: document.isExam ? changes.exam : null,
+        book: document.isBook ? changes.book : null,
+        rightsConfirmed: document.isBook && rightsConfirmed,
       ),
     );
   }

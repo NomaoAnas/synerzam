@@ -132,9 +132,12 @@ class DocumentTile extends StatelessWidget {
                     runSpacing: 6,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Tag(label: exam?.label() ?? document.kind.label, icon: document.kind.icon),
+                      Tag(
+                        label: exam?.label() ?? document.book?.type.short ?? document.kind.label,
+                        icon: document.book?.type.icon ?? document.kind.icon,
+                      ),
                       Tag(label: document.format.label, icon: document.format.icon),
-                      if (document.hasCorrection && !document.isCourse)
+                      if (document.hasCorrection && document.supportsCorrection)
                         Tag(
                           label: document.isExam ? 'Corrigé' : 'Corrigé',
                           icon: Icons.check_rounded,
