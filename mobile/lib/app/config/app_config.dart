@@ -17,5 +17,5 @@ class AppConfig {
   /// Adresse du site, pour les liens de partage et les pages légales.
   static const webBaseUrl = String.fromEnvironment('WEB_BASE_URL', defaultValue: 'https://synerzam.vercel.app');
 
-  static const contactEmail = 'sahelsoftedge@gmail.com';
+  static const contactEmail = 'synerzam@gmail.com';
 }
