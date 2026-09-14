@@ -9,18 +9,21 @@ import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/greeting.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 
-/// Accueil : ce qui vient d'arriver, les sujets, les ouvrages, les matières.
+/// Accueil : un mot selon l'heure, la recherche, les nouveautés, puis les
+/// quatre familles de documents, les sujets, les ouvrages et les matières.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final library = ref.watch(libraryProvider);
+    final documents = library.value;
     final stats = ref.watch(libraryStatsProvider).value ?? const {};
     final user = ref.watch(currentUserProvider);
 
@@ -46,17 +49,31 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            SliverToBoxAdapter(child: _Hero(firstName: user?.firstName, documents: library.value)),
-            SliverToBoxAdapter(child: _KindShortcuts(documents: library.value)),
-            if (library.hasValue)
-              ..._content(context, library.requireValue, stats)
-            else if (library.hasError)
+            SliverToBoxAdapter(child: _Hero(firstName: user?.firstName, documents: documents)),
+            if (documents != null) ...[
+              if (documents.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _Shelf(
+                    title: 'Nouveautés',
+                    subtitle: 'Les derniers documents partagés',
+                    documents: documents.take(12).toList(),
+                    stats: stats,
+                    onMore: () => context.go(Routes.library),
+                    top: 20,
+                  ),
+                ),
+              SliverToBoxAdapter(child: _KindShortcuts(documents: documents)),
+              ..._content(context, documents, stats),
+            ] else if (library.hasError) ...[
+              const SliverToBoxAdapter(child: _KindShortcuts(documents: null)),
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: ErrorView(error: library.error!, onRetry: () => ref.invalidate(libraryProvider)),
-              )
-            else
-              const SliverToBoxAdapter(child: _HomeSkeleton()),
+              ),
+            ] else ...[
+              const SliverToBoxAdapter(child: _ShelfSkeleton()),
+              const SliverToBoxAdapter(child: _KindShortcuts(documents: null)),
+            ],
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
         ),
@@ -84,45 +101,82 @@ class HomeScreen extends ConsumerWidget {
     final popular = [...documents.where((document) => (stats[document.id]?.views ?? 0) > 0)]
       ..sort((a, b) => (stats[b.id]?.views ?? 0).compareTo(stats[a.id]?.views ?? 0));
 
-    Widget shelf(String title, String subtitle, List<LibraryDocument> items, VoidCallback onMore) => Padding(
-          padding: const EdgeInsets.only(top: 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SectionHeader(title: title, subtitle: subtitle, onAction: onMore),
-              DocumentShelf(documents: items, stats: stats),
-            ],
-          ),
-        );
-
     return [
-      SliverToBoxAdapter(
-        child: shelf('Nouveautés', 'Les derniers documents partagés', documents.take(12).toList(),
-            () => context.go(Routes.library)),
-      ),
       if (exams.isNotEmpty)
         SliverToBoxAdapter(
-          child: shelf('Sujets', 'Devoirs, interrogations, examens, concours et bac', exams,
-              () => context.go(Routes.libraryOf(DocumentKind.exam))),
+          child: _Shelf(
+            title: 'Sujets',
+            subtitle: 'Devoirs, interrogations, examens, concours et bac',
+            documents: exams,
+            stats: stats,
+            onMore: () => context.go(Routes.libraryOf(DocumentKind.exam)),
+          ),
         ),
       if (books.isNotEmpty)
         SliverToBoxAdapter(
-          child: shelf('Ouvrages', DocumentKind.book.tagline, books, () => context.go(Routes.libraryOf(DocumentKind.book))),
+          child: _Shelf(
+            title: 'Ouvrages',
+            subtitle: DocumentKind.book.tagline,
+            documents: books,
+            stats: stats,
+            onMore: () => context.go(Routes.libraryOf(DocumentKind.book)),
+          ),
         ),
       if (corrected.isNotEmpty)
         SliverToBoxAdapter(
-          child: shelf('Exercices corrigés', 'Pour s’entraîner et vérifier', corrected,
-              () => context.go(Routes.libraryOf(DocumentKind.exercise))),
+          child: _Shelf(
+            title: 'Exercices corrigés',
+            subtitle: 'Pour s’entraîner et vérifier',
+            documents: corrected,
+            stats: stats,
+            onMore: () => context.go(Routes.libraryOf(DocumentKind.exercise)),
+          ),
         ),
       if (popular.length >= 3)
         SliverToBoxAdapter(
-          child: shelf('Les plus consultés', 'Ce que les autres lisent en ce moment', popular.take(12).toList(),
-              () => context.go(Routes.library)),
+          child: _Shelf(
+            title: 'Les plus consultés',
+            subtitle: 'Ce que les autres lisent en ce moment',
+            documents: popular.take(12).toList(),
+            stats: stats,
+            onMore: () => context.go(Routes.library),
+          ),
         ),
       SliverToBoxAdapter(child: _Disciplines(documents: documents)),
       const SliverToBoxAdapter(child: _StudioInvitation()),
     ];
   }
+}
+
+/// Un rayon : titre, lien « Tout voir », documents à faire défiler.
+class _Shelf extends StatelessWidget {
+  const _Shelf({
+    required this.title,
+    required this.subtitle,
+    required this.documents,
+    required this.stats,
+    required this.onMore,
+    this.top = 28,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<LibraryDocument> documents;
+  final Map<String, DocumentStats> stats;
+  final VoidCallback onMore;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: EdgeInsets.only(top: top),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(title: title, subtitle: subtitle, onAction: onMore),
+            DocumentShelf(documents: documents, stats: stats),
+          ],
+        ),
+      );
 }
 
 class _Hero extends StatelessWidget {
@@ -134,19 +188,17 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final greeting = greetingFor(DateTime.now(), firstName: firstName);
     final exams = documents?.where((document) => document.isExam).length ?? 0;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            firstName == null || firstName!.isEmpty ? 'Bienvenue sur SynerZam' : 'Bonjour $firstName',
-            style: context.text.labelLarge?.copyWith(color: colors.mutedForeground),
-          ),
+          Text(greeting.salutation, style: context.text.labelLarge?.copyWith(color: colors.mutedForeground)),
           const SizedBox(height: 6),
-          Text('Cours, exercices, sujets et ouvrages, prêts à réviser.', style: context.text.headlineMedium),
-          const SizedBox(height: 18),
+          Text(greeting.message, style: context.text.headlineSmall),
+          const SizedBox(height: 16),
           Material(
             color: colors.surface,
             shape: StadiumBorder(side: BorderSide(color: colors.border)),
@@ -160,8 +212,12 @@ class _Hero extends StatelessWidget {
                     Icon(Icons.search_rounded, color: colors.mutedForeground),
                     const SizedBox(width: 12),
                     Expanded(
+                      // Une seule ligne, quelle que soit la taille de texte du téléphone.
                       child: Text(
-                        'Un cours, un sujet, un livre, un auteur…',
+                        'Rechercher un document…',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
                         style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
                       ),
                     ),
@@ -203,6 +259,7 @@ class _KindShortcuts extends StatelessWidget {
 
     Widget card(DocumentKind kind) {
       final highlighted = kind == DocumentKind.exam;
+      final count = documents?.where((document) => document.kind == kind).length;
       return Expanded(
         child: Material(
           color: highlighted ? colors.primarySoft : colors.surface,
@@ -211,24 +268,27 @@ class _KindShortcuts extends StatelessWidget {
             borderRadius: BorderRadius.circular(Radii.lg),
             onTap: () => context.go(Routes.libraryOf(kind)),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-              child: Row(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(kind.icon, size: 22, color: highlighted ? colors.primaryStrong : colors.foreground),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(kind.plural, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-                        Text(
-                          documents == null
-                              ? ' '
-                              : formatCount(documents!.where((document) => document.kind == kind).length),
-                          style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
-                        ),
-                      ],
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: highlighted ? colors.card : colors.background,
+                      borderRadius: BorderRadius.circular(Radii.md),
                     ),
+                    child: Icon(kind.icon, size: 24, color: highlighted ? colors.primaryStrong : colors.foreground),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(kind.plural, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(
+                    count == null ? ' ' : plural(count, 'document', 'documents'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                   ),
                 ],
               ),
@@ -239,15 +299,15 @@ class _KindShortcuts extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
       child: Column(
         children: [
           for (var start = 0; start < kinds.length; start += 2) ...[
-            if (start > 0) const SizedBox(height: 10),
+            if (start > 0) const SizedBox(height: 12),
             Row(
               children: [
                 card(kinds[start]),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 if (start + 1 < kinds.length) card(kinds[start + 1]) else const Spacer(),
               ],
             ),
@@ -354,20 +414,17 @@ class _StudioInvitation extends StatelessWidget {
   }
 }
 
-class _HomeSkeleton extends StatelessWidget {
-  const _HomeSkeleton();
+/// En attendant le fonds : la place du rayon des nouveautés.
+class _ShelfSkeleton extends StatelessWidget {
+  const _ShelfSkeleton();
 
   @override
   Widget build(BuildContext context) => const SkeletonScope(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(height: 30),
+            SizedBox(height: 24),
             Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Skeleton.line(width: 140, height: 16)),
-            SizedBox(height: 16),
-            DocumentShelfSkeleton(),
-            SizedBox(height: 20),
-            Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Skeleton.line(width: 110, height: 16)),
             SizedBox(height: 16),
             DocumentShelfSkeleton(),
           ],

@@ -16,6 +16,8 @@ interface CoursesSectionProps {
   onChanged: () => void;
   /** Les ouvrages vivent avec les cours ; seul le vocabulaire change. */
   variant?: 'course' | 'book';
+  /** Masque le filtre de diffusion (bibliothèque personnelle). */
+  hideVisibilityFilter?: boolean;
 }
 
 const COPY = {
@@ -47,6 +49,7 @@ export function CoursesSection({
   onPublishCourse,
   onChanged,
   variant = 'course',
+  hideVisibilityFilter = false,
 }: CoursesSectionProps) {
   const { deleteCourse } = useCourseStore();
   const [editing, setEditing] = useState<Course | null>(null);
@@ -75,6 +78,7 @@ export function CoursesSection({
           onChanged();
         }}
         deleteWarning={copy.deleteWarning}
+        showVisibilityFilter={!hideVisibilityFilter}
       />
 
       {editing && (

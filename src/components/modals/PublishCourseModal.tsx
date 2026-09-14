@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -23,10 +23,12 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
-import { Discipline, FileType, MediaItem } from '@/types';
+import { ContentVisibility, Discipline, FileType, MediaItem } from '@/types';
 import { VISIBILITY_OPTIONS } from '@/lib/visibility';
 import { needsSharingRights } from '@/lib/books';
 import { BookFields, EMPTY_BOOK, SharingRightsCheck, bookFromDraft, type BookDraft } from './BookFields';
+import { usePublishDraft } from '@/hooks/usePublishDraft';
+import { clearDraft } from '@/lib/publishDraft';
 
 const courseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
@@ -72,9 +74,17 @@ interface PublishCourseModalProps {
    * déclarer en avoir le droit.
    */
   kind?: 'course' | 'book';
+  /** Diffusion proposée à l'ouverture : « personal » depuis Ma bibliothèque. */
+  defaultVisibility?: ContentVisibility;
 }
 
-export function PublishCourseModal({ open, onOpenChange, onSuccess, kind = 'course' }: PublishCourseModalProps) {
+export function PublishCourseModal({
+  open,
+  onOpenChange,
+  onSuccess,
+  kind = 'course',
+  defaultVisibility,
+}: PublishCourseModalProps) {
   const isBookMode = kind === 'book';
   const { user } = useAuthStore();
   const { createCourse } = useCourseStore();
@@ -123,7 +133,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess, kind = 'cour
     }
   }, [visibility]);
 
-  const handleClose = () => {
+  const resetForm = () => {
     setCurrentStep(1);
     setMediaFiles([]);
     setExternalLinks([]);
@@ -135,6 +145,47 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess, kind = 'cour
     setBook(EMPTY_BOOK);
     setRightsConfirmed(false);
     reset();
+  };
+
+  // Diffusion proposée à l'ouverture ; un brouillon restauré la remplace.
+  useEffect(() => {
+    if (open) setValue('visibility', defaultVisibility ?? (isBookMode ? 'personal' : 'public'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Brouillon : la saisie survit à une actualisation de la page.
+  const draftFiles = useMemo(() => ({ media: mediaFiles, cover: mainImage ? [mainImage] : [] }), [mediaFiles, mainImage]);
+  usePublishDraft({
+    kind,
+    open,
+    snapshot: {
+      values: watch(),
+      currentStep: Math.min(currentStep, 2),
+      externalLinks,
+      youtubeLinks,
+      book,
+      rightsConfirmed,
+    },
+    files: draftFiles,
+    hasContent: Boolean(
+      title?.trim() || description?.trim() || mediaFiles.length || externalLinks.length || youtubeLinks.length || mainImage,
+    ),
+    onRestore: (saved, files) => {
+      reset(saved.values);
+      setCurrentStep(saved.currentStep);
+      setExternalLinks(saved.externalLinks);
+      setYoutubeLinks(saved.youtubeLinks);
+      setBook(saved.book);
+      setRightsConfirmed(saved.rightsConfirmed);
+      setMediaFiles(files.media ?? []);
+      setMainImage(files.cover?.[0] ?? null);
+    },
+    onDiscard: resetForm,
+  });
+
+  const handleClose = () => {
+    resetForm();
+    clearDraft(kind);
     onOpenChange(false);
   };
 
@@ -348,9 +399,22 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess, kind = 'cour
     }
   };
 
+  // Entrée dans un champ ou clic sur « Suivant » : on n'envoie qu'à la dernière étape.
+  const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (currentStep < 2) {
+      event.preventDefault();
+      if (canGoToStep2()) setCurrentStep(2);
+      return;
+    }
+    return handleSubmit(onSubmit)(event);
+  };
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>{isBookMode ? 'Ajouter un ouvrage' : 'Publier un cours'}</DialogTitle>
           <DialogDescription>
@@ -358,7 +422,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess, kind = 'cour
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={onFormSubmit} className="space-y-6">
           {/* Étape 1: Informations de base */}
           {currentStep === 1 && (
             <div className="space-y-4">
@@ -724,8 +788,13 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess, kind = 'cour
             
             {currentStep < 2 ? (
               <Button
+                key="suivant"
                 type="button"
-                onClick={() => setCurrentStep(currentStep + 1)}
+                onClick={(event) => {
+                  // Sans cela, le bouton « Publier » qui prend sa place reçoit le clic.
+                  event.preventDefault();
+                  setCurrentStep(currentStep + 1);
+                }}
                 disabled={currentStep === 1 && !canGoToStep2()}
                 className="ml-auto bg-primary hover:bg-primary/90"
               >
@@ -734,6 +803,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess, kind = 'cour
               </Button>
             ) : currentStep === 2 ? (
               <Button
+                key="publier"
                 type="submit"
                 disabled={isSubmitting || isUploading || !canGoToStep3() || (rightsNeeded && !rightsConfirmed)}
                 className="ml-auto bg-primary hover:bg-primary/90"

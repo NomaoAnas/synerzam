@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -23,9 +23,11 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
-import { Discipline, ExamType, FileType, MediaItem } from '@/types';
+import { ContentVisibility, Discipline, ExamType, FileType, MediaItem } from '@/types';
 import { VISIBILITY_OPTIONS, correctionVisibilityFor } from '@/lib/visibility';
 import { EXAM_SESSIONS, EXAM_TYPES, examYears } from '@/lib/exams';
+import { usePublishDraft } from '@/hooks/usePublishDraft';
+import { clearDraft } from '@/lib/publishDraft';
 
 const exerciseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
@@ -70,9 +72,17 @@ interface PublishExerciseModalProps {
   onSuccess?: () => void;
   /** « exam » pour publier un sujet d'examen (Bac, concours…). */
   kind?: 'exercise' | 'exam';
+  /** Diffusion proposée à l'ouverture : « personal » depuis Ma bibliothèque. */
+  defaultVisibility?: ContentVisibility;
 }
 
-export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'exercise' }: PublishExerciseModalProps) {
+export function PublishExerciseModal({
+  open,
+  onOpenChange,
+  onSuccess,
+  kind = 'exercise',
+  defaultVisibility,
+}: PublishExerciseModalProps) {
   const { user } = useAuthStore();
   const { createExercise, createCorrection } = useExerciseStore();
   
@@ -139,7 +149,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
     setValue('invitationCode', code);
   };
 
-  const handleClose = () => {
+  const resetForm = () => {
     setCurrentStep(1);
     setExerciseFiles([]);
     setCorrectionFiles([]);
@@ -157,6 +167,62 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
     setExamSession('none');
     setExamTrack('');
     reset();
+  };
+
+  // Diffusion proposée à l'ouverture ; un brouillon restauré la remplace.
+  useEffect(() => {
+    if (open) setValue('visibility', defaultVisibility ?? 'public');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Brouillon : la saisie survit à une actualisation de la page.
+  const draftFiles = useMemo(
+    () => ({ exercise: exerciseFiles, correction: correctionFiles }),
+    [exerciseFiles, correctionFiles],
+  );
+  usePublishDraft({
+    kind,
+    open,
+    snapshot: {
+      values: watch(),
+      currentStep: Math.min(currentStep, hasCorrection ? 3 : 2),
+      externalLinks,
+      youtubeLinks,
+      correctionExternalLinks,
+      correctionYoutubeLinks,
+      exam: { examType, examYear, examSession, examTrack },
+    },
+    files: draftFiles,
+    hasContent: Boolean(
+      title?.trim() ||
+        description?.trim() ||
+        exerciseFiles.length ||
+        correctionFiles.length ||
+        externalLinks.length ||
+        youtubeLinks.length ||
+        correctionExternalLinks.length ||
+        correctionYoutubeLinks.length,
+    ),
+    onRestore: (saved, files) => {
+      reset(saved.values);
+      setCurrentStep(saved.currentStep);
+      setExternalLinks(saved.externalLinks);
+      setYoutubeLinks(saved.youtubeLinks);
+      setCorrectionExternalLinks(saved.correctionExternalLinks);
+      setCorrectionYoutubeLinks(saved.correctionYoutubeLinks);
+      setExamType(saved.exam.examType);
+      setExamYear(saved.exam.examYear);
+      setExamSession(saved.exam.examSession);
+      setExamTrack(saved.exam.examTrack);
+      setExerciseFiles(files.exercise ?? []);
+      setCorrectionFiles(files.correction ?? []);
+    },
+    onDiscard: resetForm,
+  });
+
+  const handleClose = () => {
+    resetForm();
+    clearDraft(kind);
     onOpenChange(false);
   };
 
@@ -451,9 +517,24 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
     }
   };
 
+  // Entrée dans un champ ou clic sur « Suivant » : on n'envoie qu'à la dernière étape.
+  const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const lastStep = hasCorrection ? 3 : 2;
+    if (currentStep < lastStep) {
+      event.preventDefault();
+      const canAdvance = currentStep === 1 ? canGoToStep2() : canGoToStep3();
+      if (canAdvance) setCurrentStep(currentStep + 1);
+      return;
+    }
+    return handleSubmit(onSubmit)(event);
+  };
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className="max-w-2xl max-h-[90vh] overflow-y-auto"
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>{isExamMode ? 'Publier un sujet' : 'Publier un exercice'}</DialogTitle>
           <DialogDescription>
@@ -461,7 +542,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={onFormSubmit} className="space-y-6">
           {/* Étape 1: Informations de base */}
           {currentStep === 1 && (
             <div className="space-y-4">
@@ -1023,8 +1104,13 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
             
             {currentStep < 2 ? (
               <Button
+                key="suivant"
                 type="button"
-                onClick={() => setCurrentStep(currentStep + 1)}
+                onClick={(event) => {
+                  // Sans cela, le bouton « Publier » qui prend sa place reçoit le clic.
+                  event.preventDefault();
+                  setCurrentStep(currentStep + 1);
+                }}
                 disabled={currentStep === 1 && !canGoToStep2()}
                 className="ml-auto bg-primary hover:bg-primary/90"
               >
@@ -1033,6 +1119,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
               </Button>
             ) : currentStep === 2 && !hasCorrection ? (
               <Button
+                key="publier"
                 type="submit"
                 disabled={isSubmitting || isUploading || !canGoToStep3()}
                 className="ml-auto bg-primary hover:bg-primary/90"
@@ -1048,8 +1135,12 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
               </Button>
             ) : currentStep === 2 && hasCorrection ? (
               <Button
+                key="suivant-correction"
                 type="button"
-                onClick={() => setCurrentStep(3)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  setCurrentStep(3);
+                }}
                 disabled={!canGoToStep3()}
                 className="ml-auto bg-primary hover:bg-primary/90"
               >
@@ -1058,6 +1149,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'ex
               </Button>
             ) : currentStep === 3 && hasCorrection ? (
               <Button
+                key="publier-corrige"
                 type="submit"
                 disabled={isSubmitting || isUploading || !canGoToStep4()}
                 className="ml-auto bg-primary hover:bg-primary/90"

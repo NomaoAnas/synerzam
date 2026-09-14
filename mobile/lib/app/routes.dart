@@ -16,8 +16,8 @@ class Routes {
   static const completeProfile = '/complete-profile';
   static const publish = '/studio/publish';
 
-  /// Le Studio, filtré sur les documents visibles par leur auteur seul.
-  static const personalLibrary = '/studio?visibility=personal';
+  /// Ma bibliothèque personnelle : les documents visibles par leur auteur seul.
+  static const personalLibrary = '/studio/bibliotheque';
 
   static String libraryOf(DocumentKind kind) => '$library?kind=${kind.name}';
 
@@ -37,7 +37,9 @@ class Routes {
 
   static String loginFrom(String from) => '$login?from=${Uri.encodeQueryComponent(from)}';
 
-  static String publishOf(DocumentKind kind) => '$publish?kind=${kind.name}';
+  /// Formulaire de publication ; [visibility] choisit la diffusion d'avance.
+  static String publishOf(DocumentKind kind, {DocumentVisibility? visibility}) =>
+      '$publish?kind=${kind.name}${visibility == null ? '' : '&visibility=${visibility.name}'}';
 
   static String edit(LibraryDocument document) => '/studio/edit/${document.kind.name}/${document.id}';
 }

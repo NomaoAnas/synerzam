@@ -22,6 +22,7 @@ import 'package:synerzam/features/library/data/datasources/firestore_library_dat
 import 'package:synerzam/features/library/data/datasources/library_remote_data_sources.dart';
 import 'package:synerzam/features/library/data/repositories/library_repositories_impl.dart';
 import 'package:synerzam/features/library/data/services/dio_download_service.dart';
+import 'package:synerzam/features/library/data/services/shared_preferences_view_ledger.dart';
 import 'package:synerzam/features/library/domain/repositories/download_service.dart';
 import 'package:synerzam/features/library/domain/repositories/library_repositories.dart';
 import 'package:synerzam/features/library/domain/usecases/download_document.dart';
@@ -127,6 +128,11 @@ final documentPickerProvider = Provider<DocumentPicker>((ref) => const DeviceDoc
 
 final downloadServiceProvider = Provider<DownloadService>((ref) => DioDownloadService(ref.watch(dioProvider)));
 
+/// Consultations déjà comptées depuis cet appareil.
+final viewLedgerProvider = Provider<ViewLedger>(
+  (ref) => SharedPreferencesViewLedger(ref.watch(sharedPreferencesProvider)),
+);
+
 final preferencesRepositoryProvider = Provider<PreferencesRepository>(
   (ref) => PreferencesRepositoryImpl(ref.watch(sharedPreferencesProvider)),
 );
@@ -142,7 +148,9 @@ final getAuthorDocumentsProvider = Provider((ref) => GetAuthorDocuments(ref.watc
 final reportDocumentProvider = Provider((ref) => ReportDocument(ref.watch(documentRepositoryProvider)));
 final getStatsProvider = Provider((ref) => GetStats(ref.watch(statisticsRepositoryProvider)));
 final getDocumentStatsProvider = Provider((ref) => GetDocumentStats(ref.watch(statisticsRepositoryProvider)));
-final recordViewProvider = Provider((ref) => RecordView(ref.watch(statisticsRepositoryProvider)));
+final recordViewProvider = Provider(
+  (ref) => RecordView(ref.watch(statisticsRepositoryProvider), ref.watch(viewLedgerProvider)),
+);
 final toggleLikeProvider = Provider((ref) => ToggleLike(ref.watch(statisticsRepositoryProvider)));
 final downloadDocumentProvider = Provider(
   (ref) => DownloadDocument(ref.watch(downloadServiceProvider), ref.watch(statisticsRepositoryProvider)),

@@ -103,6 +103,7 @@ const App = () => {
                     <Route element={<ProtectedRoute />}>
                       <Route path="/studio" element={<Dashboard />} />
                       <Route path="/dashboard" element={<LegacyDashboard />} />
+                      <Route path="/ma-bibliotheque" element={<Navigate to="/studio?section=library" replace />} />
                       <Route path="/settings" element={<Settings />} />
                     </Route>
 

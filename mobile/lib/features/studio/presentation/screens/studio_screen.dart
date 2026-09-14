@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:synerzam/app/di.dart';
 import 'package:synerzam/app/routes.dart';
 import 'package:synerzam/core/presentation/widgets/common.dart';
-import 'package:synerzam/core/presentation/widgets/feedback.dart';
 import 'package:synerzam/core/presentation/widgets/skeleton.dart';
 import 'package:synerzam/core/presentation/widgets/state_views.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
@@ -14,8 +11,8 @@ import 'package:synerzam/features/auth/presentation/providers/session_providers.
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
-import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
 import 'package:synerzam/features/studio/presentation/providers/studio_providers.dart';
+import 'package:synerzam/features/studio/presentation/widgets/studio_document_card.dart';
 
 /// Studio : l'espace de travail de l'auteur. Ses documents en cartes — publics,
 /// privés ou rangés dans sa bibliothèque personnelle —, leur audience, et de
@@ -23,7 +20,7 @@ import 'package:synerzam/features/studio/presentation/providers/studio_providers
 class StudioScreen extends ConsumerStatefulWidget {
   const StudioScreen({super.key, this.requestedVisibility});
 
-  /// Filtre demandé par un lien, comme « Ma bibliothèque personnelle ».
+  /// Filtre demandé par un lien.
   final DocumentVisibility? requestedVisibility;
 
   @override
@@ -137,8 +134,6 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
     bool matchesKind(LibraryDocument document) => _kind == null || document.kind == _kind;
     bool matchesVisibility(LibraryDocument document) => _visibility == null || document.visibility == _visibility;
     final shown = documents.where((document) => matchesKind(document) && matchesVisibility(document)).toList();
-    final width = MediaQuery.sizeOf(context).width;
-    final cardWidth = (width - 40 - 14) / 2;
 
     Widget chipsRow(List<Widget> chips, {EdgeInsets padding = const EdgeInsets.fromLTRB(20, 18, 20, 2)}) => SizedBox(
           height: padding.top + 40,
@@ -146,6 +141,12 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
         );
 
     return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: _PersonalLibraryLink(count: documents.where((document) => document.isPersonal).length),
+        ),
+      ),
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         sliver: SliverGrid.count(
@@ -223,15 +224,11 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               crossAxisCount: 2,
               mainAxisSpacing: 14,
               crossAxisSpacing: 14,
-              // Page + marges et ligne d'actions (fixes) + titre et date, qui
-              // grandissent avec la taille de texte choisie sur le téléphone.
-              mainAxisExtent: (cardWidth - 20) / DocumentThumb.aspectRatio +
-                  80 +
-                  60 * MediaQuery.textScalerOf(context).scale(1),
+              mainAxisExtent: studioCardExtent(context),
             ),
             itemBuilder: (context, index) => FadeSlideIn(
               index: index,
-              child: _StudioCard(document: shown[index], stats: stats[shown[index].id]),
+              child: StudioDocumentCard(document: shown[index], stats: stats[shown[index].id]),
             ),
           ),
         ),
@@ -239,46 +236,9 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   }
 
   Future<void> _publish() async {
-    final kind = await showModalBottomSheet<DocumentKind>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Text('Que souhaitez-vous ajouter ?', style: context.text.titleLarge),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                'Vous choisirez ensuite de le publier ou de le garder pour vous.',
-                style: context.text.bodySmall?.copyWith(color: context.colors.mutedForeground),
-              ),
-            ),
-            for (final kind in DocumentKind.values)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                leading: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: context.colors.primarySoft, borderRadius: BorderRadius.circular(Radii.md)),
-                  child: Icon(kind.icon, color: context.colors.primaryStrong),
-                ),
-                title: Text(switch (kind) {
-                  DocumentKind.course => 'Un cours',
-                  DocumentKind.exercise => 'Un exercice',
-                  DocumentKind.exam => 'Un sujet',
-                  DocumentKind.book => 'Un ouvrage',
-                }),
-                subtitle: Text(kind.tagline),
-                onTap: () => Navigator.pop(context, kind),
-              ),
-            const SizedBox(height: 12),
-          ],
-        ),
-      ),
+    final kind = await pickDocumentKind(
+      context,
+      subtitle: 'Vous choisirez ensuite de le publier ou de le garder pour vous.',
     );
     if (kind != null && mounted) await _openPublish(kind);
   }
@@ -289,6 +249,52 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
       ref.invalidate(myDocumentsProvider);
       ref.invalidate(libraryProvider);
     }
+  }
+}
+
+/// Porte d'entrée vers « Ma bibliothèque personnelle ».
+class _PersonalLibraryLink extends StatelessWidget {
+  const _PersonalLibraryLink({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Material(
+      color: colors.primarySoft,
+      borderRadius: BorderRadius.circular(Radii.lg),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.lg),
+        onTap: () => context.push(Routes.personalLibrary),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
+          child: Row(
+            children: [
+              Icon(Icons.lock_person_outlined, color: colors.primaryStrong),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Ma bibliothèque personnelle', style: context.text.titleSmall),
+                    Text(
+                      count == 0
+                          ? 'Vos documents, visibles par vous seul'
+                          : '${plural(count, 'document', 'documents')}, visibles par vous seul',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: colors.primaryStrong),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -318,132 +324,6 @@ class _Metric extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-enum _CardAction { open, edit, copyCode, delete }
-
-class _StudioCard extends ConsumerWidget {
-  const _StudioCard({required this.document, required this.stats});
-
-  final LibraryDocument document;
-  final DocumentStats? stats;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.colors;
-    final muted = context.text.bodySmall?.copyWith(color: colors.mutedForeground);
-    final (tagColor, tagBackground) = switch (document.visibility) {
-      DocumentVisibility.public => (colors.success, colors.paper),
-      DocumentVisibility.private => (colors.inkForeground, colors.ink),
-      DocumentVisibility.personal => (colors.primaryStrong, colors.primarySoft),
-    };
-
-    Future<void> onAction(_CardAction action) async {
-      switch (action) {
-        case _CardAction.open:
-          context.push(Routes.document(document));
-        case _CardAction.edit:
-          context.push(Routes.edit(document));
-        case _CardAction.copyCode:
-          await Clipboard.setData(ClipboardData(text: document.invitationCode ?? ''));
-          if (context.mounted) showMessage(context, 'Code d’accès copié');
-        case _CardAction.delete:
-          final confirmed = await confirmAction(
-            context,
-            title: 'Supprimer ce document ?',
-            message: '« ${document.title} » sera retiré de SynerZam${document.supportsCorrection ? ', avec sa correction' : ''}. Cette action est définitive.',
-            confirmLabel: 'Supprimer',
-            destructive: true,
-          );
-          if (!confirmed) return;
-          try {
-            await ref.read(deleteDocumentProvider).call(document);
-            ref.invalidate(myDocumentsProvider);
-            ref.invalidate(libraryProvider);
-            if (context.mounted) showMessage(context, 'Document supprimé');
-          } catch (error) {
-            if (context.mounted) showError(context, error);
-          }
-      }
-    }
-
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(Routes.document(document)),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 4, 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Stack(
-                  children: [
-                    DocumentThumb(document: document, showBadges: false),
-                    Positioned(
-                      top: 6,
-                      left: 6,
-                      child: Tag(
-                        label: document.visibility.label,
-                        icon: document.visibility.icon,
-                        color: tagColor,
-                        background: tagBackground,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Text(document.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                '${document.exam?.label() ?? document.book?.type.short ?? document.kind.label} · ${formatRelativeDate(document.publishedAt)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: muted,
-              ),
-              const Spacer(),
-              Row(
-                children: [
-                  if (document.isPersonal)
-                    Expanded(child: Text('Visible par vous seul', maxLines: 1, overflow: TextOverflow.ellipsis, style: muted))
-                  else ...[
-                    Icon(Icons.visibility_outlined, size: 14, color: colors.mutedForeground),
-                    const SizedBox(width: 3),
-                    Text(formatCount(stats?.views ?? 0), style: muted),
-                    const SizedBox(width: 10),
-                    Icon(Icons.download_outlined, size: 14, color: colors.mutedForeground),
-                    const SizedBox(width: 3),
-                    Text(formatCount(stats?.downloads ?? 0), style: muted),
-                    const Spacer(),
-                  ],
-                  PopupMenuButton<_CardAction>(
-                    tooltip: 'Actions',
-                    icon: Icon(Icons.more_horiz_rounded, color: colors.mutedForeground),
-                    onSelected: onAction,
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(value: _CardAction.open, child: Text('Voir la fiche')),
-                      const PopupMenuItem(value: _CardAction.edit, child: Text('Modifier ou changer la diffusion')),
-                      if (document.isPrivate && document.invitationCode != null)
-                        const PopupMenuItem(value: _CardAction.copyCode, child: Text('Copier le code d’accès')),
-                      PopupMenuItem(
-                        value: _CardAction.delete,
-                        child: Text('Supprimer', style: TextStyle(color: context.colors.destructive)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

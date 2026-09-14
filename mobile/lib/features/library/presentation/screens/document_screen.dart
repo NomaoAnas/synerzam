@@ -57,7 +57,8 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
 
     if (!locked && !_viewRecorded) {
       _viewRecorded = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(recordViewProvider).call(document));
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => ref.read(recordViewProvider).call(document, viewerId: user?.id));
     }
 
     return Scaffold(

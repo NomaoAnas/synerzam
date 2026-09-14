@@ -41,7 +41,8 @@ const CourseDetail = () => {
   useEffect(() => {
     if (!course || !id || viewed) return;
     trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-    viewSyncService.queueView(id, 'course');
+    // L'auteur qui relit son document, ou un document personnel, n'ajoute pas de vue.
+    if (user?.id !== course.teacherId && course.visibility !== 'personal') viewSyncService.queueView(id, 'course');
     setViewed(true);
   }, [course, id, viewed, user]);
 
