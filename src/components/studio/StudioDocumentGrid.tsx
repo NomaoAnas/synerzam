@@ -41,6 +41,8 @@ interface StudioDocumentGridProps<T extends Course | Exercise> {
   onEdit: (item: T) => void;
   onDelete: (item: T) => Promise<void>;
   deleteWarning: string;
+  /** Faux dans la bibliothèque personnelle, où tout est personnel. */
+  showVisibilityFilter?: boolean;
 }
 
 const normalize = (value: string) =>
@@ -72,6 +74,7 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
   onEdit,
   onDelete,
   deleteWarning,
+  showVisibilityFilter = true,
 }: StudioDocumentGridProps<T>) {
   const [query, setQuery] = useState('');
   const [visibility, setVisibility] = useState<Visibility>('all');
@@ -146,6 +149,7 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
           />
         </div>
 
+        {showVisibilityFilter && (
         <div role="radiogroup" aria-label="Visibilité" className="inline-flex w-fit rounded-full border border-border bg-card p-0.5">
           {VISIBILITY.map(({ value, label }) => {
             const active = visibility === value;
@@ -166,6 +170,7 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
             );
           })}
         </div>
+        )}
 
         <p className="text-sm text-muted-foreground sm:ml-auto" aria-live="polite">
           <span className="font-numeric font-semibold text-foreground">{visible.length}</span>{' '}

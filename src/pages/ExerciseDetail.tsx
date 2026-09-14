@@ -59,7 +59,8 @@ const ExerciseDetail = () => {
   useEffect(() => {
     if (!exercise || !id || viewed) return;
     trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-    viewSyncService.queueView(id, 'exercise');
+    // L'auteur qui relit son document, ou un document personnel, n'ajoute pas de vue.
+    if (user?.id !== exercise.teacherId && exercise.visibility !== 'personal') viewSyncService.queueView(id, 'exercise');
     setViewed(true);
   }, [exercise, id, viewed, user]);
 

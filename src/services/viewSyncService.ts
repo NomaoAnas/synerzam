@@ -10,6 +10,37 @@ class ViewSyncService {
   private readonly SYNC_INTERVAL = 30000; // 30 secondes
   private syncTimer: NodeJS.Timeout | null = null;
   private isSyncing = false;
+
+  /** Documents déjà comptés depuis cet appareil, avec l'heure de la vue. */
+  private readonly VIEWED_KEY = 'synerzam-viewed';
+  private readonly VIEW_WINDOW = 24 * 60 * 60 * 1000;
+
+  private readViewed(): Record<string, number> {
+    try {
+      return JSON.parse(localStorage.getItem(this.VIEWED_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  }
+
+  private viewedRecently(key: string): boolean {
+    const at = this.readViewed()[key];
+    return typeof at === 'number' && Date.now() - at < this.VIEW_WINDOW;
+  }
+
+  private markViewed(key: string): void {
+    const now = Date.now();
+    // Les vues de plus de 24 heures ne servent plus : on les oublie au passage.
+    const viewed = Object.fromEntries(
+      Object.entries(this.readViewed()).filter(([, at]) => now - at < this.VIEW_WINDOW),
+    );
+    viewed[key] = now;
+    try {
+      localStorage.setItem(this.VIEWED_KEY, JSON.stringify(viewed));
+    } catch {
+      // Stockage indisponible : la vue est comptée, sans mémoire.
+    }
+  }
   
   /**
    * Démarrer le service de synchronisation
@@ -49,6 +80,12 @@ class ViewSyncService {
     contentType: 'course' | 'exercise' | 'test',
     userId?: string
   ): Promise<void> {
+    // Une vue par document et par appareil sur 24 heures : ouvrir, fermer et
+    // rouvrir la fiche ne gonfle plus le compteur.
+    const viewedKey = contentType + ':' + contentId;
+    if (this.viewedRecently(viewedKey)) return;
+    this.markViewed(viewedKey);
+
     const sessionId = this.getOrCreateSessionId();
     
     // Vérifier si cette vue a déjà été enregistrée dans cette session

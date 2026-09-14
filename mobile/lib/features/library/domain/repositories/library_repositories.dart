@@ -40,3 +40,12 @@ abstract interface class StatisticsRepository {
   /// Ajoute ou retire la mention ; renvoie `true` si le document est désormais aimé.
   Future<bool> toggleLike(LibraryDocument document, String userId);
 }
+
+/// Consultations déjà comptées depuis cet appareil. Sans lui, ouvrir, fermer
+/// et rouvrir une fiche ajouterait une vue à chaque fois.
+abstract interface class ViewLedger {
+  /// `true` si ce document a déjà été compté depuis [since].
+  Future<bool> countedSince(String documentKey, DateTime since);
+
+  Future<void> record(String documentKey, DateTime at);
+}

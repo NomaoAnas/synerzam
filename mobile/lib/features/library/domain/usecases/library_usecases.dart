@@ -56,12 +56,25 @@ class GetDocumentStats {
 }
 
 /// Un document personnel n'a pas d'audience à mesurer : son auteur seul l'ouvre.
+/// Une consultation par document, par appareil et par jour : ouvrir, fermer
+/// et rouvrir une fiche ne gonfle pas le compteur. L'auteur qui relit son
+/// document, ou un document personnel, n'en compte aucune.
 class RecordView {
-  const RecordView(this._statistics);
-  final StatisticsRepository _statistics;
+  RecordView(this._statistics, this._ledger, {this.window = const Duration(hours: 24), DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now;
 
-  Future<void> call(LibraryDocument document) async {
+  final StatisticsRepository _statistics;
+  final ViewLedger _ledger;
+  final Duration window;
+  final DateTime Function() _clock;
+
+  Future<void> call(LibraryDocument document, {String? viewerId}) async {
     if (document.isPersonal) return;
+    if (viewerId != null && viewerId == document.author.id) return;
+    final key = '${document.kind.name}:${document.id}';
+    final now = _clock();
+    if (await _ledger.countedSince(key, now.subtract(window))) return;
+    await _ledger.record(key, now);
     await _statistics.recordView(document);
   }
 }

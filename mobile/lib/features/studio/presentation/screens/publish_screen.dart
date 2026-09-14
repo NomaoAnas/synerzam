@@ -34,9 +34,12 @@ const _videoExtensions = {'mp4', 'mov', 'webm', 'mkv', 'avi', '3gp', 'm4v'};
 /// Publication d'un cours, d'un exercice, d'un sujet ou d'un ouvrage, ou dépôt
 /// dans la bibliothèque personnelle.
 class PublishScreen extends ConsumerStatefulWidget {
-  const PublishScreen({super.key, required this.kind});
+  const PublishScreen({super.key, required this.kind, this.initialVisibility});
 
   final DocumentKind kind;
+
+  /// Diffusion choisie d'avance : « personnelle » depuis Ma bibliothèque.
+  final DocumentVisibility? initialVisibility;
 
   @override
   ConsumerState<PublishScreen> createState() => _PublishScreenState();
@@ -66,9 +69,10 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   int? _bookYear;
   _CorrectionMode _correction = _CorrectionMode.none;
 
-  /// Un ouvrage est souvent protégé : il va d'abord dans la bibliothèque personnelle.
-  late DocumentVisibility _visibility =
-      widget.kind == DocumentKind.book ? DocumentVisibility.personal : DocumentVisibility.public;
+  /// Un ouvrage est souvent protégé : il va d'abord dans la bibliothèque
+  /// personnelle. Depuis « Ma bibliothèque », tout document y va d'abord.
+  late DocumentVisibility _visibility = widget.initialVisibility ??
+      (widget.kind == DocumentKind.book ? DocumentVisibility.personal : DocumentVisibility.public);
   bool _rightsConfirmed = false;
   bool _downloadable = true;
   bool _submitted = false;
