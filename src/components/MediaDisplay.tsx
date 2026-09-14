@@ -1,11 +1,10 @@
-import { ExternalLink, Youtube, Download, FileText, Video, Link as LinkIcon, File } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Download, ExternalLink, FileX2, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { MediaItem } from '@/types';
 import { VideoPlayer } from './VideoPlayer';
 import { FileViewerModal } from './FileViewerModal';
-import { useState } from 'react';
+import { getFileType } from '@/lib/content';
+import type { MediaItem } from '@/types';
 
 interface MediaDisplayProps {
   mediaItems?: MediaItem[];
@@ -17,280 +16,180 @@ interface MediaDisplayProps {
   onDownload?: (url: string, name: string) => void;
 }
 
-const getMediaIcon = (type: string) => {
-  const icons: Record<string, any> = {
-    pdf: FileText,
-    document: File,
-    video: Video,
-    link: LinkIcon,
-    image: File,
-    audio: File,
-  };
-  return icons[type] || File;
+/** Transforme une URL YouTube, quelle que soit sa forme, en URL d'intégration. */
+const toEmbedUrl = (url: string): string => {
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^&?\s]+)/);
+  return match ? `https://www.youtube.com/embed/${match[1]}` : url;
 };
 
-const convertToEmbedUrl = (url: string): string => {
-  // Extraire l'ID de la vidéo YouTube
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/,
-    /youtube\.com\/embed\/([^&\s]+)/,
-  ];
-  
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match) {
-      const videoId = match[1];
-      return `https://www.youtube.com/embed/${videoId}`;
-    }
-  }
-  
-  // Si déjà une URL embed ou format inconnu, retourner tel quel
-  return url;
+/**
+ * Rassemble les sources d'un document en une liste unique.
+ *
+ * Les contenus ont été enregistrés selon plusieurs schémas au fil du temps —
+ * `mediaItems` aujourd'hui, `mediaUrls`, `externalLinks` et `youtubeLinks`
+ * auparavant. Tout est ramené ici à une seule forme.
+ */
+const collectMedia = ({ mediaItems, mediaUrls, externalLinks, youtubeLinks }: MediaDisplayProps): MediaItem[] => {
+  if (mediaItems?.length) return mediaItems;
+
+  const collected: MediaItem[] = [];
+
+  mediaUrls?.forEach((url, index) =>
+    collected.push({
+      id: `file-${index}`,
+      sourceType: 'upload',
+      url,
+      name: `Fichier ${index + 1}`,
+      type: 'document',
+    }),
+  );
+
+  externalLinks?.forEach((url, index) =>
+    collected.push({ id: `link-${index}`, sourceType: 'external_link', url, name: url, type: 'link' }),
+  );
+
+  youtubeLinks?.forEach((url, index) =>
+    collected.push({ id: `yt-${index}`, sourceType: 'youtube', url, name: `Vidéo ${index + 1}`, type: 'video' }),
+  );
+
+  return collected;
 };
 
-export function MediaDisplay({ 
-  mediaItems, 
-  externalLinks, 
-  youtubeLinks, 
-  mediaUrls,
-  isDownloadable,
-  canAccess,
-  onDownload 
-}: MediaDisplayProps) {
-  const [viewerOpen, setViewerOpen] = useState(false);
-  const [currentFile, setCurrentFile] = useState<{ url: string; name: string; type: string } | null>(null);
-  
-  const allMediaItems: MediaItem[] = [];
+export function MediaDisplay(props: MediaDisplayProps) {
+  const { isDownloadable, canAccess, onDownload } = props;
+  const [viewerFile, setViewerFile] = useState<{ url: string; name: string; type: string } | null>(null);
 
-  // Ajouter les mediaItems si disponibles
-  if (mediaItems && mediaItems.length > 0) {
-    allMediaItems.push(...mediaItems);
-  }
-  // Sinon, convertir les anciennes mediaUrls en mediaItems
-  else if (mediaUrls && mediaUrls.length > 0) {
-    mediaUrls.forEach((url, index) => {
-      allMediaItems.push({
-        id: `legacy_${index}`,
-        sourceType: 'upload',
-        url,
-        name: `Fichier ${index + 1}`,
-        type: 'document',
-      });
-    });
+  const items = useMemo(() => collectMedia(props), [props]);
+
+  if (items.length === 0) {
+    return (
+      <div className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-surface/60 p-5 text-sm text-muted-foreground">
+        <FileX2 className="h-5 w-5 shrink-0" aria-hidden />
+        Aucun fichier n'est associé à ce document.
+      </div>
+    );
   }
 
-  // Ajouter les liens externes legacy
-  if (externalLinks && externalLinks.length > 0) {
-    externalLinks.forEach((link, index) => {
-      // Vérifier si ce lien n'est pas déjà dans mediaItems
-      const exists = allMediaItems.some(item => item.url === link);
-      if (!exists) {
-        allMediaItems.push({
-          id: `external_legacy_${index}`,
-          sourceType: 'external_link',
-          url: link,
-          name: `Lien externe ${index + 1}`,
-          type: 'link',
-        });
-      }
-    });
-  }
-
-  // Ajouter les liens YouTube legacy
-  if (youtubeLinks && youtubeLinks.length > 0) {
-    youtubeLinks.forEach((link, index) => {
-      // Vérifier si ce lien n'est pas déjà dans mediaItems
-      const exists = allMediaItems.some(item => item.url === link);
-      if (!exists) {
-        allMediaItems.push({
-          id: `youtube_legacy_${index}`,
-          sourceType: 'youtube',
-          url: link,
-          name: `Vidéo YouTube ${index + 1}`,
-          type: 'video',
-        });
-      }
-    });
-  }
-
-  if (allMediaItems.length === 0) {
-    return null;
-  }
-
-  const handleMediaClick = (item: MediaItem) => {
+  const openItem = (item: MediaItem) => {
     if (!canAccess) return;
-    
-    // Pour les PDF et documents, ouvrir le viewer modal
     if (item.type === 'pdf' || item.type === 'document') {
-      setCurrentFile({ url: item.url, name: item.name, type: item.type });
-      setViewerOpen(true);
-    } else if (item.sourceType === 'external_link') {
-      // Liens externes s'ouvrent dans un nouvel onglet
-      window.open(item.url, '_blank', 'noopener,noreferrer');
+      setViewerFile({ url: item.url, name: item.name, type: item.type ?? 'document' });
+      return;
     }
-    // Les vidéos et YouTube sont affichés directement, pas besoin de click handler
+    window.open(item.url, '_blank', 'noopener,noreferrer');
   };
 
-  const handleDownloadClick = (item: MediaItem) => {
+  const download = (item: MediaItem) => {
     if (!canAccess || !isDownloadable) return;
-    if (onDownload) {
-      onDownload(item.url, item.name);
-    }
+    onDownload?.(item.url, item.name);
   };
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">Fichiers et médias</h3>
-      
-      <div className="grid gap-3">
-        {allMediaItems.map((item) => {
-          const Icon = getMediaIcon(item.type);
-          
-          // Affichage spécial pour YouTube
-          if (item.sourceType === 'youtube') {
-            return (
-              <Card key={item.id} className="overflow-hidden">
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-red-100 dark:bg-red-950/30 rounded-lg">
-                        <Youtube className="h-5 w-5 text-red-600" />
-                      </div>
-                      <div>
-                        <p className="font-medium">{item.name}</p>
-                        <Badge variant="secondary" className="mt-1">Vidéo YouTube</Badge>
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {canAccess && (
-                    <div className="aspect-video rounded-lg overflow-hidden border">
-                      <iframe
-                        src={convertToEmbedUrl(item.url)}
-                        className="w-full h-full"
-                        allowFullScreen
-                        title={item.name}
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          }
+      {items.map((item) => {
+        const file = getFileType(item.type);
+        const Icon = item.sourceType === 'youtube' ? PlayCircle : file.icon;
+        const isPdf = item.type === 'pdf';
+        const isUploadedVideo = item.type === 'video' && item.sourceType === 'upload';
 
-          // Affichage spécial pour les vidéos uploadées
-          if (item.type === 'video' && item.sourceType === 'upload') {
-            return (
-              <Card key={item.id} className="overflow-hidden">
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-purple-100 dark:bg-purple-950/30 rounded-lg">
-                        <Video className="h-5 w-5 text-purple-600" />
-                      </div>
-                      <div>
-                        <p className="font-medium">{item.name}</p>
-                        <Badge variant="secondary" className="mt-1">Vidéo</Badge>
-                      </div>
-                    </div>
-                    {isDownloadable && canAccess && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDownloadClick(item)}
-                      >
-                        <Download className="h-4 w-4 mr-2" />
-                        Télécharger
-                      </Button>
-                    )}
-                  </div>
-                  
-                  {canAccess && (
-                    <VideoPlayer
-                      src={item.url}
+        return (
+          <figure key={item.id} className="overflow-hidden rounded-lg border border-border bg-card">
+            <figcaption className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{item.name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {item.sourceType === 'external_link'
+                      ? 'Lien externe'
+                      : item.sourceType === 'youtube'
+                        ? 'Vidéo YouTube'
+                        : file.label}
+                  </span>
+                </span>
+              </span>
+
+              {canAccess && (
+                <span className="flex shrink-0 gap-2">
+                  {!isUploadedVideo && (
+                    <Button size="sm" variant="outline" onClick={() => openItem(item)}>
+                      <ExternalLink className="h-4 w-4" aria-hidden />
+                      Ouvrir
+                    </Button>
+                  )}
+                  {isDownloadable && item.sourceType === 'upload' && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => download(item)}
+                      aria-label={`Télécharger ${item.name}`}
+                    >
+                      <Download className="h-4 w-4" aria-hidden />
+                    </Button>
+                  )}
+                </span>
+              )}
+            </figcaption>
+
+            {canAccess && (
+              <>
+                {/* Le PDF s'affiche sur place : c'est le geste attendu, pas un clic de plus */}
+                {isPdf && (
+                  <object
+                    data={`${item.url}#view=FitH`}
+                    type="application/pdf"
+                    className="h-[70vh] w-full bg-muted"
+                    aria-label={`Aperçu de ${item.name}`}
+                  >
+                    <p className="p-5 text-sm text-muted-foreground">
+                      L'aperçu n'est pas disponible dans ce navigateur.{' '}
+                      <button onClick={() => openItem(item)} className="link-underline">
+                        Ouvrir le fichier
+                      </button>
+                    </p>
+                  </object>
+                )}
+
+                {item.sourceType === 'youtube' && (
+                  <div className="aspect-video w-full bg-foreground/5">
+                    <iframe
+                      src={toEmbedUrl(item.url)}
+                      className="h-full w-full"
                       title={item.name}
-                      className="aspect-video"
+                      allowFullScreen
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     />
-                  )}
-                </CardContent>
-              </Card>
-            );
-          }
-
-          // Affichage normal pour les autres types
-          return (
-            <Card key={item.id} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className={`p-2 rounded-lg ${
-                      item.sourceType === 'external_link' 
-                        ? 'bg-blue-100 dark:bg-blue-950/30' 
-                        : 'bg-primary/10'
-                    }`}>
-                      <Icon className={`h-5 w-5 ${
-                        item.sourceType === 'external_link' 
-                          ? 'text-blue-600' 
-                          : 'text-primary'
-                      }`} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{item.name}</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <Badge variant="outline" className="text-xs">
-                          {item.sourceType === 'external_link' ? 'Lien externe' : 
-                           item.sourceType === 'upload' ? 'Fichier' : 'Média'}
-                        </Badge>
-                      </div>
-                    </div>
                   </div>
-                  
-                  <div className="flex gap-2">
-                    {canAccess && (
-                      <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleMediaClick(item)}
-                          className="shrink-0"
-                        >
-                          <ExternalLink className="h-4 w-4 mr-2" />
-                          Ouvrir
-                        </Button>
-                        {isDownloadable && item.sourceType === 'upload' && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleDownloadClick(item)}
-                          >
-                            <Download className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+                )}
 
-      {/* File Viewer Modal */}
-      {currentFile && (
+                {isUploadedVideo && <VideoPlayer src={item.url} title={item.name} className="aspect-video" />}
+
+                {item.type === 'image' && (
+                  <img src={item.url} alt={item.name} loading="lazy" className="w-full bg-muted object-contain" />
+                )}
+
+                {item.type === 'audio' && (
+                  <div className="p-4">
+                    <audio src={item.url} controls className="w-full" />
+                  </div>
+                )}
+              </>
+            )}
+          </figure>
+        );
+      })}
+
+      {viewerFile && (
         <FileViewerModal
-          open={viewerOpen}
-          onOpenChange={setViewerOpen}
-          fileUrl={currentFile.url}
-          fileName={currentFile.name}
-          fileType={currentFile.type}
+          open
+          onOpenChange={(open) => !open && setViewerFile(null)}
+          fileUrl={viewerFile.url}
+          fileName={viewerFile.name}
+          fileType={viewerFile.type}
           isDownloadable={isDownloadable && canAccess}
-          onDownload={() => {
-            if (onDownload) {
-              onDownload(currentFile.url, currentFile.name);
-            }
-          }}
+          onDownload={() => onDownload?.(viewerFile.url, viewerFile.name)}
         />
       )}
     </div>

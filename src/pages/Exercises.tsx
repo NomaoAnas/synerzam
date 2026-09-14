@@ -1,91 +1,37 @@
-import { useState, useEffect } from 'react';
-import { ExerciseCard } from '@/components/cards/ExerciseCard';
-import { ContentFilters } from '@/components/filters/ContentFilters';
-import { PageWrapper } from '@/components/layout/PageWrapper';
-import { FileEdit, Loader2 } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
 import { useExerciseStore } from '@/store/exerciseStore';
+import { useContentStats } from '@/hooks/useContentStats';
+import { LibraryView } from '@/components/library/LibraryView';
+import { isExam } from '@/lib/exams';
 
 const Exercises = () => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [visibilityFilter, setVisibilityFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-
-  const { exercises, loading, fetchPublicExercises } = useExerciseStore();
+  const { exercises: all, loading, fetchPublicExercises } = useExerciseStore();
 
   useEffect(() => {
     fetchPublicExercises();
   }, [fetchPublicExercises]);
 
-  const filteredExercises = exercises.filter((exercise) => {
-    const matchesSearch =
-      searchQuery === '' ||
-      exercise.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      exercise.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      exercise.teacherName.toLowerCase().includes(searchQuery.toLowerCase());
+  // Les sujets d'examen ont leur propre rayon
+  const exercises = useMemo(() => all.filter((exercise) => !isExam(exercise)), [all]);
 
-    const matchesVisibility =
-      visibilityFilter === 'all' || exercise.visibility === visibilityFilter;
-
-    const matchesCategory =
-      categoryFilter === 'all' || exercise.discipline === categoryFilter;
-
-    return matchesSearch && matchesVisibility && matchesCategory;
-  });
+  const stats = useContentStats(
+    'exerciseStatistics',
+    useMemo(() => exercises.map((exercise) => exercise.id), [exercises]),
+  );
 
   return (
-    <PageWrapper withWhiteContainer>
-      <div className="animate-fade-in">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-primary">
-            <FileEdit className="h-5 w-5 text-primary-foreground" />
-          </div>
-          <h1 className="section-title">Exercices</h1>
-        </div>
-        <p className="text-muted-foreground">
-          Pratiquez avec des exercices accompagnés de corrections détaillées
-        </p>
-      </div>
-
-      {/* Filters */}
-      <div className="mb-8">
-        <ContentFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          visibilityFilter={visibilityFilter}
-          onVisibilityChange={setVisibilityFilter}
-          categoryFilter={categoryFilter}
-          onCategoryChange={setCategoryFilter}
-        />
-      </div>
-
-      {/* Results */}
-      {loading ? (
-        <div className="flex items-center justify-center py-20">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : filteredExercises.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredExercises.map((exercise) => (
-            <ExerciseCard key={exercise.id} exercise={exercise} />
-          ))}
-        </div>
-      ) : (
-        <div className="py-20 text-center">
-          <FileEdit className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">
-            {exercises.length === 0 ? 'Aucun exercice disponible' : 'Aucun exercice trouvé'}
-          </h3>
-          <p className="text-muted-foreground">
-            {exercises.length === 0 
-              ? 'Aucun exercice n\'a encore été publié' 
-              : 'Essayez de modifier vos critères de recherche'}
-          </p>
-        </div>
-      )}
-      </div>
-    </PageWrapper>
+    <LibraryView
+      kind="exercise"
+      items={exercises}
+      loading={loading}
+      stats={stats}
+      title="Exercices"
+      description="Des énoncés à travailler, la plupart accompagnés de leur correction."
+      publishLabel="Publier un exercice"
+      publishTo="/studio?action=publish&type=exercise"
+      emptyLibraryTitle="Aucun exercice publié pour le moment"
+      emptyLibraryDescription="Déposez un énoncé et sa correction : ce sont les documents les plus recherchés."
+    />
   );
 };
 

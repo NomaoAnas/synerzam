@@ -15,20 +15,28 @@ import {
   QueryConstraint
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Course, Discipline, FileType } from '../types';
+import { BookInfo, Course, ContentVisibility, Discipline, FileType, MediaItem } from '../types';
+import { SHARED_VISIBILITIES } from '../lib/visibility';
 
 const COURSES_COLLECTION = 'courses';
 
 export interface CreateCourseData {
   title: string;
   description: string;
-  visibility: 'public' | 'private';
+  visibility: ContentVisibility;
   discipline: Discipline;
   typeFile: FileType;
   mediaUrls: string[];
   isDownloadable: boolean;
   mainImageUrl?: string;
   invitationCode?: string;
+  mediaItems?: MediaItem[];
+  externalLinks?: string[];
+  youtubeLinks?: string[];
+  /** Ouvrages : « book », avec leur fiche et la déclaration de droits. */
+  docType?: 'course' | 'book';
+  book?: BookInfo;
+  rightsConfirmed?: boolean;
 }
 
 class CourseService {
@@ -96,7 +104,9 @@ class CourseService {
     limitCount: number = 50
   ): Promise<Course[]> {
     try {
+      // Jamais les documents personnels : les règles refuseraient la requête.
       const constraints: QueryConstraint[] = [
+        where('visibility', 'in', SHARED_VISIBILITIES),
         orderBy('publishedAt', 'desc'),
         limit(limitCount)
       ];
@@ -173,7 +183,7 @@ class CourseService {
   async incrementViewCount(courseId: string, isUniqueView: boolean = false): Promise<void> {
     try {
       const courseRef = doc(db, COURSES_COLLECTION, courseId);
-      const updates: any = {
+      const updates: Record<string, ReturnType<typeof increment>> = {
         viewsCount: increment(1),
       };
 

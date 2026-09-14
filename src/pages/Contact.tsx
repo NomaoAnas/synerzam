@@ -56,26 +56,27 @@ const Contact = () => {
         <div className="max-w-6xl mx-auto">
 
           {/* Header */}
-          <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold mb-4 bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-              Contactez-nous
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Une question, une suggestion ou besoin d'aide ?  
-              Notre équipe vous répondra rapidement.
+          <header className="mb-12 border-b border-border pb-8">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="rule-accent" aria-hidden />
+              <span className="eyebrow">Nous écrire</span>
+            </div>
+            <h1>Contact</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Une question, une suggestion, un signalement : nous répondons sous quelques jours.
             </p>
-          </div>
+          </header>
 
           <div className="grid md:grid-cols-3 gap-8">
 
             {/* Cartes infos */}
             <div className="space-y-6">
 
-              <Card className="border-violet-200 border-1 transition-all">
+              <Card className="border-border border-1 transition-all">
                 <CardContent className="pt-6">
                   <div className="flex gap-4">
-                    <div className="h-12 w-12 rounded-full bg-violet-100 flex items-center justify-center">
-                      <Mail className="h-6 w-6 text-violet-600" />
+                    <div className="h-12 w-12 rounded-full bg-accent flex items-center justify-center">
+                      <Mail className="h-6 w-6 text-primary" />
                     </div>
                     <div>
                       <h3 className="font-semibold">Email</h3>
@@ -85,11 +86,11 @@ const Contact = () => {
                 </CardContent>
               </Card>
 
-              <Card className="border-violet-200 border-1 transition-all">
+              <Card className="border-border border-1 transition-all">
                 <CardContent className="pt-6">
                   <div className="flex gap-4">
-                    <div className="h-12 w-12 rounded-full bg-violet-100 flex items-center justify-center">
-                      <Phone className="h-6 w-6 text-violet-600" />
+                    <div className="h-12 w-12 rounded-full bg-accent flex items-center justify-center">
+                      <Phone className="h-6 w-6 text-primary" />
                     </div>
                     <div>
                       <h3 className="font-semibold">Téléphone</h3>
@@ -99,11 +100,11 @@ const Contact = () => {
                 </CardContent>
               </Card>
 
-              <Card className="border-violet-200  border-1 transition-all">
+              <Card className="border-border border-1 transition-all">
                 <CardContent className="pt-6">
                   <div className="flex gap-4">
-                    <div className="h-12 w-12 rounded-full bg-violet-100 flex items-center justify-center">
-                      <MapPin className="h-6 w-6 text-violet-600" />
+                    <div className="h-12 w-12 rounded-full bg-accent flex items-center justify-center">
+                      <MapPin className="h-6 w-6 text-primary" />
                     </div>
                     <div>
                       <h3 className="font-semibold">Adresse</h3>
@@ -118,7 +119,7 @@ const Contact = () => {
             </div>
 
             {/* Formulaire */}
-            <Card className="md:col-span-2 border-violet-200 shadow-lg">
+            <Card className="md:col-span-2 border-border shadow-lg">
               <CardHeader>
                 <CardTitle className="text-2xl">Envoyez-nous un message</CardTitle>
               </CardHeader>
@@ -134,7 +135,7 @@ const Contact = () => {
                         placeholder="Votre nom"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="border-violet-200 hover:border-violet-400 focus:border-violet-500 focus:ring-violet-500 transition-colors"
+                        className="border-border hover:border-primary focus:border-primary focus:ring-ring transition-colors"
                         required
                       />
                     </div>
@@ -146,7 +147,7 @@ const Contact = () => {
                         placeholder="votre@email.com"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="border-violet-200 hover:border-violet-400 focus:border-violet-500 focus:ring-violet-500 transition-colors"
+                        className="border-border hover:border-primary focus:border-primary focus:ring-ring transition-colors"
                         required
                       />
                     </div>
@@ -159,7 +160,7 @@ const Contact = () => {
                       placeholder="Objet de votre message"
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="border-violet-200 hover:border-violet-400 focus:border-violet-500 focus:ring-violet-500 transition-colors"
+                      className="border-border hover:border-primary focus:border-primary focus:ring-ring transition-colors"
                       required
                     />
                   </div>
@@ -171,7 +172,7 @@ const Contact = () => {
                       placeholder="Décrivez votre demande..."
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      className="border-violet-200 hover:border-violet-400 focus:border-violet-500 focus:ring-violet-500 transition-colors"
+                      className="border-border hover:border-primary focus:border-primary focus:ring-ring transition-colors"
                       required
                     />
                   </div>
@@ -181,13 +182,13 @@ const Contact = () => {
                     disabled={loading}
                     className="
                       w-full
-                      bg-gradient-to-r from-violet-600 to-purple-600
-                      text-white
+                      bg-primary
+                      text-primary-foreground
                       border-2 border-transparent
-                      hover:border-violet-400
-                      hover:from-violet-700 hover:to-purple-700
+                      hover:border-primary
+                      hover:bg-primary/90
                       transition-all
-                    "
+                   "
                   >
                     {loading ? (
                       "Envoi en cours..."

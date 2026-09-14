@@ -1,600 +1,257 @@
-import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { FileQuestion, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
-import { CommentSection } from '@/components/CommentSection';
-import { SubscribeButton } from '@/components/SubscribeButton';
-import { PageWrapper } from '@/components/layout/PageWrapper';
+import { DocumentHeader } from '@/components/detail/DocumentHeader';
+import { DocumentActions, DocumentInfo } from '@/components/detail/DocumentPanels';
+import { SimilarDocuments } from '@/components/detail/SimilarDocuments';
+import { DetailSkeleton } from '@/components/detail/DetailSkeleton';
+import { EmptyState } from '@/components/common/EmptyState';
 import { useCourseStore } from '@/store/courseStore';
 import { useAuthStore } from '@/store/authStore';
-import { trackView } from '@/services/viewService';
 import { statisticsService } from '@/services/statisticsService';
+import { trackView } from '@/services/viewService';
 import { viewSyncService } from '@/services/viewSyncService';
+import { openDocument, downloadDocument, shareCurrentPage } from '@/lib/documentActions';
+import { bookLabel, getBookType, isBook } from '@/lib/books';
 import type { CourseStatistics } from '@/types';
-import {
-  ArrowLeft,
-  Download,
-  ExternalLink,
-  FileText,
-  Video,
-  Link as LinkIcon,
-  File,
-  Lock,
-  Globe,
-  Calendar,
-  Eye,
-  Heart,
-  Flag,
-  User,
-  BookOpen,
-  Clock,
-  Share2,
-  ChevronRight,
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { Separator } from '@/components/ui/separator';
-import { Progress } from '@/components/ui/progress';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 
-// Fonction pour obtenir l'image par défaut
-const getDefaultImage = (fileType: string): string => {
-  const defaultImages: Record<string, string> = {
-    video: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0iIzJjMTk0ZSIvPjxjaXJjbGUgY3g9IjQwMCIgY3k9IjMwMCIgcj0iODAiIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4yIi8+PHBhdGggZD0iTTM3MCAyNTBsODAgNTAtODAgNTB6IiBmaWxsPSIjZmZmZmZmIi8+PC9zdmc+',
-    pdf: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0iI2VmNDQ0NCIvPjxyZWN0IHg9IjI1MCIgeT0iMTUwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjMwMCIgcng9IjEwIiBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMiIvPjx0ZXh0IHg9IjQwMCIgeT0iMzIwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iODAiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSIjZmZmZmZmIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5QREY8L3RleHQ+PC9zdmc+',
-    document: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0iIzI1NjNlYiIvPjxyZWN0IHg9IjI1MCIgeT0iMTAwIiB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgcng9IjEwIiBmaWxsPSIjZmZmZmZmIiBmaWxsLW9wYWNpdHk9IjAuMiIvPjxyZWN0IHg9IjMwMCIgeT0iMTgwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjMwMCIgeT0iMjIwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjMwMCIgeT0iMjYwIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE0IiByeD0iNyIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==',
-  };
-  return defaultImages[fileType] || defaultImages.document;
-};
-
-const contentTypeIcons = {
-  pdf: FileText,
-  document: File,
-  video: Video,
-  link: LinkIcon,
-  image: File,
-  audio: File,
-};
-
-const contentTypeLabels = {
-  pdf: 'Document PDF',
-  document: 'Document',
-  video: 'Vidéo',
-  link: 'Lien externe',
-  image: 'Image',
-  audio: 'Audio',
-};
-
+/** Fiche d'un cours ou d'un ouvrage : même collection, vocabulaire adapté. */
 const CourseDetail = () => {
   const { id } = useParams();
   const { user } = useAuthStore();
-  const { currentCourse: course, loading, fetchCourse, incrementViewCount, incrementDownloadCount, toggleLike } = useCourseStore();
-  const [showCodeModal, setShowCodeModal] = useState(false);
-  const [showReportModal, setShowReportModal] = useState(false);
-  const [hasAccess, setHasAccess] = useState(false);
-  const [hasViewed, setHasViewed] = useState(false);
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
+  const { currentCourse: course, loading, fetchCourse, incrementDownloadCount, toggleLike } = useCourseStore();
+
+  const [codeModalOpen, setCodeModalOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [viewed, setViewed] = useState(false);
   const [statistics, setStatistics] = useState<CourseStatistics | null>(null);
-  const [isSharing, setIsSharing] = useState(false);
 
   useEffect(() => {
-    if (id) {
-      fetchCourse(id);
-      statisticsService.getCourseStatistics(id).then(stats => {
-        setStatistics(stats);
-        setLikeCount(stats.likeCount);
-      });
-    }
+    if (!id) return;
+    fetchCourse(id);
+    statisticsService.getCourseStatistics(id).then(setStatistics);
   }, [id, fetchCourse]);
 
   useEffect(() => {
-    if (statistics && user) {
-      setIsLiked(statistics.likedBy?.includes(user.id) || false);
-    } else {
-      setIsLiked(false);
-    }
-  }, [statistics, user]);
+    if (!course || !id || viewed) return;
+    trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+    viewSyncService.queueView(id, 'course');
+    setViewed(true);
+  }, [course, id, viewed, user]);
 
-  useEffect(() => {
-    if (course && !hasViewed && id) {
-      trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-      viewSyncService.queueView(id, 'course');
-      setHasViewed(true);
-    }
-  }, [course, hasViewed, id, user]);
+  // Le store garde la dernière fiche ouverte : on attend celle demandée.
+  if ((loading && !course) || (course && course.id !== id)) return <DetailSkeleton />;
+
+  if (!course) {
+    return (
+      <div className="page-container py-20">
+        <EmptyState
+          icon={FileQuestion}
+          title="Ce document est introuvable"
+          description="Il a peut-être été retiré par son auteur, ou l'adresse est incorrecte."
+          action={
+            <Button asChild>
+              <Link to="/courses">Retour à la bibliothèque</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  const book = isBook(course);
+  const sectionTo = book ? '/ouvrages' : '/courses';
+  const isPrivate = course.visibility === 'private';
+  const isPersonal = course.visibility === 'personal';
+  const isOwner = user?.id === course.teacherId;
+  const canAccess = !isPrivate || unlocked || isOwner;
+  const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
+
+  const bookRows =
+    book && course.book
+      ? [
+          { label: 'Type', value: getBookType(course.book.type).label },
+          ...(course.book.author ? [{ label: 'Auteur', value: course.book.author }] : []),
+          ...(course.book.publisher ? [{ label: 'Éditeur', value: course.book.publisher }] : []),
+          ...(course.book.year ? [{ label: 'Année', value: <span className="font-numeric">{course.book.year}</span> }] : []),
+        ]
+      : [];
 
   const handleCodeSubmit = (code: string) => {
-    if (code === course?.invitationCode) {
-      setHasAccess(true);
-      setShowCodeModal(false);
-      toast.success('Accès autorisé !');
+    if (code === course.invitationCode) {
+      setUnlocked(true);
+      setCodeModalOpen(false);
+      toast.success('Accès autorisé');
     } else {
       toast.error('Code incorrect');
     }
   };
 
-  const handleAccessContent = () => {
-    if (!course) return;
-    if (!canAccess) {
-      setShowCodeModal(true);
-      return;
-    }
-    
-    if (course.mediaItems && course.mediaItems.length > 0) {
-      window.open(course.mediaItems[0].url, '_blank', 'noopener,noreferrer');
-      toast.success('Ouverture du contenu...');
-    } else if (course.externalLinks && course.externalLinks.length > 0) {
-      window.open(course.externalLinks[0], '_blank', 'noopener,noreferrer');
-      toast.success('Ouverture du lien...');
-    } else if (course.youtubeLinks && course.youtubeLinks.length > 0) {
-      window.open(course.youtubeLinks[0], '_blank', 'noopener,noreferrer');
-      toast.success('Ouverture de la vidéo...');
-    } else if (course.mediaUrls && course.mediaUrls.length > 0) {
-      window.open(course.mediaUrls[0], '_blank', 'noopener,noreferrer');
-      toast.success('Ouverture du contenu...');
-    }
-  };
-
   const handleDownload = async () => {
-    if (!course) return;
-    
-    if (!course.isDownloadable) {
-      toast.error('Le téléchargement n\'est pas autorisé pour ce cours');
-      return;
-    }
-
     if (!canAccess) {
-      setShowCodeModal(true);
+      setCodeModalOpen(true);
       return;
     }
-
-    incrementDownloadCount(course.id);
-    
-    const firstUploadedFile = course.mediaItems?.find(item => item.sourceType === 'upload');
-    const urlToDownload = firstUploadedFile?.url || course.mediaUrls?.[0];
-    
-    if (urlToDownload) {
-      try {
-        if (course.typeFile === 'video') {
-          const response = await fetch(urlToDownload);
-          const blob = await response.blob();
-          const blobUrl = window.URL.createObjectURL(blob);
-          
-          const link = document.createElement('a');
-          link.href = blobUrl;
-          link.download = firstUploadedFile?.name || course.title || 'video';
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          
-          setTimeout(() => window.URL.revokeObjectURL(blobUrl), 100);
-        } else {
-          const link = document.createElement('a');
-          link.href = urlToDownload;
-          link.download = firstUploadedFile?.name || course.title || 'download';
-          link.target = '_blank';
-          link.click();
-        }
-        toast.success('Téléchargement en cours...');
-      } catch (error) {
-        console.error('Download error:', error);
-        toast.error('Erreur lors du téléchargement');
-      }
+    if (!course.isDownloadable) {
+      toast.error("L'auteur n'autorise pas le téléchargement de ce document");
+      return;
+    }
+    const ok = await downloadDocument(course, course.title);
+    if (ok) {
+      incrementDownloadCount(course.id);
+      setStatistics((current) => (current ? { ...current, downloadCount: current.downloadCount + 1 } : current));
     }
   };
-  
+
   const handleMediaDownload = (url: string, name: string) => {
-    if (!course) return;
     incrementDownloadCount(course.id);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = name || 'download';
-    link.target = '_blank';
-    link.click();
-    toast.success('Téléchargement en cours...');
+    downloadDocument({ directUrl: url }, name);
   };
 
   const handleLike = async () => {
-    if (!user || !course) {
-      toast.error('Vous devez être connecté pour aimer un cours');
+    if (!user) {
+      toast.error('Connectez-vous pour ajouter ce document à vos favoris');
       return;
     }
-
     try {
-      await toggleLike(course.id, user.id);
-      toast.success(isLiked ? 'Cours retiré des favoris' : 'Cours ajouté aux favoris');
-      await fetchCourse(course.id);
-    } catch (error) {
-      toast.error('Erreur lors de la mise à jour');
+      const { liked, likeCount } = await toggleLike(course.id, user.id);
+      setStatistics((current) =>
+        current
+          ? {
+              ...current,
+              likeCount,
+              likedBy: liked
+                ? [...(current.likedBy ?? []), user.id]
+                : (current.likedBy ?? []).filter((entry) => entry !== user.id),
+            }
+          : current,
+      );
+    } catch {
+      toast.error('La mise à jour a échoué');
     }
   };
-
-  const handleShare = async () => {
-    if (!course) return;
-    
-    setIsSharing(true);
-    const shareData = {
-      title: course.title,
-      text: course.description?.substring(0, 100) + '...',
-      url: window.location.href,
-    };
-
-    try {
-      if (navigator.share) {
-        await navigator.share(shareData);
-      } else {
-        await navigator.clipboard.writeText(window.location.href);
-        toast.success('Lien copié dans le presse-papier !');
-      }
-    } catch (error) {
-      console.error('Error sharing:', error);
-    } finally {
-      setIsSharing(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <PageWrapper withWhiteContainer>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mb-4"></div>
-          <p className="text-muted-foreground">Chargement du cours...</p>
-        </div>
-      </PageWrapper>
-    );
-  }
-
-  if (!course) {
-    return (
-      <PageWrapper withWhiteContainer>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4">
-          <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-6">
-            <BookOpen className="h-10 w-10 text-muted-foreground" />
-          </div>
-          <h1 className="text-2xl font-bold mb-2">Cours non trouvé</h1>
-          <p className="text-muted-foreground mb-6 max-w-md">
-            Le cours demandé n'existe pas ou n'est pas accessible.
-          </p>
-          <Button asChild className="px-6">
-            <Link to="/courses" className="flex items-center gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              Retour aux cours
-            </Link>
-          </Button>
-        </div>
-      </PageWrapper>
-    );
-  }
-
-  const ContentIcon = contentTypeIcons[course.typeFile];
-  const isPrivate = course.visibility === 'private';
-  const canAccess = !isPrivate || hasAccess;
 
   return (
-    <PageWrapper withWhiteContainer>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-        {/* Breadcrumb */}
-        <nav className="mb-6 lg:mb-8">
-          <ol className="flex items-center text-sm text-muted-foreground">
-            <li>
-              <Link to="/courses" className="hover:text-primary transition-colors">
-                Cours
-              </Link>
-            </li>
-            <ChevronRight className="h-4 w-4 mx-2" />
-            <li className="font-medium text-primary truncate max-w-xs md:max-w-md">
-              {course.title}
-            </li>
-          </ol>
-        </nav>
+    <div className="page-container py-6 md:py-8">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0">
+          <DocumentHeader
+            sectionTo={sectionTo}
+            sectionLabel={book ? 'Ouvrages' : 'Cours'}
+            title={course.title}
+            discipline={course.discipline}
+            fileType={course.typeFile}
+            publishedAt={course.publishedAt || course.createdAt}
+            isPrivate={isPrivate}
+            isPersonal={isPersonal}
+            examLabel={book ? bookLabel(course.book) : undefined}
+            authorId={course.teacherId}
+            authorName={course.teacherName}
+            authorAvatar={course.teacherAvatar}
+            views={statistics?.viewsCount}
+            downloads={statistics?.downloadCount}
+            likes={statistics?.likeCount}
+            actions={
+              <DocumentActions
+                canAccess={canAccess}
+                isPrivate={isPrivate}
+                isDownloadable={course.isDownloadable}
+                isLiked={isLiked}
+                onUnlock={() => setCodeModalOpen(true)}
+                onDownload={handleDownload}
+                onLike={handleLike}
+                onShare={isPersonal ? undefined : () => shareCurrentPage(course.title, course.description)}
+                onReport={isPersonal ? undefined : () => setReportOpen(true)}
+              />
+            }
+          />
 
-        <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-6 lg:space-y-8">
-            {/* Hero Section */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5 p-6 lg:p-8">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full -translate-y-16 translate-x-16"></div>
-              <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full translate-y-12 -translate-x-12"></div>
-              
-              <div className="relative">
-                <div className="flex flex-wrap gap-2 mb-4">
-                  <Badge variant="secondary" className="bg-primary/10 text-primary hover:bg-primary/20">
-                    {course.discipline}
-                  </Badge>
-                  <Badge variant="outline" className="flex items-center gap-1.5">
-                    <ContentIcon className="h-3.5 w-3.5" />
-                    {contentTypeLabels[course.typeFile]}
-                  </Badge>
-                  {isPrivate ? (
-                    <Badge variant="outline" className="border-orange-200 text-orange-700 bg-orange-50">
-                      <Lock className="h-3.5 w-3.5 mr-1" />
-                      Privé
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="border-green-200 text-green-700 bg-green-50">
-                      <Globe className="h-3.5 w-3.5 mr-1" />
-                      Public
-                    </Badge>
-                  )}
-                </div>
-
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight mb-4">
-                  {course.title}
-                </h1>
-
-                <p className="text-lg text-muted-foreground leading-relaxed mb-6">
-                  {course.description}
-                </p>
-
-                {/* Stats Bar */}
-                <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-6">
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="h-4 w-4" />
-                    <span>
-                      Publié le {new Date(course.publishedAt).toLocaleDateString('fr-FR')}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Eye className="h-4 w-4" />
-                    <span>{statistics?.viewsCount || 0} vues</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Download className="h-4 w-4" />
-                    <span>{statistics?.downloadCount || 0} téléchargements</span>
-                  </div>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex flex-wrap gap-3">
-                  {canAccess ? (
-                    <>
-                      <Button 
-                        size="lg" 
-                        onClick={handleAccessContent}
-                        className="bg-primary hover:bg-primary/90 shadow-lg"
-                      >
-                        <ExternalLink className="h-5 w-5 mr-2" />
-                        {course.typeFile === 'link' ? 'Ouvrir le lien' : 'Consulter le contenu'}
-                      </Button>
-                      
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button 
-                              size="lg" 
-                              variant={isLiked ? "default" : "outline"}
-                              onClick={handleLike}
-                              className={`transition-all ${isLiked ? 'bg-red-500 hover:bg-red-600' : ''}`}
-                            >
-                              <Heart className={`h-5 w-5 mr-2 ${isLiked ? 'fill-current' : ''}`} />
-                              {likeCount}
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>{isLiked ? 'Retirer des favoris' : 'Ajouter aux favoris'}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-
-                      {course.isDownloadable && (
-                        <Button 
-                          size="lg" 
-                          variant="outline" 
-                          onClick={handleDownload}
-                          className="border-primary/20 hover:border-primary hover:bg-primary/5"
-                        >
-                          <Download className="h-5 w-5 mr-2" />
-                          Télécharger
-                        </Button>
-                      )}
-
-                      <Button 
-                        size="lg" 
-                        variant="ghost" 
-                        onClick={handleShare}
-                        disabled={isSharing}
-                      >
-                        <Share2 className="h-5 w-5 mr-2" />
-                        Partager
-                      </Button>
-                    </>
-                  ) : (
-                    <Button 
-                      size="lg" 
-                      onClick={() => setShowCodeModal(true)}
-                      className="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700"
-                    >
-                      <Lock className="h-5 w-5 mr-2" />
-                      Entrer le code d'accès
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Media Display */}
-            {canAccess && (
-              <Card className="border shadow-sm hover:shadow-md transition-shadow">
-                <CardContent className="p-6">
-                  <div className="mb-6">
-                    <h2 className="text-xl font-semibold mb-2">Contenu du cours</h2>
-                    <p className="text-muted-foreground">Accédez à toutes les ressources de ce cours</p>
-                  </div>
-                  <MediaDisplay
-                    mediaItems={course.mediaItems}
-                    externalLinks={course.externalLinks}
-                    youtubeLinks={course.youtubeLinks}
-                    mediaUrls={course.mediaUrls}
-                    isDownloadable={course.isDownloadable}
-                    canAccess={canAccess}
-                    onDownload={handleMediaDownload}
-                  />
-                </CardContent>
-              </Card>
+          {/* La liseuse : le document posé sur un fond gris, comme sur une table */}
+          <div className="mt-7 rounded-xl bg-surface p-3 sm:p-5">
+            {canAccess ? (
+              <MediaDisplay
+                mediaItems={course.mediaItems}
+                externalLinks={course.externalLinks}
+                youtubeLinks={course.youtubeLinks}
+                mediaUrls={course.mediaUrls}
+                isDownloadable={course.isDownloadable}
+                canAccess={canAccess}
+                onDownload={handleMediaDownload}
+              />
+            ) : (
+              <EmptyState
+                icon={Lock}
+                title="Document réservé"
+                description="Ce document n'est accessible qu'avec le code communiqué par son auteur."
+                action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
+                className="border-none bg-transparent"
+              />
             )}
-
-            {/* Comment Section */}
-            <Card className="border shadow-sm">
-              <CardContent className="p-6">
-                <CommentSection contentType="course" contentId={course.id} />
-              </CardContent>
-            </Card>
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6 lg:space-y-8">
-            {/* Author Card */}
-            <Card className="border shadow-sm">
-              <CardContent className="p-6">
-                <h3 className="font-semibold text-lg mb-4">Auteur du cours</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4">
-                    <Avatar className="h-14 w-14 border-2 border-primary/10">
-                      <AvatarImage src={course.teacherAvatar} alt={course.teacherName} />
-                      <AvatarFallback className="bg-primary/10 text-primary">
-                        <User className="h-6 w-6" />
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <h4 className="font-semibold">{course.teacherName}</h4>
-                   
-                    </div>
-                  </div>
-                  
-                  {user?.id !== course.teacherId && (
-                    <>
-                      <Separator />
-                      <div className="space-y-3">
-                        <Button variant="outline" className="w-full" asChild>
-                          <Link to={`/profile/${course.teacherId}`} className="flex items-center justify-center gap-2">
-                            <User className="h-4 w-4" />
-                            Voir le profil
-                          </Link>
-                        </Button>
-                        <SubscribeButton
-                          targetUserId={course.teacherId}
-                          targetUserName={course.teacherName}
-                          showCount={true}
-                          className="w-full"
-                        />
-                      </div>
-                    </>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+          {course.description && (
+            <section className="mt-10 max-w-3xl" aria-labelledby="description-document">
+              <h2 id="description-document" className="text-lg">
+                Description
+              </h2>
+              <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground/85">
+                {course.description}
+              </p>
+            </section>
+          )}
 
-            {/* Course Details */}
-            <Card className="border shadow-sm">
-              <CardContent className="p-6">
-                <h3 className="font-semibold text-lg mb-4">Détails du cours</h3>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Type de contenu</span>
-                    <span className="font-medium flex items-center gap-1.5">
-                      <ContentIcon className="h-4 w-4" />
-                      {contentTypeLabels[course.typeFile]}
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Visibilité</span>
-                    <Badge variant={isPrivate ? "outline" : "secondary"} className={isPrivate ? "bg-orange-50 text-orange-700 border-orange-200" : ""}>
-                      {isPrivate ? 'Privé' : 'Public'}
-                    </Badge>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Discipline</span>
-                    <span className="font-medium">{course.discipline}</span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Téléchargements</span>
-                    <span className="font-medium">{statistics?.downloadCount || 0}</span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Likes</span>
-                    <span className="font-medium">{likeCount}</span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Vues</span>
-                    <span className="font-medium">{statistics?.viewsCount || 0}</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Quick Actions */}
-            <Card className="border shadow-sm">
-              <CardContent className="p-6">
-                <h3 className="font-semibold text-lg mb-4">Actions rapides</h3>
-                <div className="space-y-3">
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start"
-                    onClick={() => setShowReportModal(true)}
-                  >
-                    <Flag className="h-4 w-4 mr-3" />
-                    Signaler ce cours
-                  </Button>
-                  
-                  <Button 
-                    variant="outline" 
-                    className="w-full justify-start"
-                    onClick={handleShare}
-                    disabled={isSharing}
-                  >
-                    <Share2 className="h-4 w-4 mr-3" />
-                    Partager ce cours
-                  </Button>
-                  
-                  {course.isDownloadable && canAccess && (
-                    <Button 
-                      variant="outline" 
-                      className="w-full justify-start"
-                      onClick={handleDownload}
-                    >
-                      <Download className="h-4 w-4 mr-3" />
-                      Télécharger le cours
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-          
-          </div>
+          {canAccess && (
+            <p className="mt-8 text-sm text-muted-foreground">
+              Le document ne s'affiche pas ?{' '}
+              <button onClick={() => openDocument(course)} className="link-underline">
+                Ouvrez-le dans un nouvel onglet
+              </button>
+              .
+            </p>
+          )}
         </div>
+
+        <aside className="space-y-10">
+          <DocumentInfo
+            sectionTo={sectionTo}
+            discipline={course.discipline}
+            fileType={course.typeFile}
+            publishedAt={course.publishedAt || course.createdAt}
+            updatedAt={course.updatedAt}
+            isDownloadable={course.isDownloadable}
+            isPrivate={isPrivate}
+            isPersonal={isPersonal}
+            extraRows={bookRows}
+          />
+          <SimilarDocuments
+            kind="course"
+            variant={book ? 'book' : 'course'}
+            discipline={course.discipline}
+            excludeId={course.id}
+          />
+        </aside>
       </div>
 
       <InvitationCodeModal
-        isOpen={showCodeModal}
-        onClose={() => setShowCodeModal(false)}
+        isOpen={codeModalOpen}
+        onClose={() => setCodeModalOpen(false)}
         onSubmit={handleCodeSubmit}
         contentTitle={course.title}
       />
-      
       <ReportModal
-        open={showReportModal}
-        onOpenChange={setShowReportModal}
+        open={reportOpen}
+        onOpenChange={setReportOpen}
         contentType="course"
         contentId={course.id}
         contentTitle={course.title}
       />
-    </PageWrapper>
+    </div>
   );
 };
 

@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { useAuthStore } from '@/store/authStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { appwriteService } from '@/services/appwrite';
+import { createPdfThumbnail } from '@/lib/thumbnails';
 import {
   Dialog,
   DialogContent,
@@ -22,14 +23,16 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
-import { Discipline, FileType, MediaItem } from '@/types';
+import { Discipline, ExamType, FileType, MediaItem } from '@/types';
+import { VISIBILITY_OPTIONS, correctionVisibilityFor } from '@/lib/visibility';
+import { EXAM_SESSIONS, EXAM_TYPES, examYears } from '@/lib/exams';
 
 const exerciseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
   description: z.string().optional(),
   discipline: z.string().min(1, 'Sélectionnez une discipline'),
   typeFile: z.string().min(1, 'Sélectionnez un type de fichier'),
-  visibility: z.enum(['public', 'private']),
+  visibility: z.enum(['public', 'private', 'personal']),
   isDownloadable: z.boolean(),
   invitationCode: z.string().optional(),
   hasCorrection: z.boolean(),
@@ -54,7 +57,6 @@ const disciplines: { value: Discipline; label: string }[] = [
 ];
 
 const fileTypes: { value: FileType; label: string }[] = [
-  { value: 'video', label: 'Vidéo' },
   { value: 'pdf', label: 'PDF' },
   { value: 'document', label: 'Document' },
   { value: 'image', label: 'Image' },
@@ -66,9 +68,11 @@ interface PublishExerciseModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
+  /** « exam » pour publier un sujet d'examen (Bac, concours…). */
+  kind?: 'exercise' | 'exam';
 }
 
-export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishExerciseModalProps) {
+export function PublishExerciseModal({ open, onOpenChange, onSuccess, kind = 'exercise' }: PublishExerciseModalProps) {
   const { user } = useAuthStore();
   const { createExercise, createCorrection } = useExerciseStore();
   
@@ -86,6 +90,13 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
   const [uploadProgress, setUploadProgress] = useState<{ [key: number]: number }>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Sujet d'examen : l'épreuve et sa session
+  const isExamMode = kind === 'exam';
+  const [examType, setExamType] = useState<ExamType | ''>('');
+  const [examYear, setExamYear] = useState('');
+  const [examSession, setExamSession] = useState('none');
+  const [examTrack, setExamTrack] = useState('');
 
   const {
     register,
@@ -141,6 +152,10 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
     setCorrectionLinkInput('');
     setCorrectionYoutubeInput('');
     setUploadProgress({});
+    setExamType('');
+    setExamYear('');
+    setExamSession('none');
+    setExamTrack('');
     reset();
     onOpenChange(false);
   };
@@ -237,7 +252,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
   };
 
   const canGoToStep2 = () => {
-    return title && discipline && typeFile;
+    return title && discipline && typeFile && (!isExamMode || (examType && examYear));
   };
 
   const canGoToStep3 = () => {
@@ -309,6 +324,29 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
         });
       });
 
+      // La première page de l'énoncé sert de vignette, rendue depuis le fichier local.
+
+      let mainImageUrl: string | undefined;
+
+      const pdf = exerciseFiles.find((file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+
+      if (pdf) {
+
+        try {
+
+          mainImageUrl = await createPdfThumbnail(pdf, data.title);
+
+        } catch (error) {
+
+          // Une vignette manquante ne doit jamais bloquer la publication.
+
+          console.warn('Vignette non générée', error);
+
+        }
+
+      }
+
+
       const exerciseData = {
         title: data.title,
         description: data.description || '',
@@ -320,6 +358,18 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
         externalLinks,
         youtubeLinks,
         isDownloadable: data.isDownloadable,
+        mainImageUrl,
+        ...(isExamMode && examType
+          ? {
+              docType: 'exam' as const,
+              exam: {
+                type: examType,
+                year: Number(examYear),
+                ...(examSession !== 'none' ? { session: examSession } : {}),
+                ...(examTrack.trim() ? { track: examTrack.trim() } : {}),
+              },
+            }
+          : {}),
         invitationCode: data.visibility === 'private' ? data.invitationCode : undefined,
       };
 
@@ -373,9 +423,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
         });
 
         const correctionData = {
-          title: data.correctionTitle || `Correction - ${data.title}`,
-          description: data.correctionDescription || 'Correction de l\'exercice',
-          visibility: 'public' as const,
+          title: data.correctionTitle || `${isExamMode ? 'Corrigé' : 'Correction'} - ${data.title}`,
+          description: data.correctionDescription || (isExamMode ? 'Corrigé du sujet' : "Correction de l'exercice"),
+          visibility: correctionVisibilityFor(data.visibility),
           discipline: data.discipline as Discipline,
           typeFile: data.typeFile as FileType,
           mediaUrls: uploadedCorrectionUrls,
@@ -389,12 +439,12 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
       }
 
       setIsUploading(false);
-      toast.success('Exercice publié avec succès!');
+      toast.success(isExamMode ? 'Sujet publié' : 'Exercice publié');
       handleClose();
       onSuccess?.();
     } catch (error) {
       console.error('Error publishing exercise:', error);
-      toast.error('Erreur lors de la publication de l\'exercice');
+      toast.error(isExamMode ? 'La publication du sujet a échoué' : "La publication de l'exercice a échoué");
     } finally {
       setIsSubmitting(false);
       setIsUploading(false);
@@ -405,7 +455,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Publier un exercice</DialogTitle>
+          <DialogTitle>{isExamMode ? 'Publier un sujet' : 'Publier un exercice'}</DialogTitle>
           <DialogDescription>
             Étape {currentStep} sur {hasCorrection ? 4 : 3}
           </DialogDescription>
@@ -415,12 +465,71 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
           {/* Étape 1: Informations de base */}
           {currentStep === 1 && (
             <div className="space-y-4">
+              {isExamMode && (
+                <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="examType">Épreuve *</Label>
+                    <Select value={examType} onValueChange={(value) => setExamType(value as ExamType)}>
+                      <SelectTrigger id="examType">
+                        <SelectValue placeholder="Bac, concours…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EXAM_TYPES.map((type) => (
+                          <SelectItem key={type.value} value={type.value}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="examYear">Année *</Label>
+                    <Select value={examYear} onValueChange={setExamYear}>
+                      <SelectTrigger id="examYear">
+                        <SelectValue placeholder="Année de l'épreuve" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {examYears().map((year) => (
+                          <SelectItem key={year} value={String(year)}>
+                            {year}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="examSession">Session</Label>
+                    <Select value={examSession} onValueChange={setExamSession}>
+                      <SelectTrigger id="examSession">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Non précisée</SelectItem>
+                        {EXAM_SESSIONS.map((session) => (
+                          <SelectItem key={session} value={session}>
+                            {session}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="examTrack">Section ou série</Label>
+                    <Input
+                      id="examTrack"
+                      value={examTrack}
+                      onChange={(event) => setExamTrack(event.target.value)}
+                      placeholder="Ex : Sciences expérimentales"
+                    />
+                  </div>
+                </div>
+              )}
               <div className="space-y-2">
-                <Label htmlFor="title">Titre de l'exercice *</Label>
+                <Label htmlFor="title">{isExamMode ? 'Titre du sujet *' : "Titre de l'exercice *"}</Label>
                 <Input
                   id="title"
                   {...register('title')}
-                  placeholder="Ex: Équations du second degré"
+                  placeholder={isExamMode ? 'Ex : Bac 2024 – Mathématiques, section Sciences expérimentales' : 'Ex : Équations du second degré'}
                 />
                 {errors.title && (
                   <p className="text-sm text-destructive">{errors.title.message}</p>
@@ -485,7 +594,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   checked={hasCorrection}
                   onCheckedChange={(checked) => setValue('hasCorrection', checked)}
                 />
-                <Label className="font-normal">Ajouter une correction</Label>
+                <Label className="font-normal">{isExamMode ? 'Ajouter le corrigé' : 'Ajouter une correction'}</Label>
               </div>
             </div>
           )}
@@ -513,7 +622,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                     multiple
                     onChange={handleExerciseFilesChange}
                     className="hidden"
-                    accept="video/*,application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx"
+                    accept="application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.txt"
                   />
                   <label htmlFor="exerciseFiles" className="cursor-pointer">
                     <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
@@ -563,9 +672,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 {externalLinks.length > 0 && (
                   <div className="space-y-2 mt-4">
                     {externalLinks.map((link, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-accent dark:bg-accent">
                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-primary" />
                           <span className="text-sm truncate">{link}</span>
                         </div>
                         <Button type="button" variant="ghost" size="sm" onClick={() => removeExternalLink(index)}>
@@ -599,9 +708,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   <div className="space-y-2 mt-4">
                     {youtubeLinks.map((link, index) => (
                       <div key={index} className="space-y-2">
-                        <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-950/20">
+                        <div className="flex items-center justify-between p-3 border rounded-lg bg-destructive/10 dark:bg-destructive/15">
                           <div className="flex items-center gap-2">
-                            <Youtube className="h-4 w-4 text-red-600" />
+                            <Youtube className="h-4 w-4 text-destructive" />
                             <span className="text-sm">Vidéo YouTube {index + 1}</span>
                           </div>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeYoutubeLink(index)}>
@@ -633,15 +742,27 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
               {/* Paramètres de visibilité et téléchargement */}
               <div className="space-y-4 pt-6 border-t">
                 <div className="space-y-4">
-                  <Label>Visibilité</Label>
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      checked={visibility === 'private'}
-                      onCheckedChange={(checked) => setValue('visibility', checked ? 'private' : 'public')}
-                    />
-                    <Label className="font-normal">
-                      {visibility === 'private' ? 'Privé' : 'Public'}
-                    </Label>
+                  <Label>Diffusion</Label>
+                  <div role="radiogroup" aria-label="Diffusion" className="grid gap-2">
+                    {VISIBILITY_OPTIONS.map((option) => (
+                      <label
+                        key={option.value}
+                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${visibility === option.value ? 'border-primary bg-accent' : 'border-border hover:bg-surface'}`}
+                      >
+                        <input
+                          type="radio"
+                          name="visibility"
+                          value={option.value}
+                          checked={visibility === option.value}
+                          onChange={() => setValue('visibility', option.value)}
+                          className="mt-1 accent-primary"
+                        />
+                        <span>
+                          <span className="block text-sm font-medium">{option.label}</span>
+                          <span className="block text-xs text-muted-foreground">{option.description}</span>
+                        </span>
+                      </label>
+                    ))}
                   </div>
 
                   {visibility === 'private' && (
@@ -707,7 +828,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
           {currentStep === 3 && hasCorrection && (
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label className="text-lg font-semibold">Correction de l'exercice</Label>
+                <Label className="text-lg font-semibold">{isExamMode ? 'Corrigé du sujet' : "Correction de l'exercice"}</Label>
               </div>
 
               <div className="space-y-2">
@@ -742,7 +863,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                     multiple
                     onChange={handleCorrectionFilesChange}
                     className="hidden"
-                    accept="video/*,application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx"
+                    accept="application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.txt"
                   />
                   <label htmlFor="correctionFiles" className="cursor-pointer">
                     <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
@@ -792,9 +913,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 {correctionExternalLinks.length > 0 && (
                   <div className="space-y-2 mt-4">
                     {correctionExternalLinks.map((link, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-accent dark:bg-accent">
                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-primary" />
                           <span className="text-sm truncate">{link}</span>
                         </div>
                         <Button type="button" variant="ghost" size="sm" onClick={() => removeCorrectionExternalLink(index)}>
@@ -828,9 +949,9 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                   <div className="space-y-2 mt-4">
                     {correctionYoutubeLinks.map((link, index) => (
                       <div key={index} className="space-y-2">
-                        <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-950/20">
+                        <div className="flex items-center justify-between p-3 border rounded-lg bg-destructive/10 dark:bg-destructive/15">
                           <div className="flex items-center gap-2">
-                            <Youtube className="h-4 w-4 text-red-600" />
+                            <Youtube className="h-4 w-4 text-destructive" />
                             <span className="text-sm">Vidéo YouTube {index + 1}</span>
                           </div>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeCorrectionYoutubeLink(index)}>
@@ -905,7 +1026,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 type="button"
                 onClick={() => setCurrentStep(currentStep + 1)}
                 disabled={currentStep === 1 && !canGoToStep2()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 Suivant
                 <ChevronRight className="h-4 w-4 ml-2" />
@@ -914,7 +1035,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
               <Button
                 type="submit"
                 disabled={isSubmitting || isUploading || !canGoToStep3()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 {isSubmitting ? (
                   <>
@@ -930,7 +1051,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
                 type="button"
                 onClick={() => setCurrentStep(3)}
                 disabled={!canGoToStep3()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 Suivant (Correction)
                 <ChevronRight className="h-4 w-4 ml-2" />
@@ -939,7 +1060,7 @@ export function PublishExerciseModal({ open, onOpenChange, onSuccess }: PublishE
               <Button
                 type="submit"
                 disabled={isSubmitting || isUploading || !canGoToStep4()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 {isSubmitting ? (
                   <>

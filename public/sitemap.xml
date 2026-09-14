@@ -1,183 +1,195 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <!-- Page d'accueil -->
   <url>
-    <loc>https://rabanet.vercel.app/</loc>
-    <lastmod>2026-02-05</lastmod>
+    <loc>https://synerzam.vercel.app/</loc>
+    <lastmod>2026-09-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
-  
-  <!-- Pages principales -->
   <url>
-    <loc>https://rabanet.vercel.app/courses</loc>
-    <lastmod>2026-02-05</lastmod>
+    <loc>https://synerzam.vercel.app/courses</loc>
+    <lastmod>2026-09-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/exercises</loc>
-    <lastmod>2026-02-05</lastmod>
+    <loc>https://synerzam.vercel.app/exercises</loc>
+    <lastmod>2026-09-03</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/tests</loc>
-    <lastmod>2026-02-05</lastmod>
+    <loc>https://synerzam.vercel.app/exams</loc>
+    <lastmod>2026-09-11</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/search</loc>
-    <lastmod>2026-02-05</lastmod>
+    <loc>https://synerzam.vercel.app/ouvrages</loc>
+    <lastmod>2026-09-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://synerzam.vercel.app/explore</loc>
+    <lastmod>2026-09-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  
-  <!-- Pages d'authentification -->
   <url>
-    <loc>https://rabanet.vercel.app/login</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>monthly</changefreq>
+    <loc>https://synerzam.vercel.app/search</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/register</loc>
-    <lastmod>2026-02-05</lastmod>
+    <loc>https://synerzam.vercel.app/login</loc>
+    <lastmod>2026-09-03</lastmod>
     <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
+    <priority>0.4</priority>
   </url>
-  
-  <!-- Pages par discipline - Cours -->
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=mathematique</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/register</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=physique</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=mathematique</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=chimie</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/exercises?discipline=mathematique</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=biologie</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=physique</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=histoire</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/exercises?discipline=physique</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=geographie</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=chimie</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=francais</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/exercises?discipline=chimie</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=anglais</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=biologie</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=philosophie</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/exercises?discipline=biologie</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/courses?category=informatique</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=histoire</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
-  <!-- Pages par discipline - Exercices -->
   <url>
-    <loc>https://rabanet.vercel.app/exercises?category=mathematique</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/exercises?discipline=histoire</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/exercises?category=physique</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=geographie</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/exercises?category=chimie</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/exercises?discipline=geographie</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/exercises?category=biologie</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=francais</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/exercises?category=informatique</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/exercises?discipline=francais</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
-  <!-- Pages par discipline - Tests -->
   <url>
-    <loc>https://rabanet.vercel.app/tests?category=mathematique</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=anglais</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/tests?category=physique</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/exercises?discipline=anglais</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
   </url>
-  
   <url>
-    <loc>https://rabanet.vercel.app/tests?category=chimie</loc>
-    <lastmod>2026-02-05</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://synerzam.vercel.app/courses?discipline=philosophie</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://synerzam.vercel.app/exercises?discipline=philosophie</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://synerzam.vercel.app/courses?discipline=informatique</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://synerzam.vercel.app/exercises?discipline=informatique</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://synerzam.vercel.app/contact</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://synerzam.vercel.app/privacy</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://synerzam.vercel.app/terms</loc>
+    <lastmod>2026-09-03</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
 </urlset>

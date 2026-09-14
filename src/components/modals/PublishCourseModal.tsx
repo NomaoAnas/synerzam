@@ -5,6 +5,7 @@ import * as z from 'zod';
 import { useAuthStore } from '@/store/authStore';
 import { useCourseStore } from '@/store/courseStore';
 import { appwriteService } from '@/services/appwrite';
+import { createPdfThumbnail } from '@/lib/thumbnails';
 import {
   Dialog,
   DialogContent,
@@ -23,13 +24,16 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
 import { Discipline, FileType, MediaItem } from '@/types';
+import { VISIBILITY_OPTIONS } from '@/lib/visibility';
+import { needsSharingRights } from '@/lib/books';
+import { BookFields, EMPTY_BOOK, SharingRightsCheck, bookFromDraft, type BookDraft } from './BookFields';
 
 const courseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
   description: z.string().optional(),
   discipline: z.string().min(1, 'Sélectionnez une discipline'),
   typeFile: z.string().min(1, 'Sélectionnez un type de fichier'),
-  visibility: z.enum(['public', 'private']),
+  visibility: z.enum(['public', 'private', 'personal']),
   isDownloadable: z.boolean(),
   invitationCode: z.string().optional(),
 });
@@ -51,7 +55,6 @@ const disciplines: { value: Discipline; label: string }[] = [
 ];
 
 const fileTypes: { value: FileType; label: string }[] = [
-  { value: 'video', label: 'Vidéo' },
   { value: 'pdf', label: 'PDF' },
   { value: 'document', label: 'Document' },
   { value: 'image', label: 'Image' },
@@ -63,9 +66,16 @@ interface PublishCourseModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
+  /**
+   * « book » : un ouvrage (livre, dictionnaire, mémoire, modèle…). Il est rangé
+   * par défaut dans la bibliothèque personnelle ; le diffuser demande de
+   * déclarer en avoir le droit.
+   */
+  kind?: 'course' | 'book';
 }
 
-export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCourseModalProps) {
+export function PublishCourseModal({ open, onOpenChange, onSuccess, kind = 'course' }: PublishCourseModalProps) {
+  const isBookMode = kind === 'book';
   const { user } = useAuthStore();
   const { createCourse } = useCourseStore();
   
@@ -79,6 +89,8 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
   const [uploadProgress, setUploadProgress] = useState<{ [key: number]: number }>({});
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [book, setBook] = useState<BookDraft>(EMPTY_BOOK);
+  const [rightsConfirmed, setRightsConfirmed] = useState(false);
 
   const {
     register,
@@ -90,7 +102,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
   } = useForm<CourseFormData>({
     resolver: zodResolver(courseSchema),
     defaultValues: {
-      visibility: 'public',
+      visibility: isBookMode ? 'personal' : 'public',
       isDownloadable: true,
     },
   });
@@ -101,6 +113,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
   const description = watch('description');
   const discipline = watch('discipline');
   const typeFile = watch('typeFile');
+  const rightsNeeded = isBookMode && needsSharingRights('book', visibility);
 
   // Générer automatiquement un code d'invitation quand on passe en mode privé
   useEffect(() => {
@@ -119,6 +132,8 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
     setYoutubeInput('');
     setMainImage(null);
     setUploadProgress({});
+    setBook(EMPTY_BOOK);
+    setRightsConfirmed(false);
     reset();
     onOpenChange(false);
   };
@@ -195,7 +210,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
   };
 
   const canGoToStep2 = () => {
-    return title && discipline && typeFile;
+    return title && discipline && typeFile && (!isBookMode || book.type);
   };
 
   const canGoToStep3 = () => {
@@ -210,6 +225,11 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
 
     if (mediaFiles.length === 0 && externalLinks.length === 0 && youtubeLinks.length === 0) {
       toast.error('Veuillez ajouter au moins un fichier, lien ou vidéo YouTube');
+      return;
+    }
+
+    if (isBookMode && needsSharingRights('book', data.visibility) && !rightsConfirmed) {
+      toast.error("Pour partager cet ouvrage, confirmez que vous en avez le droit");
       return;
     }
 
@@ -265,6 +285,18 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
       if (mainImage) {
         const result = await appwriteService.uploadFile(mainImage);
         mainImageUrl = result.fileUrl;
+      } else {
+        // Sans image fournie, la première page du PDF sert de vignette. Elle est
+        // rendue depuis le fichier local : aucun téléchargement supplémentaire.
+        const pdf = mediaFiles.find((file) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name));
+        if (pdf) {
+          try {
+            mainImageUrl = await createPdfThumbnail(pdf, data.title);
+          } catch (error) {
+            // Une vignette manquante ne doit jamais bloquer la publication.
+            console.warn('Vignette non générée', error);
+          }
+        }
       }
 
       setIsUploading(false);
@@ -282,6 +314,13 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
         isDownloadable: data.isDownloadable,
         mainImageUrl,
         invitationCode: data.visibility === 'private' ? data.invitationCode : undefined,
+        ...(isBookMode
+          ? {
+              docType: 'book' as const,
+              book: bookFromDraft(book),
+              rightsConfirmed: needsSharingRights('book', data.visibility) && rightsConfirmed,
+            }
+          : {}),
       };
 
       await createCourse(
@@ -291,12 +330,18 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
         user.avatar
       );
 
-      toast.success('Cours publié avec succès!');
+      toast.success(
+        data.visibility === 'personal'
+          ? 'Rangé dans votre bibliothèque personnelle'
+          : isBookMode
+            ? 'Ouvrage partagé'
+            : 'Cours publié avec succès !',
+      );
       handleClose();
       onSuccess?.();
     } catch (error) {
       console.error('Error publishing course:', error);
-      toast.error('Erreur lors de la publication du cours');
+      toast.error(isBookMode ? "Erreur lors de l'ajout de l'ouvrage" : 'Erreur lors de la publication du cours');
     } finally {
       setIsSubmitting(false);
       setIsUploading(false);
@@ -307,7 +352,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Publier un cours</DialogTitle>
+          <DialogTitle>{isBookMode ? 'Ajouter un ouvrage' : 'Publier un cours'}</DialogTitle>
           <DialogDescription>
             Étape {currentStep} sur 3
           </DialogDescription>
@@ -318,11 +363,15 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
           {currentStep === 1 && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="title">Titre du cours *</Label>
+                <Label htmlFor="title">{isBookMode ? "Titre de l'ouvrage *" : 'Titre du cours *'}</Label>
                 <Input
                   id="title"
                   {...register('title')}
-                  placeholder="Ex: Introduction à l'algèbre"
+                  placeholder={
+                    isBookMode
+                      ? 'Ex : Les Misérables, Dictionnaire bilingue, Lettre de motivation'
+                      : "Ex: Introduction à l'algèbre"
+                  }
                 />
                 {errors.title && (
                   <p className="text-sm text-destructive">{errors.title.message}</p>
@@ -334,13 +383,19 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                 <Textarea
                   id="description"
                   {...register('description')}
-                  placeholder="Décrivez le contenu de votre cours..."
+                  placeholder={
+                    isBookMode
+                      ? 'Ce que contient cet ouvrage, à qui il peut servir…'
+                      : 'Décrivez le contenu de votre cours...'
+                  }
                   rows={4}
                 />
                 {errors.description && (
                   <p className="text-sm text-destructive">{errors.description.message}</p>
                 )}
               </div>
+
+              {isBookMode && <BookFields value={book} onChange={setBook} />}
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -407,7 +462,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                     multiple
                     onChange={handleMediaFilesChange}
                     className="hidden"
-                    accept="video/*,application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx"
+                    accept="application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.txt"
                   />
                   <label htmlFor="mediaFiles" className="cursor-pointer">
                     <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
@@ -415,7 +470,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                       Cliquez pour ajouter des fichiers
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      PDF, vidéos, images, documents...
+                      PDF, images, audio, documents… Les vidéos se partagent par un lien YouTube.
                     </p>
                   </label>
                 </div>
@@ -463,9 +518,9 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                 {externalLinks.length > 0 && (
                   <div className="space-y-2 mt-4">
                     {externalLinks.map((link, index) => (
-                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
+                      <div key={index} className="flex items-center justify-between p-3 border rounded-lg bg-accent dark:bg-accent">
                         <div className="flex items-center gap-2 flex-1 min-w-0">
-                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-blue-600" />
+                          <LinkIcon className="h-4 w-4 flex-shrink-0 text-primary" />
                           <span className="text-sm truncate">{link}</span>
                         </div>
                         <Button type="button" variant="ghost" size="sm" onClick={() => removeExternalLink(index)}>
@@ -502,9 +557,9 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                   <div className="space-y-2 mt-4">
                     {youtubeLinks.map((link, index) => (
                       <div key={index} className="space-y-2">
-                        <div className="flex items-center justify-between p-3 border rounded-lg bg-red-50 dark:bg-red-950/20">
+                        <div className="flex items-center justify-between p-3 border rounded-lg bg-destructive/10 dark:bg-destructive/15">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
-                            <Youtube className="h-4 w-4 flex-shrink-0 text-red-600" />
+                            <Youtube className="h-4 w-4 flex-shrink-0 text-destructive" />
                             <span className="text-sm">Vidéo YouTube {index + 1}</span>
                           </div>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeYoutubeLink(index)}>
@@ -564,15 +619,32 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
               {/* Paramètres de visibilité et téléchargement */}
               <div className="space-y-4 pt-6 border-t">
                 <div className="space-y-4">
-                  <Label>Visibilité</Label>
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      checked={visibility === 'private'}
-                      onCheckedChange={(checked) => setValue('visibility', checked ? 'private' : 'public')}
-                    />
-                    <Label className="font-normal">
-                      {visibility === 'private' ? 'Privé' : 'Public'}
-                    </Label>
+                  <Label>Diffusion</Label>
+                  <div role="radiogroup" aria-label="Diffusion" className="grid gap-2">
+                    {(isBookMode
+                      ? [...VISIBILITY_OPTIONS].sort(
+                          (a, b) => Number(b.value === 'personal') - Number(a.value === 'personal'),
+                        )
+                      : VISIBILITY_OPTIONS
+                    ).map((option) => (
+                      <label
+                        key={option.value}
+                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${visibility === option.value ? 'border-primary bg-accent' : 'border-border hover:bg-surface'}`}
+                      >
+                        <input
+                          type="radio"
+                          name="visibility"
+                          value={option.value}
+                          checked={visibility === option.value}
+                          onChange={() => setValue('visibility', option.value)}
+                          className="mt-1 accent-primary"
+                        />
+                        <span>
+                          <span className="block text-sm font-medium">{option.label}</span>
+                          <span className="block text-xs text-muted-foreground">{option.description}</span>
+                        </span>
+                      </label>
+                    ))}
                   </div>
 
                   {visibility === 'private' && (
@@ -591,12 +663,14 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                       </div>
                       <Alert>
                         <AlertDescription>
-                          Ce code sera nécessaire pour accéder à ce cours privé
+                          Ce code sera nécessaire pour accéder à ce document
                         </AlertDescription>
                       </Alert>
                     </div>
                   )}
                 </div>
+
+                {rightsNeeded && <SharingRightsCheck checked={rightsConfirmed} onChange={setRightsConfirmed} />}
 
                 <div className="flex items-center space-x-2">
                   <Switch
@@ -653,7 +727,7 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                 type="button"
                 onClick={() => setCurrentStep(currentStep + 1)}
                 disabled={currentStep === 1 && !canGoToStep2()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 Suivant
                 <ChevronRight className="h-4 w-4 ml-2" />
@@ -661,8 +735,8 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
             ) : currentStep === 2 ? (
               <Button
                 type="submit"
-                disabled={isSubmitting || isUploading || !canGoToStep3()}
-                className="ml-auto bg-violet-600 hover:bg-violet-700"
+                disabled={isSubmitting || isUploading || !canGoToStep3() || (rightsNeeded && !rightsConfirmed)}
+                className="ml-auto bg-primary hover:bg-primary/90"
               >
                 {isSubmitting ? (
                   <>
@@ -670,7 +744,11 @@ export function PublishCourseModal({ open, onOpenChange, onSuccess }: PublishCou
                     Publication...
                   </>
                 ) : (
-                  'Publier le cours'
+                  isBookMode
+                    ? visibility === 'personal'
+                      ? 'Ranger dans ma bibliothèque'
+                      : "Partager l'ouvrage"
+                    : 'Publier le cours'
                 )}
               </Button>
             ) : null}

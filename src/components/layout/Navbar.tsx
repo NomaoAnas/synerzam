@@ -1,297 +1,329 @@
-import { Link, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Menu,
+  Palette,
+  Search,
+  Settings as SettingsIcon,
+  Upload,
+  User as UserIcon,
+  X,
+} from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { Button } from '@/components/ui/button';
-import { FeedbackModal } from '@/components/modals/FeedbackModal';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  GraduationCap,
-  BookOpen,
-  FileEdit,
-  ClipboardList,
-  Mail,
-  LogIn,
-  UserPlus,
-  Menu,
-  X,
-  User,
-  LogOut,
-  MessageSquare,
-  MessageSquareHeart,
-  LayoutDashboard,
-  Settings as SettingsIcon,
-} from 'lucide-react';
+import { Logo } from '@/components/common/Logo';
+import { ThemeToggle } from '@/components/common/ThemeToggle';
+import { AccentPicker } from '@/components/common/AccentPicker';
+import { initials } from '@/lib/content';
+import { cn } from '@/lib/utils';
 
-const navLinks = [
-  { to: '/', label: 'Accueil', icon: GraduationCap },
-  { to: '/courses', label: 'Cours', icon: BookOpen },
-  { to: '/exercises', label: 'Exercices', icon: FileEdit },
-  { to: '/tests', label: 'Tests', icon: ClipboardList },
-  { to: '/contact', label: 'Contact', icon: Mail },
+/** Sections, reprises dans le menu mobile (sur grand écran, elles sont dans la barre des rubriques). */
+const SECTIONS = [
+  { to: '/', label: 'Accueil' },
+  { to: '/courses', label: 'Cours' },
+  { to: '/exercises', label: 'Exercices' },
+  { to: '/exams', label: 'Sujets' },
+  { to: '/ouvrages', label: 'Ouvrages' },
 ];
+
+/** Le champ de recherche se cadre sur une famille de documents. */
+const SCOPES = [
+  { value: '', label: 'Tout', path: '/search' },
+  { value: 'courses', label: 'Cours', path: '/courses' },
+  { value: 'exercises', label: 'Exercices', path: '/exercises' },
+  { value: 'exams', label: 'Sujets', path: '/exams' },
+  { value: 'books', label: 'Ouvrages', path: '/ouvrages' },
+];
+
+/** Libellés des rôles ; les comptes créés avant correction portent encore les valeurs françaises. */
+const ROLE_LABELS: Record<string, string> = {
+  teacher: 'Enseignant',
+  student: 'Étudiant',
+  pupil: 'Élève',
+  enseignant: 'Enseignant',
+  etudiant: 'Étudiant',
+  eleve: 'Élève',
+};
 
 export const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuthStore();
   const location = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [query, setQuery] = useState(searchParams.get('q') ?? '');
+  const [scope, setScope] = useState('');
+  const [scrolled, setScrolled] = useState(false);
 
-  const isActive = (path: string) => {
-    if (path === '/') return location.pathname === '/';
-    return location.pathname.startsWith(path);
+  useEffect(() => {
+    setQuery(searchParams.get('q') ?? '');
+  }, [searchParams]);
+
+  useEffect(() => setMobileOpen(false), [location.pathname]);
+
+  // Pas de bordure : une ombre légère n'apparaît qu'une fois la page défilée,
+  // quand le contenu commence à passer sous la barre.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const isActive = (path: string) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path));
+
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const term = query.trim();
+    const target = SCOPES.find((entry) => entry.value === scope) ?? SCOPES[0];
+    navigate(term ? `${target.path}?q=${encodeURIComponent(term)}` : target.path);
   };
 
   return (
-    <>
-      {/* Navbar fixed */}
-      <nav className="fixed top-0 left-0 z-50 w-full border-b border-purple-200 bg-white/90 backdrop-blur-md">
-        <div className="container mx-auto px-4">
-          <div className="flex h-20 items-center justify-between">
+    <header className={cn('sticky top-0 z-50 bg-background transition-shadow duration-200', scrolled && 'shadow-warm-md')}>
+      <div className="page-container flex h-16 items-center gap-4 lg:gap-8">
+        <Logo />
 
-            {/* Logo */}
-            <Link to="/" className="flex items-center group ">
-              <img
-                src="/logo.png"
-                alt="S Logo"
-                className="h-12 w-10 object-contain transition-transform group-hover:scale-110"
-              />
-              <span className="font-display text-xl font-bold text-purple-600">
-                abaNet
-              </span>
-            </Link>
+        {/*
+          La recherche est le geste central d'un fonds documentaire : elle
+          occupe le centre de la barre, large, cadrée sur une famille de
+          documents.
+        */}
+        <form
+          onSubmit={submitSearch}
+          role="search"
+          className="mx-auto hidden h-10 w-full max-w-2xl flex-1 items-stretch rounded-full border border-transparent bg-surface transition-colors focus-within:border-primary focus-within:bg-card md:flex"
+        >
+          <label className="sr-only" htmlFor="nav-scope">
+            Chercher dans
+          </label>
+          <select
+            id="nav-scope"
+            value={scope}
+            onChange={(event) => setScope(event.target.value)}
+            className="cursor-pointer rounded-l-full border-r border-border bg-transparent pl-4 pr-2 text-sm font-medium text-muted-foreground outline-none"
+          >
+            {SCOPES.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
 
-            {/* Desktop Navigation - Centré */}
-            <div className="hidden md:flex flex-1 justify-center gap-2">
-              {navLinks.map((link) => {
-                const Icon = link.icon;
-                return (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    className={`flex items-center gap-1 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 ${
-                      isActive(link.to)
-                        ? 'text-purple-700'
-                        : 'text-black hover:text-purple-700'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {link.label}
-                  </Link>
-                );
-              })}
-            </div>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Rechercher un cours, un exercice, un auteur…"
+            aria-label="Rechercher un document"
+            className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
+          />
 
-            {/* Feedback Button */}
-            <Button
-              onClick={() => setFeedbackOpen(true)}
-              variant="outline"
-              className="hidden md:flex items-center gap-2 rounded-full border-violet-300 text-violet-700 hover:bg-violet-50 mr-2"
-            >
-              <MessageSquareHeart className="h-4 w-4" />
-              <span className="hidden lg:inline">Donner votre avis</span>
-            </Button>
+          <button
+            type="submit"
+            aria-label="Lancer la recherche"
+            className="m-1 grid w-9 place-items-center rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            <Search className="h-4 w-4" aria-hidden />
+          </button>
+        </form>
 
-            {/* Auth Section */}
-            <div className="hidden md:flex items-center gap-2">
-              {isAuthenticated && user ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className="flex items-center gap-2 px-4 py-2 rounded-[50px] border-purple-700 text-purple-700 hover:bg-purple-100"
-                    >
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={user.avatar} alt={user.firstName} />
-                        <AvatarFallback className="bg-purple-100 text-purple-700 text-xs">
-                          {user.firstName[0]}{user.lastName[0]}
-                        </AvatarFallback>
-                      </Avatar>
+        <div className="ml-auto flex items-center gap-1 md:ml-0">
+          <Link
+            to="/search"
+            aria-label="Rechercher"
+            className="grid h-9 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
+          >
+            <Search className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+          </Link>
+
+          {/* Réglages d'affichage : ouverts à tous, connecté ou non */}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Apparence du site" className="hidden sm:inline-flex">
+                <Palette className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-64">
+              <p className="text-sm font-semibold">Apparence</p>
+              <p className="mt-1 text-xs text-muted-foreground">Ces réglages ne valent que sur cet appareil.</p>
+              <div className="mt-4 flex items-center justify-between">
+                <span className="text-sm">Thème</span>
+                <ThemeToggle />
+              </div>
+              <div className="mt-4">
+                <span className="text-sm">Couleur du site</span>
+                <AccentPicker className="mt-2.5" />
+              </div>
+            </PopoverContent>
+          </Popover>
+
+          {isAuthenticated && user ? (
+            <>
+              <Button asChild size="sm" className="ml-1 hidden h-9 rounded-full px-4 sm:inline-flex">
+                <Link to="/studio?action=publish">
+                  <Upload className="h-4 w-4" aria-hidden />
+                  Publier
+                </Link>
+              </Button>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="ml-1 rounded-full transition-opacity hover:opacity-85" aria-label="Menu du compte">
+                    <Avatar className="h-9 w-9 border border-border">
+                      <AvatarImage src={user.avatar} alt="" />
+                      <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
+                        {initials(`${user.firstName} ${user.lastName}`)}
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuLabel className="font-normal">
+                    <p className="text-sm font-semibold">
                       {user.firstName} {user.lastName}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <div className="px-2 py-1.5">
-                      <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
-                      <p className="text-xs text-muted-foreground">{user.email}</p>
-                      <p className="text-xs text-muted-foreground capitalize mt-1">
-                        {user.role === 'teacher' ? 'Enseignant' : user.role === 'student' ? 'Étudiant' : 'Élève'}
-                      </p>
-                    </div>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to="/dashboard" className="flex items-center gap-2 text-purple-700 hover:text-purple-900">
-                        <LayoutDashboard className="h-4 w-4" />
-                        Tableau de bord
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link to={`/profile/${user.id}`} className="flex items-center gap-2 text-purple-700 hover:text-purple-900">
-                        <User className="h-4 w-4" />
-                        Mon profil
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/messages" className="flex items-center gap-2 text-purple-700 hover:text-purple-900">
-                        <MessageSquare className="h-4 w-4" />
-                        Messages
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link to="/settings" className="flex items-center gap-2 text-purple-700 hover:text-purple-900">
-                        <SettingsIcon className="h-4 w-4" />
-                        Paramètres
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={logout} className="text-destructive cursor-pointer">
-                      <LogOut className="h-4 w-4 mr-2" />
-                      Déconnexion
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <>
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="rounded-[50px] border-purple-700 text-purple-700 hover:bg-purple-100"
-                  >
-                    <Link to="/login" className="flex items-center gap-2">
-                      <LogIn className="h-4 w-4" />
-                      Connexion
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{ROLE_LABELS[user.role] ?? user.role}</p>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/studio">
+                      <LayoutDashboard className="h-4 w-4" aria-hidden />
+                      Studio
                     </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    className="rounded-[50px] bg-purple-700 text-white hover:bg-purple-800"
-                  >
-                    <Link to="/register" className="flex items-center gap-2">
-                      <UserPlus className="h-4 w-4" />
-                      Inscription
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to={`/profile/${user.id}`}>
+                      <UserIcon className="h-4 w-4" aria-hidden />
+                      Mon profil public
                     </Link>
-                  </Button>
-                </>
-              )}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/settings">
+                      <SettingsIcon className="h-4 w-4" aria-hidden />
+                      Paramètres
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
+                    <LogOut className="h-4 w-4" aria-hidden />
+                    Déconnexion
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          ) : (
+            <div className="ml-1 hidden items-center gap-1 sm:flex">
+              <Button asChild variant="ghost" size="sm" className="h-9">
+                <Link to="/login">Connexion</Link>
+              </Button>
+              <Button asChild size="sm" className="h-9 rounded-full px-4">
+                <Link to="/register">Créer un compte</Link>
+              </Button>
             </div>
+          )}
 
-            {/* Mobile Menu Button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-purple-100 md:hidden"
-            >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </button>
-          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setMobileOpen((open) => !open)}
+            aria-expanded={mobileOpen}
+            aria-label={mobileOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+          >
+            {mobileOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+          </Button>
         </div>
+      </div>
 
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div className="border-t border-purple-200 bg-white md:hidden animate-fade-in">
-            <div className="container mx-auto px-4 py-4 space-y-2">
-              {navLinks.map((link) => {
-                const Icon = link.icon;
-                return (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium ${
-                      isActive(link.to)
-                        ? 'text-purple-700'
-                        : 'text-black hover:text-purple-700'
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" />
-                    {link.label}
-                  </Link>
-                );
-              })}
-              <div className="border-t border-purple-200 pt-4 mt-4 space-y-2">
-                {isAuthenticated && user ? (
-                  <>
-                    <Link
-                      to="/dashboard"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-purple-700 hover:text-purple-900"
-                    >
-                      <LayoutDashboard className="h-5 w-5" />
-                      Tableau de bord
-                    </Link>
-                    <Link
-                      to={`/profile/${user.id}`}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-purple-700 hover:text-purple-900"
-                    >
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage src={user.avatar} alt={user.firstName} />
-                        <AvatarFallback className="bg-purple-100 text-purple-700 text-xs">
-                          {user.firstName[0]}{user.lastName[0]}
-                        </AvatarFallback>
-                      </Avatar>
-                      Mon profil
-                    </Link>
-                    <button
-                      onClick={() => {
-                        logout();
-                        setMobileMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-destructive hover:bg-destructive/10"
-                    >
-                      <LogOut className="h-5 w-5" />
-                      Déconnexion
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      to="/login"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-purple-700 hover:text-purple-900"
-                    >
-                      <LogIn className="h-5 w-5" />
-                      Connexion
-                    </Link>
-                    <Link
-                      to="/register"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-3 rounded-full px-4 py-3 text-white bg-purple-700 hover:bg-purple-800"
-                    >
-                      <UserPlus className="h-5 w-5" />
-                      Inscription
-                    </Link>
-                  </>
+      {mobileOpen && (
+        <div className="animate-fade-in bg-background shadow-warm-md md:hidden">
+          <nav className="page-container flex flex-col py-3" aria-label="Navigation mobile">
+            {SECTIONS.map(({ to, label }) => (
+              <Link
+                key={to}
+                to={to}
+                className={cn(
+                  'rounded-md px-3 py-3 text-sm font-medium transition-colors',
+                  isActive(to) ? 'bg-accent text-accent-foreground' : 'text-foreground hover:bg-muted',
                 )}
+              >
+                {label}
+              </Link>
+            ))}
 
-                {/* Mobile Feedback Button */}
-                <button
-                  onClick={() => {
-                    setFeedbackOpen(true);
-                    setMobileMenuOpen(false);
-                  }}
-                  className="flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-violet-700 hover:text-violet-900 border border-violet-300"
-                >
-                  <MessageSquareHeart className="h-5 w-5" />
-                  Donner votre avis
-                </button>
+            <div className="mt-2 space-y-4 border-t border-border pt-4">
+              <div className="flex items-center justify-between px-3">
+                <span className="text-sm text-muted-foreground">Thème</span>
+                <ThemeToggle />
+              </div>
+              <div className="px-3">
+                <span className="text-sm text-muted-foreground">Couleur du site</span>
+                <AccentPicker className="mt-2.5" />
               </div>
             </div>
-          </div>
-        )}
-      </nav>
 
-      {/* Spacer pour éviter que le contenu soit caché derrière la navbar */}
-      <div className="h-16"></div>
-
-      {/* Feedback Modal */}
-      <FeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} />
-    </>
+            {isAuthenticated && user ? (
+              <div className="mt-4 space-y-1 border-t border-border pt-4">
+                <Button asChild className="w-full">
+                  <Link to="/studio?action=publish">
+                    <Upload className="h-4 w-4" aria-hidden />
+                    Publier un document
+                  </Link>
+                </Button>
+                <Link to="/studio" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted">
+                  <LayoutDashboard className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+                  Studio
+                </Link>
+                <Link
+                  to={`/profile/${user.id}`}
+                  className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted"
+                >
+                  <UserIcon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+                  Mon profil public
+                </Link>
+                <Link to="/settings" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted">
+                  <SettingsIcon className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+                  Paramètres
+                </Link>
+                <button
+                  onClick={logout}
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-3 text-sm text-destructive hover:bg-destructive/10"
+                >
+                  <LogOut className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+                  Déconnexion
+                </button>
+              </div>
+            ) : (
+              <div className="mt-4 grid gap-2 border-t border-border pt-4">
+                <Button asChild variant="outline">
+                  <Link to="/login">
+                    <LogIn className="h-4 w-4" aria-hidden />
+                    Connexion
+                  </Link>
+                </Button>
+                <Button asChild>
+                  <Link to="/register">Créer un compte</Link>
+                </Button>
+              </div>
+            )}
+          </nav>
+        </div>
+      )}
+    </header>
   );
 };

@@ -1,118 +1,115 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, Mail, Phone, MapPin, MessageSquareHeart } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { FeedbackModal } from '@/components/modals/FeedbackModal';
+import { Mail, MapPin, Phone } from 'lucide-react';
+import { DISCIPLINES } from '@/lib/content';
 
-export const Footer = () => {
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
+const NAVIGATION = [
+  { to: '/explore', label: 'Explorer' },
+  { to: '/courses', label: 'Cours' },
+  { to: '/exercises', label: 'Exercices' },
+  { to: '/exams', label: 'Sujets' },
+  { to: '/ouvrages', label: 'Ouvrages' },
+  { to: '/search', label: 'Rechercher' },
+];
 
-  return (
-    <footer className="border-t border-purple-200 bg-white mt-auto relative overflow-hidden">
-      {/* Illustrations flottantes */}
-      <div className="absolute -top-10 -left-10 w-24 h-24 rounded-full bg-purple-200/20 animate-float"></div>
-      <div className="absolute bottom-10 right-10 w-28 h-28 rounded-full bg-purple-300/20 animate-float"></div>
+const RESOURCES = [
+  { to: '/contact', label: 'Contact' },
+  { to: '/privacy', label: 'Confidentialité' },
+  { to: '/terms', label: "Conditions d'utilisation" },
+];
 
-      <div className="container mx-auto px-4 py-12 relative z-10">
-        <div className="grid gap-8 md:grid-cols-4">
-          {/* Brand */}
-          <div className="space-y-4">
-            <Link to="/" className="flex items-center gap-0">
-              <img 
-                src="/logo.png" 
-                alt="S Logo Studnet" 
-                className="h-10 w-10 object-contain"
-              />
-              <span className="font-display text-xl font-bold text-purple-600">
-                abaNet
-              </span>
-            </Link>
+const FOOTER_DISCIPLINES = DISCIPLINES.filter((d) => d.value !== 'autre').slice(0, 8);
 
-            <p className="text-sm text-gray-600">
-             Partagez et accédez à des ressources pédagogiques de qualité.
-            </p>
-
-            {/* Bouton Feedback */}
-            <Button
-              onClick={() => setFeedbackOpen(true)}
-              variant="outline"
-              className="w-full border-violet-300 text-violet-700 hover:bg-violet-50"
-            >
-              <MessageSquareHeart className="h-4 w-4 mr-2" />
-              Donner votre avis
-            </Button>
+/** Pied de page : aplat d'encre profonde qui referme la page. */
+export const Footer = () => (
+  <footer className="mt-24 bg-ink text-ink-foreground">
+    <div className="page-container py-14">
+      <div className="grid gap-10 md:grid-cols-12">
+        {/* Marque */}
+        <div className="md:col-span-4">
+          <div className="flex items-center gap-2.5">
+            <img src="/logo.png" alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+            <span className="font-display text-xl font-semibold tracking-tight">SynerZam</span>
           </div>
-
-          {/* Navigation */}
-          <div>
-            <h3 className="mb-4 font-semibold text-purple-700">Navigation</h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link to="/courses" className="text-gray-600 hover:text-purple-600 transition-colors">
-                  Cours
-                </Link>
-              </li>
-              <li>
-                <Link to="/exercises" className="text-gray-600 hover:text-purple-600 transition-colors">
-                  Exercices
-                </Link>
-              </li>
-              <li>
-                <Link to="/tests" className="text-gray-600 hover:text-purple-600 transition-colors">
-                  Tests en ligne
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Ressources */}
-          <div>
-            <h3 className="mb-4 font-semibold text-purple-700">Ressources</h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link to="/contact" className="text-gray-600 hover:text-purple-600 transition-colors">
-                  Contact
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy" className="text-gray-600 hover:text-purple-600 transition-colors">
-                  Confidentialité
-                </Link>
-              </li>
-              <li>
-                <Link to="/terms" className="text-gray-600 hover:text-purple-600 transition-colors">
-                  Conditions d'utilisation
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Contact */}
-          <div>
-            <h3 className="mb-4 font-semibold text-purple-700">Contact</h3>
-            <ul className="space-y-3 text-sm text-gray-600">
-              <li className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-purple-500" />
-                sahelsoftedge@gmail.com
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-purple-500" />
-                +216 52098223
-              </li>
-              <li className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-purple-500" />
-                Monatir, Tunisie
-              </li>
-            </ul>
-          </div>
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-foreground/70">
+            La bibliothèque partagée des enseignants et des élèves. Déposez un document, il devient utile
+            à quelqu'un d'autre.
+          </p>
         </div>
 
-        <div className="mt-12 border-t border-purple-200 pt-8 text-center text-sm text-gray-500">
-          <p>&copy; {new Date().getFullYear()} Sahel Soft Edge. Tous droits réservés.</p>
+        {/* Navigation */}
+        <nav className="md:col-span-2" aria-label="Navigation du pied de page">
+          <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-ink-foreground/50">
+            Parcourir
+          </h2>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            {NAVIGATION.map(({ to, label }) => (
+              <li key={to}>
+                <Link to={to} className="text-ink-foreground/75 transition-colors hover:text-ink-foreground">
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {/* Disciplines */}
+        <nav className="md:col-span-3" aria-label="Disciplines">
+          <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-ink-foreground/50">
+            Disciplines
+          </h2>
+          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+            {FOOTER_DISCIPLINES.map(({ value, label }) => (
+              <li key={value}>
+                <Link
+                  to={`/courses?discipline=${value}`}
+                  className="text-ink-foreground/75 transition-colors hover:text-ink-foreground"
+                >
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        {/* Contact */}
+        <div className="md:col-span-3">
+          <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.14em] text-ink-foreground/50">
+            Contact
+          </h2>
+          <ul className="mt-4 space-y-2.5 text-sm text-ink-foreground/75">
+            <li>
+              <a
+                href="mailto:sahelsoftedge@gmail.com"
+                className="flex items-center gap-2 transition-colors hover:text-ink-foreground"
+              >
+                <Mail className="h-4 w-4 shrink-0 text-ink-foreground/50" aria-hidden />
+                sahelsoftedge@gmail.com
+              </a>
+            </li>
+            <li>
+              <a href="tel:+21652098223" className="flex items-center gap-2 transition-colors hover:text-ink-foreground">
+                <Phone className="h-4 w-4 shrink-0 text-ink-foreground/50" aria-hidden />
+                +216 52 098 223
+              </a>
+            </li>
+            <li className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 shrink-0 text-ink-foreground/50" aria-hidden />
+              Monastir, Tunisie
+            </li>
+          </ul>
         </div>
       </div>
 
-      <FeedbackModal open={feedbackOpen} onOpenChange={setFeedbackOpen} />
-    </footer>
-  );
-};
+      <div className="mt-12 flex flex-col gap-3 border-t border-ink-foreground/15 pt-6 text-xs text-ink-foreground/55 sm:flex-row sm:items-center sm:justify-between">
+        <p>© {new Date().getFullYear()} Sahel Soft Edge. Tous droits réservés.</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
+          {RESOURCES.map(({ to, label }) => (
+            <Link key={to} to={to} className="transition-colors hover:text-ink-foreground">
+              {label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  </footer>
+);

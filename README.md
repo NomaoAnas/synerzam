@@ -1,73 +1,75 @@
-# Welcome to your Lovable project
+# SynerZam
 
-## Project info
+Bibliothèque partagée de cours et d'exercices corrigés. Les enseignants et les élèves y déposent
+des documents — PDF, vidéos, liens — que les autres peuvent chercher, consulter et télécharger.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Périmètre du MVP
 
-## How can I edit this code?
+Le produit est volontairement resserré autour du partage de documents.
 
-There are several ways of editing your application.
+**Inclus** — authentification, publication de cours et d'exercices (avec correction), navigation et
+filtres par discipline et format, recherche, fiche document avec lecteur intégré et téléchargement,
+visibilité publique ou sur code d'accès, profil public d'auteur, tableau de bord personnel
+(mes documents, édition, suppression, compteurs), signalement.
 
-**Use Lovable**
+**Reporté** — commentaires, messagerie, abonnements et notifications, statistiques avancées,
+tests / QCM. Le code correspondant est conservé sur la branche `feature/phase-2`.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Démarrer
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
+cp .env.example .env   # renseigner les clés Firebase et Appwrite
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+| Commande | Effet |
+| --- | --- |
+| `npm run dev` | Serveur de développement |
+| `npm run build` | Build de production dans `dist/` |
+| `npm run preview` | Prévisualise le build |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest |
+| `npm run deploy:rules` | Déploie les règles Firestore |
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Pile technique
 
-**Use GitHub Codespaces**
+Vite · React 18 · TypeScript · Tailwind CSS · shadcn/ui · Zustand · React Router
+Firebase (authentification, Firestore) · Appwrite (stockage des fichiers)
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Système de design
 
-## What technologies are used for this project?
+Direction « bibliothèque chaleureuse » : papier chaud, encre profonde, accent terracotta.
+Typographie éditoriale — **Fraunces** pour les titres, **Inter** pour l'interface.
 
-This project is built with:
+**Toutes les couleurs passent par les jetons définis dans [`src/index.css`](src/index.css)**
+(`bg-primary`, `text-muted-foreground`, `bg-ink`, `text-discipline-physique`…). Aucune classe de
+couleur Tailwind brute — `purple-600`, `gray-700` — ne doit apparaître dans un composant : c'est ce
+qui rendait le thème impossible à faire évoluer et cassait le mode sombre.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+Briques communes :
 
-## How can I deploy this project?
+- [`src/lib/content.ts`](src/lib/content.ts) — disciplines, types de fichier, formatage
+- [`src/components/common/`](src/components/common/) — en-têtes, états vides, squelettes, couverture
+- [`src/components/cards/ContentCard.tsx`](src/components/cards/ContentCard.tsx) — carte de document
+- [`src/components/detail/`](src/components/detail/) — en-tête et colonne d'actions d'une fiche
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+## Structure
 
-## Can I connect a custom domain to my Lovable project?
+```
+src/
+  components/   common · cards · detail · dashboard · filters · layout · modals · ui
+  hooks/        useContentFilters (filtres liés à l'URL) · useContentStats (compteurs groupés)
+  lib/          content.ts · documentActions.ts · utils.ts
+  pages/        Index · Courses · Exercises · CourseDetail · ExerciseDetail · SearchResults
+                Dashboard · Profile · Settings · Login · Register · pages légales
+  services/     firebase · appwrite · courseService · exerciseService · statisticsService
+                viewService · viewSyncService · reportService
+  store/        authStore · courseStore · exerciseStore  (Zustand)
+```
 
-Yes, you can!
+## Configuration
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+Les variables d'environnement attendues sont listées dans `.env.example`. Voir aussi
+[`APPWRITE_SETUP.md`](APPWRITE_SETUP.md), [`FIRESTORE_RULES.md`](FIRESTORE_RULES.md) et
+[`FIREBASE_INDEXES.md`](FIREBASE_INDEXES.md).

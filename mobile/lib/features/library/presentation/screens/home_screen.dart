@@ -1,0 +1,376 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/core/presentation/widgets/common.dart';
+import 'package:synerzam/core/presentation/widgets/skeleton.dart';
+import 'package:synerzam/core/presentation/widgets/state_views.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/utils/formatters.dart';
+import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
+import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
+import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
+
+/// Accueil : ce qui vient d'arriver, les sujets, les ouvrages, les matières.
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final library = ref.watch(libraryProvider);
+    final stats = ref.watch(libraryStatsProvider).value ?? const {};
+    final user = ref.watch(currentUserProvider);
+
+    return Scaffold(
+      body: RefreshIndicator(
+        onRefresh: () => ref.read(libraryProvider.notifier).refresh(),
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              floating: true,
+              snap: true,
+              titleSpacing: 16,
+              title: const SynerZamLogo(size: 30),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: user == null
+                      ? TextButton(onPressed: () => context.push(Routes.login), child: const Text('Se connecter'))
+                      : IconButton(
+                          onPressed: () => context.go(Routes.account),
+                          icon: InitialsAvatar(initials: user.initials, size: 32, imageUrl: user.avatarUrl),
+                        ),
+                ),
+              ],
+            ),
+            SliverToBoxAdapter(child: _Hero(firstName: user?.firstName, documents: library.value)),
+            SliverToBoxAdapter(child: _KindShortcuts(documents: library.value)),
+            if (library.hasValue)
+              ..._content(context, library.requireValue, stats)
+            else if (library.hasError)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorView(error: library.error!, onRetry: () => ref.invalidate(libraryProvider)),
+              )
+            else
+              const SliverToBoxAdapter(child: _HomeSkeleton()),
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _content(BuildContext context, List<LibraryDocument> documents, Map<String, DocumentStats> stats) {
+    if (documents.isEmpty) {
+      return [
+        const SliverToBoxAdapter(
+          child: EmptyState(
+            icon: Icons.auto_stories_outlined,
+            title: 'La bibliothèque est encore vide',
+            message: 'Les premiers documents partagés apparaîtront ici.',
+          ),
+        ),
+      ];
+    }
+
+    final exams = documents.where((document) => document.isExam).take(12).toList();
+    final books = documents.where((document) => document.isBook).take(12).toList();
+    final corrected =
+        documents.where((document) => document.kind == DocumentKind.exercise && document.hasCorrection).take(12).toList();
+    final popular = [...documents.where((document) => (stats[document.id]?.views ?? 0) > 0)]
+      ..sort((a, b) => (stats[b.id]?.views ?? 0).compareTo(stats[a.id]?.views ?? 0));
+
+    Widget shelf(String title, String subtitle, List<LibraryDocument> items, VoidCallback onMore) => Padding(
+          padding: const EdgeInsets.only(top: 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SectionHeader(title: title, subtitle: subtitle, onAction: onMore),
+              DocumentShelf(documents: items, stats: stats),
+            ],
+          ),
+        );
+
+    return [
+      SliverToBoxAdapter(
+        child: shelf('Nouveautés', 'Les derniers documents partagés', documents.take(12).toList(),
+            () => context.go(Routes.library)),
+      ),
+      if (exams.isNotEmpty)
+        SliverToBoxAdapter(
+          child: shelf('Sujets', 'Devoirs, interrogations, examens, concours et bac', exams,
+              () => context.go(Routes.libraryOf(DocumentKind.exam))),
+        ),
+      if (books.isNotEmpty)
+        SliverToBoxAdapter(
+          child: shelf('Ouvrages', DocumentKind.book.tagline, books, () => context.go(Routes.libraryOf(DocumentKind.book))),
+        ),
+      if (corrected.isNotEmpty)
+        SliverToBoxAdapter(
+          child: shelf('Exercices corrigés', 'Pour s’entraîner et vérifier', corrected,
+              () => context.go(Routes.libraryOf(DocumentKind.exercise))),
+        ),
+      if (popular.length >= 3)
+        SliverToBoxAdapter(
+          child: shelf('Les plus consultés', 'Ce que les autres lisent en ce moment', popular.take(12).toList(),
+              () => context.go(Routes.library)),
+        ),
+      SliverToBoxAdapter(child: _Disciplines(documents: documents)),
+      const SliverToBoxAdapter(child: _StudioInvitation()),
+    ];
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({required this.firstName, required this.documents});
+
+  final String? firstName;
+  final List<LibraryDocument>? documents;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final exams = documents?.where((document) => document.isExam).length ?? 0;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            firstName == null || firstName!.isEmpty ? 'Bienvenue sur SynerZam' : 'Bonjour $firstName',
+            style: context.text.labelLarge?.copyWith(color: colors.mutedForeground),
+          ),
+          const SizedBox(height: 6),
+          Text('Cours, exercices, sujets et ouvrages, prêts à réviser.', style: context.text.headlineMedium),
+          const SizedBox(height: 18),
+          Material(
+            color: colors.surface,
+            shape: StadiumBorder(side: BorderSide(color: colors.border)),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () => context.go(Routes.search),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                child: Row(
+                  children: [
+                    Icon(Icons.search_rounded, color: colors.mutedForeground),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Un cours, un sujet, un livre, un auteur…',
+                        style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          AnimatedSwitcher(
+            duration: Motion.slow,
+            child: documents == null
+                ? const SizedBox(height: 18)
+                : Text(
+                    [
+                      plural(documents!.length, 'document partagé', 'documents partagés'),
+                      if (exams > 0) plural(exams, 'sujet', 'sujets'),
+                    ].join(' · '),
+                    key: const ValueKey('compte'),
+                    style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quatre portes d'entrée, en grille : cours, exercices, sujets, ouvrages.
+class _KindShortcuts extends StatelessWidget {
+  const _KindShortcuts({required this.documents});
+
+  final List<LibraryDocument>? documents;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    const kinds = DocumentKind.values;
+
+    Widget card(DocumentKind kind) {
+      final highlighted = kind == DocumentKind.exam;
+      return Expanded(
+        child: Material(
+          color: highlighted ? colors.primarySoft : colors.surface,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.lg),
+            onTap: () => context.go(Routes.libraryOf(kind)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(kind.icon, size: 22, color: highlighted ? colors.primaryStrong : colors.foreground),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(kind.plural, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
+                        Text(
+                          documents == null
+                              ? ' '
+                              : formatCount(documents!.where((document) => document.kind == kind).length),
+                          style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      child: Column(
+        children: [
+          for (var start = 0; start < kinds.length; start += 2) ...[
+            if (start > 0) const SizedBox(height: 10),
+            Row(
+              children: [
+                card(kinds[start]),
+                const SizedBox(width: 10),
+                if (start + 1 < kinds.length) card(kinds[start + 1]) else const Spacer(),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Neuf matières à l'accueil ; toutes les autres dans Explorer.
+class _Disciplines extends StatelessWidget {
+  const _Disciplines({required this.documents});
+
+  final List<LibraryDocument> documents;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = <Discipline, int>{};
+    for (final document in documents) {
+      counts[document.discipline] = (counts[document.discipline] ?? 0) + 1;
+    }
+    final shown = [...Discipline.values]..sort((a, b) => (counts[b] ?? 0).compareTo(counts[a] ?? 0));
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(
+            title: 'Explorer par matière',
+            subtitle: 'Toutes les disciplines, du collège à l’université',
+            actionLabel: 'Tout explorer',
+            onAction: () => context.push(Routes.explore),
+          ),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: .98,
+            children: [
+              for (final discipline in shown.take(9))
+                DisciplineTile(
+                  discipline: discipline,
+                  count: counts[discipline] ?? 0,
+                  onTap: () => context.push(Routes.discipline(discipline)),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => context.push(Routes.explore),
+                icon: const Icon(Icons.grid_view_rounded, size: 18),
+                label: const Text('Tout explorer'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StudioInvitation extends StatelessWidget {
+  const _StudioInvitation();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+      child: Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(color: colors.ink, borderRadius: BorderRadius.circular(Radii.xl)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Vous enseignez, vous étudiez ?',
+              style: context.text.labelLarge?.copyWith(color: colors.inkForeground.withValues(alpha: .7)),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Partagez vos documents, ou rangez-les dans votre bibliothèque personnelle.',
+              style: AppTheme.serif(fontSize: 21, fontWeight: FontWeight.w600, color: colors.inkForeground, height: 1.25),
+            ),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: () => context.go(Routes.studio),
+              style: FilledButton.styleFrom(backgroundColor: colors.inkForeground, foregroundColor: colors.ink),
+              icon: const Icon(Icons.edit_document, size: 18),
+              label: const Text('Ouvrir le Studio'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeSkeleton extends StatelessWidget {
+  const _HomeSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const SkeletonScope(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: 30),
+            Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Skeleton.line(width: 140, height: 16)),
+            SizedBox(height: 16),
+            DocumentShelfSkeleton(),
+            SizedBox(height: 20),
+            Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Skeleton.line(width: 110, height: 16)),
+            SizedBox(height: 16),
+            DocumentShelfSkeleton(),
+          ],
+        ),
+      );
+}

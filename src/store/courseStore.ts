@@ -1,11 +1,28 @@
 import { create } from 'zustand';
 import { Course, Discipline } from '../types';
 import { courseService, CreateCourseData } from '../services/courseService';
-import { collection, query, where, orderBy, onSnapshot, limit as fbLimit } from 'firebase/firestore';
+import { collection, query, where, orderBy, onSnapshot, limit as fbLimit, type QueryConstraint } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { SHARED_VISIBILITIES } from '../lib/visibility';
+import { isBook } from '../lib/books';
+
+/** Cours et ouvrages partagent la collection `courses` : on les sépare ici. */
+const split = (items: Course[]) => ({
+  courses: items.filter((item) => !isBook(item)),
+  books: items.filter(isBook),
+});
 
 interface CourseStore {
+  /** Cours publics : accueil, listes, recherche, profils. */
   courses: Course[];
+  /** Ouvrages publics : livres, dictionnaires, œuvres, mémoires, modèles. */
+  books: Course[];
+  /** Cours de l'enseignant connecté, personnels compris : Studio, paramètres. */
+  teacherCourses: Course[];
+  /** Ouvrages de l'enseignant connecté, personnels compris. */
+  teacherBooks: Course[];
+  /** Horodatage du dernier chargement de la liste publique. */
+  publicLoadedAt: number;
   currentCourse: Course | null;
   loading: boolean;
   error: string | null;
@@ -31,6 +48,10 @@ interface CourseStore {
 
 export const useCourseStore = create<CourseStore>((set, get) => ({
   courses: [],
+  books: [],
+  teacherCourses: [],
+  teacherBooks: [],
+  publicLoadedAt: 0,
   currentCourse: null,
   loading: false,
   error: null,
@@ -40,7 +61,7 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const courseId = await courseService.createCourse(courseData, teacherId, teacherName, teacherAvatar);
-      set({ loading: false });
+      set({ loading: false, publicLoadedAt: 0 });
       return courseId;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to create course';
@@ -61,16 +82,17 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
   },
 
   fetchPublicCourses: async (disciplineFilter, limitCount) => {
-    // Ne recharger que si le cache est vide
-    const { courses } = get();
-    if (courses.length > 0 && !disciplineFilter && !limitCount) {
+    // Liste publique gardée une minute : au-delà, on la recharge pour faire
+    // apparaître les nouveaux dépôts.
+    const { courses, books, publicLoadedAt } = get();
+    if (courses.length + books.length > 0 && !disciplineFilter && !limitCount && Date.now() - publicLoadedAt < 60_000) {
       return;
     }
-    
+
     set({ loading: true, error: null });
     try {
-      const courses = await courseService.getAllCourses(disciplineFilter, limitCount);
-      set({ courses, loading: false });
+      const items = await courseService.getAllCourses(disciplineFilter, limitCount);
+      set({ ...split(items), loading: false, publicLoadedAt: disciplineFilter || limitCount ? 0 : Date.now() });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch courses';
       set({ loading: false, error: errorMessage });
@@ -81,7 +103,9 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     const { unsubscribe } = get();
     if (unsubscribe) unsubscribe();
 
-    const constraints: any[] = [
+    // Jamais les documents personnels : les règles refuseraient la requête.
+    const constraints: QueryConstraint[] = [
+      where('visibility', 'in', SHARED_VISIBILITIES),
       orderBy('publishedAt', 'desc')
     ];
 
@@ -94,13 +118,13 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     }
 
     const q = query(collection(db, 'courses'), ...constraints);
-    
+
     const unsub = onSnapshot(q, (snapshot) => {
-      const courses = snapshot.docs.map(doc => ({
+      const items = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       })) as Course[];
-      set({ courses, loading: false });
+      set({ ...split(items), loading: false });
     }, (error) => {
       console.error('Error in courses subscription:', error);
       set({ error: error.message, loading: false });
@@ -119,13 +143,14 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
       where('teacherId', '==', teacherId),
       orderBy('publishedAt', 'desc')
     );
-    
+
     const unsub = onSnapshot(q, (snapshot) => {
-      const courses = snapshot.docs.map(doc => ({
+      const items = snapshot.docs.map(doc => ({
         id: doc.id,
         ...doc.data()
       })) as Course[];
-      set({ courses, loading: false });
+      const { courses, books } = split(items);
+      set({ teacherCourses: courses, teacherBooks: books, loading: false });
     }, (error) => {
       console.error('Error in teacher courses subscription:', error);
       set({ error: error.message, loading: false });
@@ -137,13 +162,10 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
 
   fetchTeacherCourses: async (teacherId) => {
     set({ loading: true, error: null });
-    console.log('CourseStore - Fetching courses for teacher:', teacherId);
     try {
-      const courses = await courseService.getCoursesByTeacher(teacherId);
-      console.log('CourseStore - Courses fetched:', courses);
-      set({ courses, loading: false });
+      const { courses, books } = split(await courseService.getCoursesByTeacher(teacherId));
+      set({ teacherCourses: courses, teacherBooks: books, loading: false });
     } catch (error) {
-      console.error('CourseStore - Error fetching courses:', error);
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch teacher courses';
       set({ loading: false, error: errorMessage });
     }
@@ -164,17 +186,25 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await courseService.updateCourse(courseId, teacherId, updates);
-      
+
       // Update local state
-      const { courses, currentCourse } = get();
+      const { currentCourse } = get();
       if (currentCourse?.id === courseId) {
         set({ currentCourse: { ...currentCourse, ...updates }, loading: false });
       }
-      
-      const updatedCourses = courses.map(course =>
-        course.id === courseId ? { ...course, ...updates } : course
-      );
-      set({ courses: updatedCourses, loading: false });
+
+      // Un document devenu personnel quitte les listes publiques.
+      const patch = (list: Course[]) =>
+        list.map((course) => (course.id === courseId ? { ...course, ...updates } : course));
+      const shared = (list: Course[]) => patch(list).filter((course) => course.visibility !== 'personal');
+      set({
+        courses: shared(get().courses),
+        books: shared(get().books),
+        teacherCourses: patch(get().teacherCourses),
+        teacherBooks: patch(get().teacherBooks),
+        publicLoadedAt: 0,
+        loading: false,
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to update course';
       set({ loading: false, error: errorMessage });
@@ -186,11 +216,18 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await courseService.deleteCourse(courseId, teacherId);
-      
+
       // Update local state
-      const { courses } = get();
-      const updatedCourses = courses.filter(course => course.id !== courseId);
-      set({ courses: updatedCourses, currentCourse: null, loading: false });
+      const without = (list: Course[]) => list.filter((course) => course.id !== courseId);
+      const { courses, books, teacherCourses, teacherBooks } = get();
+      set({
+        courses: without(courses),
+        books: without(books),
+        teacherCourses: without(teacherCourses),
+        teacherBooks: without(teacherBooks),
+        currentCourse: null,
+        loading: false,
+      });
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Failed to delete course';
       set({ loading: false, error: errorMessage });
@@ -225,10 +262,10 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
   toggleLike: async (courseId, userId) => {
     try {
       const result = await courseService.toggleLike(courseId, userId);
-      
+
       // Les statistiques sont maintenant séparées, pas besoin de mettre à jour le cours
       // Si nécessaire, on pourrait récupérer les statistiques séparément
-      
+
       return result;
     } catch (error) {
       console.error('Failed to toggle like:', error);

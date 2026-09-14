@@ -31,7 +31,8 @@ export interface User {
   showDateOfBirth?: boolean;
 }
 
-export type ContentVisibility = 'public' | 'private';
+/** `personal` : bibliothèque personnelle, visible par l'auteur seul (voir lib/visibility). */
+export type ContentVisibility = 'public' | 'private' | 'personal';
 export type FileType = 'video' | 'pdf' | 'document' | 'image' | 'audio' | 'link';
 export type MediaSourceType = 'upload' | 'external_link' | 'youtube';
 export type Discipline = 'mathematique' | 'chimie' | 'physique' | 'biologie' | 'histoire' | 'geographie' | 'francais' | 'anglais' | 'philosophie' | 'informatique' | 'autre';
@@ -45,7 +46,19 @@ export interface MediaItem {
   type?: FileType;
 }
 
+/** Ouvrages : livres, dictionnaires, œuvres, mémoires, modèles… (voir lib/books). */
+export type BookType = 'livre' | 'dictionnaire' | 'oeuvre' | 'memoire' | 'modele' | 'autre';
+
+export interface BookInfo {
+  type: BookType;
+  /** Auteur de l'ouvrage, distinct de la personne qui le dépose. */
+  author?: string;
+  publisher?: string;
+  year?: number;
+}
+
 // Updated Course interface (SANS statistiques - séparées dans CourseStatistics)
+// Un ouvrage est rangé dans la même collection, distingué par docType: 'book'.
 export interface Course {
   id: string;
   title: string;
@@ -62,6 +75,12 @@ export interface Course {
   isDownloadable: boolean;
   reportCount: number;
   mainImageUrl?: string;
+  /** « book » pour un ouvrage ; absent ou « course » pour un cours. */
+  docType?: 'course' | 'book';
+  /** Ouvrages : type, auteur, éditeur, année. */
+  book?: BookInfo;
+  /** Ouvrages : la personne qui le dépose a déclaré avoir le droit de le partager. */
+  rightsConfirmed?: boolean;
   teacherId: string;
   teacherName: string;
   teacherAvatar?: string;
@@ -121,6 +140,12 @@ export interface Exercise {
   hasCorrection: boolean;
   correctionIncluded: boolean; // True if correction is in same file, false if separate
   correctionId?: string;
+  /** Vignette : première page du document, générée au dépôt. */
+  mainImageUrl?: string;
+  /** « exam » pour un sujet d'examen ; absent ou « exercise » pour un exercice. */
+  docType?: DocumentKind;
+  /** Sujets d'examen : épreuve, année, session. */
+  exam?: ExamInfo;
   teacherId: string;
   teacherName: string;
   teacherAvatar?: string;
@@ -345,4 +370,17 @@ export interface ViewSyncQueue {
   userId?: string;
   timestamp: number;
   synced: boolean;
+}
+
+// Sujets d'examen : rangés avec les exercices, distingués par docType
+export type DocumentKind = 'exercise' | 'exam';
+export type ExamType = 'bac' | 'brevet' | 'concours' | 'examen' | 'devoir' | 'interrogation';
+
+export interface ExamInfo {
+  type: ExamType;
+  year: number;
+  /** « Session principale », « Session de contrôle »… */
+  session?: string;
+  /** Section ou série : « Sciences expérimentales »… */
+  track?: string;
 }

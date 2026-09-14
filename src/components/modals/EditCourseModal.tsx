@@ -7,7 +7,10 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useCourseStore } from '@/store/courseStore';
-import { Course } from '@/types';
+import { ContentVisibility, Course } from '@/types';
+import { VISIBILITY_OPTIONS } from '@/lib/visibility';
+import { isBook, needsSharingRights } from '@/lib/books';
+import { BookFields, SharingRightsCheck, bookDraftFrom, bookFromDraft, type BookDraft } from './BookFields';
 import { toast } from 'sonner';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
 
@@ -31,17 +34,23 @@ interface EditCourseModalProps {
 export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditCourseModalProps) => {
   const { updateCourse } = useCourseStore();
   const [loading, setLoading] = useState(false);
-  
+
   const [title, setTitle] = useState(course.title);
   const [description, setDescription] = useState(course.description || '');
-  const [visibility, setVisibility] = useState<'public' | 'private'>(course.visibility);
+  const [visibility, setVisibility] = useState<ContentVisibility>(course.visibility);
   const [invitationCode, setInvitationCode] = useState(course.invitationCode || '');
   const [isDownloadable, setIsDownloadable] = useState(course.isDownloadable);
-  
+
+  // Ouvrages : fiche et déclaration de droits
+  const isBookDoc = isBook(course);
+  const [bookDraft, setBookDraft] = useState<BookDraft>(bookDraftFrom(course.book));
+  const [rightsConfirmed, setRightsConfirmed] = useState(Boolean(course.rightsConfirmed));
+  const rightsNeeded = isBookDoc && needsSharingRights('book', visibility);
+
   // Files management
   const [existingFiles, setExistingFiles] = useState(course.mediaItems || []);
   const [newFiles, setNewFiles] = useState<File[]>([]);
-  
+
   // External links
   const [existingLinks, setExistingLinks] = useState(course.externalLinks || []);
   const [newLink, setNewLink] = useState('');
@@ -57,13 +66,16 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
       setExistingLinks(course.externalLinks || []);
       setNewFiles([]);
       setNewLink('');
+      setBookDraft(bookDraftFrom(course.book));
+      setRightsConfirmed(Boolean(course.rightsConfirmed));
     }
   }, [open, course]);
 
   // Générer automatiquement un code d'accès si la visibilité passe à privé
-  const handleVisibilityChange = (value: 'public' | 'private') => {
-    setVisibility(value);
-    if (value === 'private' && !invitationCode) {
+  const handleVisibilityChange = (value: string) => {
+    const next = value as ContentVisibility;
+    setVisibility(next);
+    if (next === 'private' && !invitationCode) {
       const newCode = generateAccessCode();
       setInvitationCode(newCode);
       toast.info(`Code d'accès généré : ${newCode}`);
@@ -73,7 +85,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const handleRemoveExistingFile = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
     const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
-    
+
     if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
@@ -84,7 +96,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const handleRemoveNewFile = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
     const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
-    
+
     if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
@@ -95,7 +107,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const handleRemoveExistingLink = (index: number) => {
     const totalFiles = existingFiles.length + newFiles.length + existingLinks.length;
     const hasYoutubeLinks = course.youtubeLinks && course.youtubeLinks.length > 0;
-    
+
     if (totalFiles <= 1 && !hasYoutubeLinks) {
       toast.error('Vous devez avoir au moins un fichier ou lien externe');
       return;
@@ -124,6 +136,11 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
       return;
     }
 
+    if (rightsNeeded && !rightsConfirmed) {
+      toast.error("Pour partager cet ouvrage, confirmez que vous en avez le droit");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -137,10 +154,21 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
         isDownloadable,
         mediaItems: existingFiles,
         externalLinks: existingLinks,
+        ...(isBookDoc ? { book: bookFromDraft(bookDraft), rightsConfirmed: rightsNeeded && rightsConfirmed } : {}),
       };
 
       await updateCourse(course.id, course.teacherId, updates);
-      toast.success('Cours modifié avec succès');
+      toast.success(
+        visibility === course.visibility
+          ? isBookDoc
+            ? 'Ouvrage modifié'
+            : 'Cours modifié avec succès'
+          : visibility === 'personal'
+            ? 'Rangé dans votre bibliothèque personnelle'
+            : visibility === 'private'
+              ? 'Désormais accessible avec un code'
+              : 'Publié dans la bibliothèque'
+      );
       onOpenChange(false);
       onSuccess?.();
     } catch (error) {
@@ -155,7 +183,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Modifier le cours</DialogTitle>
+          <DialogTitle>{isBookDoc ? "Modifier l'ouvrage" : 'Modifier le cours'}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -166,7 +194,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Titre du cours"
+              placeholder={isBookDoc ? "Titre de l'ouvrage" : 'Titre du cours'}
               required
             />
           </div>
@@ -178,38 +206,47 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Description du cours..."
+              placeholder={isBookDoc ? 'Ce que contient cet ouvrage…' : 'Description du cours...'}
               rows={4}
             />
           </div>
 
-          {/* Visibility */}
+          {isBookDoc && <BookFields value={bookDraft} onChange={setBookDraft} idPrefix="edit-book" />}
+
+          {/* Diffusion : publique, privée avec code, ou personnelle */}
           <div className="space-y-2">
-            <Label>Visibilité *</Label>
-            <RadioGroup value={visibility} onValueChange={handleVisibilityChange}>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="public" id="public" />
-                <Label htmlFor="public" className="font-normal cursor-pointer">
-                  Public - Visible par tous
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="private" id="private" />
-                <Label htmlFor="private" className="font-normal cursor-pointer">
-                  Privé - Accessible uniquement avec un code
-                </Label>
-              </div>
+            <Label>Diffusion *</Label>
+            <RadioGroup value={visibility} onValueChange={handleVisibilityChange} className="gap-3">
+              {VISIBILITY_OPTIONS.map((option) => (
+                <div key={option.value} className="flex items-start space-x-2">
+                  <RadioGroupItem value={option.value} id={`course-visibility-${option.value}`} className="mt-0.5" />
+                  <Label htmlFor={`course-visibility-${option.value}`} className="cursor-pointer font-normal">
+                    <span className="font-medium">{option.label}</span>
+                    <span className="block text-sm text-muted-foreground">{option.description}</span>
+                  </Label>
+                </div>
+              ))}
             </RadioGroup>
-            
+
+            {rightsNeeded && (
+              <div className="pt-2">
+                <SharingRightsCheck
+                  id="edit-sharing-rights"
+                  checked={rightsConfirmed}
+                  onChange={setRightsConfirmed}
+                />
+              </div>
+            )}
+
             {/* Afficher le code d'invitation si privé */}
             {visibility === 'private' && invitationCode && (
-              <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <Label className="text-sm font-semibold text-yellow-800">Code d'invitation</Label>
+              <div className="mt-3 p-3 bg-warning/10 border border-warning/25 rounded-lg">
+                <Label className="text-sm font-semibold text-warning">Code d'invitation</Label>
                 <div className="flex items-center gap-2 mt-2">
                   <Input
                     value={invitationCode}
                     readOnly
-                    className="bg-white font-mono text-lg font-bold tracking-wider"
+                    className="bg-card font-mono text-lg font-bold tracking-wider"
                   />
                   <Button
                     type="button"
@@ -223,8 +260,8 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
                     Copier
                   </Button>
                 </div>
-                <p className="text-xs text-yellow-700 mt-2">
-                  Partagez ce code avec les personnes qui doivent accéder à ce cours
+                <p className="text-xs text-warning mt-2">
+                  Partagez ce code avec les personnes qui doivent accéder à ce document
                 </p>
               </div>
             )}
@@ -248,9 +285,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
               <Label>Fichiers existants</Label>
               <div className="space-y-2">
                 {existingFiles.map((file, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                  <div key={index} className="flex items-center justify-between p-2 bg-muted rounded">
                     <div className="flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-gray-500" />
+                      <FileText className="w-4 h-4 text-muted-foreground" />
                       <span className="text-sm truncate">{file.name}</span>
                     </div>
                     <Button
@@ -275,6 +312,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
               <Input
                 type="file"
                 multiple
+                accept="application/pdf,image/*,audio/*,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.txt"
                 onChange={(e) => handleAddFiles(e.target.files)}
                 className="flex-1"
               />
@@ -282,9 +320,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             {newFiles.length > 0 && (
               <div className="space-y-2 mt-2">
                 {newFiles.map((file, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 bg-green-50 rounded">
+                  <div key={index} className="flex items-center justify-between p-2 bg-success/10 rounded">
                     <div className="flex items-center gap-2">
-                      <Upload className="w-4 h-4 text-green-600" />
+                      <Upload className="w-4 h-4 text-success" />
                       <span className="text-sm truncate">{file.name}</span>
                     </div>
                     <Button
@@ -324,9 +362,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             {existingLinks.length > 0 && (
               <div className="space-y-2 mt-2">
                 {existingLinks.map((link, index) => (
-                  <div key={index} className="flex items-center justify-between p-2 bg-blue-50 rounded">
+                  <div key={index} className="flex items-center justify-between p-2 bg-accent rounded">
                     <div className="flex items-center gap-2">
-                      <LinkIcon className="w-4 h-4 text-blue-600" />
+                      <LinkIcon className="w-4 h-4 text-primary" />
                       <span className="text-sm truncate">{link}</span>
                     </div>
                     <Button
@@ -348,7 +386,11 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
               Annuler
             </Button>
-            <Button type="submit" disabled={loading} className="bg-violet-600 hover:bg-violet-700">
+            <Button
+              type="submit"
+              disabled={loading || (rightsNeeded && !rightsConfirmed)}
+              className="bg-primary hover:bg-primary/90"
+            >
               {loading ? 'Modification...' : 'Modifier'}
             </Button>
           </div>

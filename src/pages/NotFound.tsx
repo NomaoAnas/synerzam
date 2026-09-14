@@ -1,31 +1,38 @@
-import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { PageWrapper } from "@/components/layout/PageWrapper";
-import { GraduationCap, Home } from "lucide-react";
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 
-const NotFound = () => {
-  return (
-    <PageWrapper>
-      <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center p-4">
-      <div className="text-center max-w-md">
-        <div className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-muted mb-6">
-          <GraduationCap className="h-10 w-10 text-muted-foreground" />
-        </div>
-        <h1 className="text-6xl font-bold font-display text-primary mb-4">404</h1>
-        <h2 className="text-2xl font-semibold mb-2">Page non trouvée</h2>
-        <p className="text-muted-foreground mb-8">
-          La page que vous recherchez n'existe pas.
-        </p>
-        <Button asChild className="gradient-primary">
-          <Link to="/" className="flex items-center gap-2">
-            <Home className="h-4 w-4" />
-            Retour à l'accueil
-          </Link>
+const SUGGESTIONS = [
+  { to: '/courses', label: 'Parcourir les cours' },
+  { to: '/exercises', label: 'Parcourir les exercices' },
+  { to: '/search', label: 'Rechercher un document' },
+];
+
+const NotFound = () => (
+  <div className="page-container flex min-h-[calc(100vh-16rem)] items-center py-20">
+    <div className="max-w-lg">
+      <span className="eyebrow">Erreur 404</span>
+      <h1 className="mt-3">Cette page n'existe pas</h1>
+      <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+        Le lien est peut-être erroné, ou le document a été retiré par son auteur.
+      </p>
+
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Button asChild size="lg">
+          <Link to="/">Retour à l'accueil</Link>
         </Button>
       </div>
-      </div>
-    </PageWrapper>
-  );
-};
+
+      <ul className="mt-10 space-y-2 border-t border-border pt-6 text-sm">
+        {SUGGESTIONS.map(({ to, label }) => (
+          <li key={to}>
+            <Link to={to} className="link-underline">
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+);
 
 export default NotFound;

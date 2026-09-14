@@ -1,53 +1,84 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="AoLCeCzlzVjIRUD6mc2gl9FBuypSCvo5NhRxVJTNC2w" />
 
     <!-- Primary SEO -->
-    <title>RabaNet | Share Courses, Exercises & Educational Resources</title>
-    <meta name="description" content="RabaNet is a modern educational platform where teachers, students, and learners can share, discover, and download courses, exercises, tests, PDFs, videos, and learning resources." />
-    <meta name="keywords" content="RabaNet, education platform, share courses, exercises, corrected exercises, online learning, educational resources, teachers, students, PDF courses, academic documents" />
-    <meta name="author" content="RabaNet Team" />
+    <title>SynerZam — Partagez et trouvez des cours et exercices corrigés</title>
+    <meta name="description" content="SynerZam est la bibliothèque partagée des enseignants et des élèves : déposez, trouvez et téléchargez des cours, des exercices corrigés et des sujets en PDF, image, audio ou document." />
+    <meta name="keywords" content="SynerZam, cours en ligne, exercices corrigés, ressources pédagogiques, partage de documents, PDF, révisions, enseignants, élèves" />
+    <meta name="author" content="SynerZam" />
     <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="https://rabanet.vercel.app/" />
+    <link rel="canonical" href="https://synerzam.vercel.app/" />
 
-    <link rel="icon" href="/logo.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap"
+      rel="stylesheet"
+    />
+
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- Open Graph (Facebook, LinkedIn) -->
-    <meta property="og:title" content="RabaNet | Educational Resource Sharing Platform" />
-    <meta property="og:description" content="Discover, share, and download courses, exercises, tests, PDFs, videos, and educational resources on RabaNet." />
+    <meta property="og:title" content="SynerZam — La bibliothèque partagée des cours et exercices" />
+    <meta property="og:description" content="Déposez, trouvez et téléchargez des cours et exercices corrigés partagés par des enseignants et des élèves." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://rabanet.vercel.app/" />
-    <meta property="og:image" content="https://rabanet.vercel.app/logo.png" />
-    <meta property="og:site_name" content="RabaNet" />
+    <meta property="og:url" content="https://synerzam.vercel.app/" />
+    <meta property="og:image" content="https://synerzam.vercel.app/logo.png" />
+    <meta property="og:site_name" content="SynerZam" />
+    <meta property="og:locale" content="fr_FR" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="RabaNet | Share & Discover Educational Resources" />
-    <meta name="twitter:description" content="A collaborative platform for teachers and students to share and download courses, exercises, and learning materials." />
-    <meta name="twitter:image" content="https://rabanet.vercel.app/logo.png" />
+    <meta name="twitter:title" content="SynerZam — La bibliothèque partagée des cours et exercices" />
+    <meta name="twitter:description" content="Déposez, trouvez et téléchargez des cours et exercices corrigés partagés par des enseignants et des élèves." />
+    <meta name="twitter:image" content="https://synerzam.vercel.app/logo.png" />
 
     <!-- Structured Data (SEO Advanced) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "name": "RabaNet",
-        "url": "https://rabanet.vercel.app/",
-        "description": "Educational platform for sharing courses, exercises, tests, PDFs, videos, and academic resources.",
+        "name": "SynerZam",
+        "url": "https://synerzam.vercel.app/",
+        "description": "Bibliothèque partagée de cours et d'exercices corrigés pour enseignants et élèves.",
+        "inLanguage": "fr",
         "publisher": {
           "@type": "Organization",
-          "name": "RabaNet",
+          "name": "SynerZam",
           "logo": {
             "@type": "ImageObject",
-            "url": "https://rabanet.vercel.app/logo.png"
+            "url": "https://synerzam.vercel.app/logo.png"
           }
         }
       }
     </script>
 
+    <!--
+      Couleur d'accent choisie par le visiteur, posée avant le premier rendu.
+      Sans cela la page s'affiche un instant en terracotta, puis bascule.
+      Les valeurs sont écrites par src/lib/accents.ts (clé rabanet-accent-vars).
+    -->
+    <script>
+      (function () {
+        try {
+          var vars = JSON.parse(localStorage.getItem('rabanet-accent-vars') || 'null');
+          if (!vars) return;
+          var theme = localStorage.getItem('theme');
+          var dark = theme === 'dark' ||
+            (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var set = dark ? vars.dark : vars.light;
+          for (var key in set) document.documentElement.style.setProperty(key, set[key]);
+        } catch (e) {}
+      })();
+    </script>
   </head>
 
   <body>
