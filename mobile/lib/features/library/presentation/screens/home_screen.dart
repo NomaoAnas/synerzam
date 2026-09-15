@@ -14,6 +14,7 @@ import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
+import 'package:synerzam/features/updates/presentation/update_banner.dart';
 
 /// Accueil : un mot selon l'heure, la recherche, les nouveautés, puis les
 /// quatre familles de documents, les sujets, les ouvrages et les matières.
@@ -49,6 +50,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            const SliverToBoxAdapter(child: UpdateBanner()),
             SliverToBoxAdapter(child: _Hero(firstName: user?.firstName, documents: documents)),
             if (documents != null) ...[
               if (documents.isNotEmpty)

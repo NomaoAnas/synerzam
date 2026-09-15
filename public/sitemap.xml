@@ -175,6 +175,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://synerzam.vercel.app/application</loc>
+    <lastmod>2026-09-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://synerzam.vercel.app/contact</loc>
     <lastmod>2026-09-03</lastmod>
     <changefreq>yearly</changefreq>

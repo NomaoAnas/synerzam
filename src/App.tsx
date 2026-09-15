@@ -29,6 +29,7 @@ import SearchResults from "./pages/SearchResults";
 import Contact from "./pages/Contact";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
+import AndroidApp from "./pages/AndroidApp";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -98,6 +99,7 @@ const App = () => {
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/terms" element={<Terms />} />
+                    <Route path="/application" element={<AndroidApp />} />
 
                     {/* Routes nécessitant une connexion */}
                     <Route element={<ProtectedRoute />}>

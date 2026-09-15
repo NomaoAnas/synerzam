@@ -1,0 +1,71 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:synerzam/app/di.dart';
+import 'package:synerzam/core/presentation/launch.dart';
+import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/features/updates/domain/entities/app_release.dart';
+
+/// Version plus récente que celle installée, vérifiée une fois par lancement.
+final availableUpdateProvider = FutureProvider<AppRelease?>((ref) => ref.watch(checkForUpdateProvider).call());
+
+/// « Nouvelle version disponible » : ouvre la page de téléchargement. Masqué
+/// jusqu'au prochain lancement si l'utilisateur le ferme.
+class UpdateBanner extends ConsumerStatefulWidget {
+  const UpdateBanner({super.key});
+
+  @override
+  ConsumerState<UpdateBanner> createState() => _UpdateBannerState();
+}
+
+class _UpdateBannerState extends ConsumerState<UpdateBanner> {
+  bool _dismissed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final release = ref.watch(availableUpdateProvider).value;
+    if (release == null || _dismissed) return const SizedBox.shrink();
+
+    final colors = context.colors;
+    final onInk = colors.inkForeground;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+      child: Material(
+        color: colors.ink,
+        borderRadius: BorderRadius.circular(Radii.lg),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+          child: Row(
+            children: [
+              Icon(Icons.system_update_rounded, color: onInk),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Nouvelle version ${release.version}', style: context.text.titleSmall?.copyWith(color: onInk)),
+                    Text(
+                      release.notes.isEmpty ? 'Installez-la par-dessus : vos données sont conservées.' : release.notes,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(color: onInk.withValues(alpha: .75)),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () => openExternal(context, release.url),
+                style: TextButton.styleFrom(foregroundColor: onInk),
+                child: const Text('Mettre à jour'),
+              ),
+              IconButton(
+                tooltip: 'Plus tard',
+                onPressed: () => setState(() => _dismissed = true),
+                icon: Icon(Icons.close_rounded, size: 18, color: onInk.withValues(alpha: .7)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

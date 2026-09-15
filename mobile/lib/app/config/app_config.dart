@@ -18,4 +18,12 @@ class AppConfig {
   static const webBaseUrl = String.fromEnvironment('WEB_BASE_URL', defaultValue: 'https://synerzam.vercel.app');
 
   static const contactEmail = 'synerzam@gmail.com';
+
+  /// Version installée : doit suivre `version:` dans pubspec.yaml (un test y veille).
+  static const appVersion = '1.0.1';
+  static const buildNumber = 2;
+
+  /// Fiche de la dernière version publiée, et page où la télécharger.
+  static const releaseManifestUrl = 'https://synerzam.web.app/version.json';
+  static const downloadPageUrl = '$webBaseUrl/application';
 }
