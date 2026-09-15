@@ -15,6 +15,8 @@ dist-ssr
 # du dépôt public synerzam-android, la fiche version.json sur synerzam.web.app.
 distribution/*.apk
 distribution/version.json
+# Cache local des déploiements Firebase
+.firebase/
 *.local
 
 # Editor directories and files
