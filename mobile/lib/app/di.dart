@@ -38,6 +38,9 @@ import 'package:synerzam/features/studio/domain/repositories/document_picker.dar
 import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
 import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
 import 'package:synerzam/features/studio/domain/usecases/studio_usecases.dart';
+import 'package:synerzam/features/updates/data/repositories/http_release_repository.dart';
+import 'package:synerzam/features/updates/domain/repositories/release_repository.dart';
+import 'package:synerzam/features/updates/domain/usecases/check_for_update.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /* ------------------------------------------------------------------
@@ -137,6 +140,10 @@ final preferencesRepositoryProvider = Provider<PreferencesRepository>(
   (ref) => PreferencesRepositoryImpl(ref.watch(sharedPreferencesProvider)),
 );
 
+final releaseRepositoryProvider = Provider<ReleaseRepository>(
+  (ref) => HttpReleaseRepository(ref.watch(dioProvider), AppConfig.releaseManifestUrl),
+);
+
 /* ------------------------------------------------------------------
    Cas d'usage
    ------------------------------------------------------------------ */
@@ -164,6 +171,9 @@ final completeProfileProvider = Provider((ref) => CompleteProfile(ref.watch(auth
 final sendPasswordResetProvider = Provider((ref) => SendPasswordReset(ref.watch(authRepositoryProvider)));
 final signOutProvider = Provider((ref) => SignOut(ref.watch(authRepositoryProvider)));
 final getUserProfileProvider = Provider((ref) => GetUserProfile(ref.watch(userRepositoryProvider)));
+final checkForUpdateProvider = Provider(
+  (ref) => CheckForUpdate(ref.watch(releaseRepositoryProvider), installedBuild: AppConfig.buildNumber),
+);
 
 final getMyDocumentsProvider = Provider((ref) => GetMyDocuments(ref.watch(publicationRepositoryProvider)));
 final updateDocumentProvider = Provider((ref) => UpdateDocument(ref.watch(publicationRepositoryProvider)));

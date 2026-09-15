@@ -88,7 +88,7 @@ class AccountScreen extends ConsumerWidget {
                 const ListTile(
                   leading: Icon(Icons.info_outline_rounded),
                   title: Text('Version'),
-                  trailing: Text('1.0.0'),
+                  trailing: Text(AppConfig.appVersion),
                 ),
               ],
             ),

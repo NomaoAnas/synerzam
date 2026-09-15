@@ -10,6 +10,10 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+
+# APK publiés sur synerzam.web.app par scripts/publier-android.ps1 : trop
+# lourds pour le dépôt. La fiche version.json, elle, est suivie.
+distribution/*.apk
 *.local
 
 # Editor directories and files

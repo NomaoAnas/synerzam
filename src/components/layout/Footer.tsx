@@ -16,6 +16,7 @@ const RESOURCES = [
   { to: '/contact', label: 'Contact' },
   { to: '/privacy', label: 'Confidentialité' },
   { to: '/terms', label: "Conditions d'utilisation" },
+  { to: '/application', label: 'Application Android' },
 ];
 
 const FOOTER_DISCIPLINES = DISCIPLINES.filter((d) => d.value !== 'autre').slice(0, 8);
