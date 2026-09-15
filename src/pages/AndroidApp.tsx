@@ -4,12 +4,18 @@ import { Download, RefreshCw, ShieldCheck, Smartphone, type LucideIcon } from 'l
 import { Button } from '@/components/ui/button';
 import { BrandMark } from '@/components/common/BrandMark';
 
-/** Où vivent les APK et leur fiche de version, publiés par scripts/publier-android.ps1. */
-const RELEASES = 'https://synerzam.web.app';
+/**
+ * Publiés par scripts/publier-android.ps1 : la fiche de version sur Firebase
+ * Hosting, les APK dans les versions du dépôt public synerzam-android. Le lien
+ * « latest » mène toujours à la dernière version.
+ */
+const MANIFEST_URL = 'https://synerzam.web.app/version.json';
+const DOWNLOADS = 'https://github.com/BosseKing/synerzam-android/releases/latest/download';
 
 interface ApkFile {
   name: string;
   size: number;
+  url?: string;
 }
 
 interface Manifest {
@@ -53,7 +59,7 @@ const AndroidApp = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`${RELEASES}/version.json`, { cache: 'no-store', signal: controller.signal })
+    fetch(MANIFEST_URL, { cache: 'no-store', signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then(setManifest)
       .catch(() => undefined);
@@ -91,7 +97,7 @@ const AndroidApp = () => {
             </div>
 
             <Button asChild size="lg" className="mt-6 w-full rounded-full sm:w-auto">
-              <a href={`${RELEASES}/${recent?.name ?? 'synerzam.apk'}`} download>
+              <a href={recent?.url ?? `${DOWNLOADS}/synerzam.apk`}>
                 <Download className="h-5 w-5" aria-hidden />
                 Télécharger l’application
                 {megabytes(recent?.size) && (
@@ -101,11 +107,7 @@ const AndroidApp = () => {
             </Button>
             <p className="mt-3 text-sm text-muted-foreground">
               Téléphone ancien ou d’entrée de gamme, et l’installation échoue ?{' '}
-              <a
-                href={`${RELEASES}/${legacy?.name ?? 'synerzam-anciens.apk'}`}
-                download
-                className="link-underline font-medium text-foreground"
-              >
+              <a href={legacy?.url ?? `${DOWNLOADS}/synerzam-anciens.apk`} className="link-underline font-medium text-foreground">
                 Prenez la version compatible{megabytes(legacy?.size) ? ` (${megabytes(legacy?.size)})` : ''}
               </a>
               .

@@ -11,9 +11,10 @@ node_modules
 dist
 dist-ssr
 
-# APK publiés sur synerzam.web.app par scripts/publier-android.ps1 : trop
-# lourds pour le dépôt. La fiche version.json, elle, est suivie.
+# Produits par scripts/publier-android.ps1 : les APK partent dans les versions
+# du dépôt public synerzam-android, la fiche version.json sur synerzam.web.app.
 distribution/*.apk
+distribution/version.json
 *.local
 
 # Editor directories and files
