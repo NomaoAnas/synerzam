@@ -13,10 +13,14 @@ const AUTH_PAGES = ['/login', '/register'];
 /** Le studio est une application à part : il porte sa propre coquille. */
 const STUDIO_PATHS = ['/studio', '/dashboard'];
 
+/** Pages autonomes, présentées comme un site à part : ni barre, ni rubriques. */
+const STANDALONE_PATHS = ['/application'];
+
 export const Layout = ({ children }: LayoutProps) => {
   const location = useLocation();
   const isStudio = STUDIO_PATHS.some((path) => location.pathname.startsWith(path));
   const isAuth = AUTH_PAGES.includes(location.pathname);
+  const isStandalone = STANDALONE_PATHS.includes(location.pathname);
 
   // Remonter en haut à chaque page, sans défilement animé qui ferait traîner
   // la navigation.
@@ -24,8 +28,9 @@ export const Layout = ({ children }: LayoutProps) => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [location.pathname]);
 
-  // Ni barre publique, ni rubriques, ni pied de page dans le studio
-  if (isStudio) return <>{children}</>;
+  // Ni barre publique, ni rubriques, ni pied de page dans le studio et les
+  // pages autonomes : elles portent leur propre coquille.
+  if (isStudio || isStandalone) return <>{children}</>;
 
   return (
     <div className="flex min-h-screen flex-col">
