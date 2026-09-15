@@ -9,6 +9,7 @@ import {
   Palette,
   Search,
   Settings as SettingsIcon,
+  Smartphone,
   Upload,
   User as UserIcon,
   X,
@@ -150,6 +151,14 @@ export const Navbar = () => {
             <Search className="h-[1.15rem] w-[1.15rem]" aria-hidden />
           </Link>
 
+          <Button asChild variant="outline" size="sm" className="mr-1 hidden h-9 rounded-full px-3.5 lg:inline-flex">
+            <Link to="/application">
+              <Smartphone className="h-4 w-4" aria-hidden />
+              <span className="xl:hidden">Application</span>
+              <span className="hidden xl:inline">Télécharger l’application</span>
+            </Link>
+          </Button>
+
           {/* Réglages d'affichage : ouverts à tous, connecté ou non */}
           <Popover>
             <PopoverTrigger asChild>
@@ -267,6 +276,14 @@ export const Navbar = () => {
                 {label}
               </Link>
             ))}
+
+            <Link
+              to="/application"
+              className="mt-2 flex items-center gap-3 rounded-md px-3 py-3 text-sm font-semibold text-primary hover:bg-muted"
+            >
+              <Smartphone className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+              Télécharger l’application
+            </Link>
 
             <div className="mt-2 space-y-4 border-t border-border pt-4">
               <div className="flex items-center justify-between px-3">

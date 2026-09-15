@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { collection, getCountFromServer } from 'firebase/firestore';
-import { ArrowRight, BookOpen, Compass, Upload } from 'lucide-react';
+import { ArrowRight, BookOpen, Compass, Smartphone, Upload } from 'lucide-react';
 import { db } from '@/services/firebase';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
@@ -14,6 +14,7 @@ import { ExerciseCard } from '@/components/cards/ExerciseCard';
 import { ContentCardSkeleton } from '@/components/common/ContentCardSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/button';
+import { BrandMark } from '@/components/common/BrandMark';
 import { DISCIPLINES } from '@/lib/content';
 import { buildDisciplineGroups, groupTotal } from '@/lib/disciplineGroups';
 import { isExam } from '@/lib/exams';
@@ -240,6 +241,26 @@ const Index = () => {
             <DisciplineShelf groups={groups.slice(0, HOME_DISCIPLINES)} />
           </section>
         )}
+
+        {/* L'application Android */}
+        <section className="flex flex-col items-start gap-5 rounded-2xl border border-border bg-surface p-6 sm:flex-row sm:items-center md:p-8">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl border border-border bg-card">
+            <BrandMark className="h-10 w-10" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg md:text-xl">SynerZam dans votre poche</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              L’application Android : toute la bibliothèque, votre compte et votre bibliothèque personnelle sur votre
+              téléphone.
+            </p>
+          </div>
+          <Button asChild className="rounded-full">
+            <Link to="/application">
+              <Smartphone className="h-4 w-4" aria-hidden />
+              Télécharger l’application
+            </Link>
+          </Button>
+        </section>
 
         {/* Invitation à contribuer */}
         <section className="overflow-hidden rounded-2xl bg-ink px-6 py-10 text-ink-foreground md:px-12 md:py-14">
