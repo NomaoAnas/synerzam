@@ -1,35 +1,39 @@
 import { useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { DocumentThumb } from '@/components/documents/DocumentThumb';
+import { Shelf, ShelfItem } from '@/components/documents/Shelf';
+import { CourseCard } from '@/components/cards/CourseCard';
+import { ExerciseCard } from '@/components/cards/ExerciseCard';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
-import { getDiscipline } from '@/lib/content';
-import { examLabel, exercisePath, isExam } from '@/lib/exams';
-import { bookLabel, coursePath, isBook } from '@/lib/books';
-import { resolveThumbnail } from '@/lib/thumbnails';
+import { isExam } from '@/lib/exams';
 import type { Course, Exercise } from '@/types';
-import { cn } from '@/lib/utils';
 
 interface SimilarDocumentsProps {
   kind: 'course' | 'exercise';
-  /** Exercices : proposer des exercices ou des sujets. Cours : des cours ou des ouvrages. */
+  /** Exercices : des exercices ou des sujets. Cours : des cours ou des ouvrages. */
   variant?: 'exercise' | 'exam' | 'course' | 'book';
   discipline?: string;
-  /** Le document affiché, à exclure de la liste. */
+  /** Le document affiché, à exclure du rayon. */
   excludeId: string;
   limit?: number;
 }
 
+const HEADINGS = {
+  course: 'À lire aussi',
+  book: 'Autres ouvrages',
+  exercise: 'Autres exercices',
+  exam: 'Autres sujets',
+};
+
 /**
- * « Documents similaires » : même matière d'abord, puis le reste du fonds,
- * pour qu'une lecture en appelle une autre.
+ * Rayon de fin de fiche : même matière d'abord, puis le reste du fonds, pour
+ * qu'une lecture en appelle une autre.
  */
 export const SimilarDocuments = ({
   kind,
-  variant = 'exercise',
+  variant = kind === 'course' ? 'course' : 'exercise',
   discipline,
   excludeId,
-  limit = 6,
+  limit = 12,
 }: SimilarDocumentsProps) => {
   const { courses, books, fetchPublicCourses } = useCourseStore();
   const { exercises, fetchPublicExercises } = useExerciseStore();
@@ -54,61 +58,13 @@ export const SimilarDocuments = ({
 
   if (items.length === 0) return null;
 
-  const heading =
-    kind === 'exercise' && variant === 'exam'
-      ? 'Autres sujets'
-      : kind === 'course' && variant === 'book'
-        ? 'Autres ouvrages'
-        : 'Documents similaires';
-
   return (
-    <section aria-labelledby="documents-similaires">
-      <h2 id="documents-similaires" className="font-sans text-sm font-semibold">
-        {heading}
-      </h2>
-      <ul className="mt-4 space-y-4">
-        {items.map((doc) => {
-          const subject = getDiscipline(doc.discipline);
-          const badge =
-            kind === 'exercise'
-              ? isExam(doc as Exercise)
-                ? examLabel((doc as Exercise).exam)
-                : undefined
-              : isBook(doc as Course)
-                ? bookLabel((doc as Course).book)
-                : undefined;
-          const href = kind === 'course' ? coursePath(doc as Course) : exercisePath(doc as Exercise);
-          return (
-            <li key={doc.id}>
-              <Link to={href} className="group flex gap-3 rounded-sm">
-                <DocumentThumb
-                  title={doc.title}
-                  discipline={doc.discipline}
-                  fileType={doc.typeFile}
-                  thumbnail={resolveThumbnail(doc)}
-                  examLabel={badge}
-                  className="w-16 shrink-0 rounded-[3px] border border-border shadow-warm transition-shadow group-hover:shadow-warm-md"
-                />
-                <span className="min-w-0 pt-0.5">
-                  {badge && (
-                    <span className="mb-0.5 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {badge}
-                    </span>
-                  )}
-                  <span className="line-clamp-2 text-sm font-semibold leading-snug transition-colors group-hover:text-primary">
-                    {doc.title}
-                  </span>
-                  <span className="mt-1 block truncate text-xs text-muted-foreground">{doc.teacherName}</span>
-                  <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className={cn('h-2 w-2 shrink-0 rounded-full', subject.solid)} aria-hidden />
-                    {subject.label}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <Shelf title={HEADINGS[variant]}>
+      {items.map((doc) => (
+        <ShelfItem key={doc.id}>
+          {kind === 'course' ? <CourseCard course={doc as Course} /> : <ExerciseCard exercise={doc as Exercise} />}
+        </ShelfItem>
+      ))}
+    </Shelf>
   );
 };

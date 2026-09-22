@@ -1,155 +1,136 @@
 import { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Download, Flag, Heart, Lock, Share2 } from 'lucide-react';
+import { Download, ExternalLink, Flag, Heart, Lock, MoreHorizontal, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatDate, getDiscipline, getFileType } from '@/lib/content';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { formatCount } from '@/lib/content';
 import { cn } from '@/lib/utils';
 
 interface DocumentActionsProps {
-  /** Faux tant que le code d'invitation n'a pas été saisi. */
+  /** Faux tant que le code d'accès n'a pas été saisi. */
   canAccess: boolean;
   isPrivate?: boolean;
   isDownloadable?: boolean;
   isLiked?: boolean;
+  likes?: number;
   onUnlock: () => void;
   onDownload: () => void;
   onLike: () => void;
   /** Absent pour un document personnel : il ne se partage pas. */
   onShare?: () => void;
+  /** Ouvrir le fichier dans un nouvel onglet, si la liseuse ne l'affiche pas. */
+  onOpen?: () => void;
   onReport?: () => void;
 }
 
-/** Barre d'actions d'une fiche. Télécharger passe en premier : c'est le geste attendu. */
+/**
+ * Actions d'une fiche : un geste principal (télécharger, ou saisir le code),
+ * deux secondaires, et le reste rangé dans « ⋯ ».
+ */
 export const DocumentActions = ({
   canAccess,
   isPrivate,
   isDownloadable,
   isLiked,
+  likes = 0,
   onUnlock,
   onDownload,
   onLike,
   onShare,
+  onOpen,
   onReport,
 }: DocumentActionsProps) => (
   <>
     {!canAccess && isPrivate ? (
-      <Button onClick={onUnlock} className="rounded-full px-5">
+      <Button onClick={onUnlock} className="h-11 rounded-full px-6">
         <Lock className="h-4 w-4" aria-hidden />
         Saisir le code d'accès
       </Button>
     ) : isDownloadable ? (
-      <Button onClick={onDownload} className="rounded-full px-5">
+      <Button onClick={onDownload} className="h-11 rounded-full px-6">
         <Download className="h-4 w-4" aria-hidden />
         Télécharger
       </Button>
     ) : (
-      <span className="inline-flex h-10 items-center rounded-full bg-muted px-4 text-sm text-muted-foreground">
-        Téléchargement désactivé par l'auteur
+      <span className="inline-flex h-11 items-center rounded-full bg-muted px-4 text-sm text-muted-foreground">
+        Lecture en ligne seulement
       </span>
     )}
 
-    <Button variant="outline" onClick={onLike} aria-pressed={isLiked} className="rounded-full">
+    <Button
+      variant="outline"
+      onClick={onLike}
+      aria-pressed={isLiked}
+      aria-label={isLiked ? 'Retirer des favoris' : 'Aimer ce document'}
+      className="h-11 rounded-full px-4"
+    >
       <Heart className={cn('h-4 w-4', isLiked && 'fill-current text-primary')} aria-hidden />
-      {isLiked ? 'Aimé' : "J'aime"}
+      <span className="font-numeric">{formatCount(likes)}</span>
     </Button>
 
     {onShare && (
-    <Button variant="outline" onClick={onShare} className="rounded-full">
-      <Share2 className="h-4 w-4" aria-hidden />
-      Partager
-    </Button>
+      <Button variant="outline" size="icon" onClick={onShare} aria-label="Partager" className="h-11 w-11 rounded-full">
+        <Share2 className="h-4 w-4" aria-hidden />
+      </Button>
     )}
 
-    {onReport && (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={onReport}
-      aria-label="Signaler ce document"
-      title="Signaler ce document"
-      className="rounded-full text-muted-foreground hover:text-destructive"
-    >
-      <Flag className="h-4 w-4" aria-hidden />
-    </Button>
+    {(onOpen || onReport) && (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Plus d'actions" className="h-11 w-11 rounded-full">
+            <MoreHorizontal className="h-5 w-5" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-60">
+          {onOpen && (
+            <DropdownMenuItem onClick={onOpen}>
+              <ExternalLink className="h-4 w-4" aria-hidden />
+              Ouvrir dans un nouvel onglet
+            </DropdownMenuItem>
+          )}
+          {onReport && (
+            <DropdownMenuItem onClick={onReport} className="text-destructive focus:text-destructive">
+              <Flag className="h-4 w-4" aria-hidden />
+              Signaler ce document
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
     )}
   </>
 );
 
-interface DocumentInfoProps {
-  sectionTo: string;
-  discipline?: string | null;
-  fileType?: string | null;
-  publishedAt?: string;
-  updatedAt?: string;
-  isDownloadable?: boolean;
-  isPrivate?: boolean;
-  /** Bibliothèque personnelle : visible par l'auteur seul. */
-  isPersonal?: boolean;
-  /** Lignes supplémentaires, après la matière (épreuve, année, session…). */
-  extraRows?: { label: string; value: ReactNode }[];
-  /** Encart supplémentaire, par exemple la correction d'un exercice. */
-  children?: ReactNode;
+export interface DocumentFact {
+  label: string;
+  value: ReactNode;
 }
 
-/** Fiche signalétique, dans la colonne de droite. */
-export const DocumentInfo = ({
-  sectionTo,
-  discipline,
-  fileType,
-  publishedAt,
-  updatedAt,
-  isDownloadable,
-  isPrivate,
-  isPersonal,
-  extraRows = [],
-  children,
-}: DocumentInfoProps) => {
-  const subject = getDiscipline(discipline);
-  const file = getFileType(fileType);
+interface DocumentAboutProps {
+  description?: string;
+  /** Quelques repères seulement : matière, épreuve ou auteur, format. */
+  facts: DocumentFact[];
+}
 
-  return (
-    <section className="rounded-xl border border-border bg-card p-5" aria-labelledby="infos-document">
-      <h2 id="infos-document" className="font-sans text-sm font-semibold">
-        À propos du document
-      </h2>
-      <dl className="mt-4 space-y-3 text-sm">
-        <Row label="Matière">
-          <Link
-            to={`${sectionTo}?discipline=${subject.value}`}
-            className="inline-flex items-center gap-1.5 hover:text-primary hover:underline"
-          >
-            <span className={cn('h-2 w-2 rounded-full', subject.solid)} aria-hidden />
-            {subject.label}
-          </Link>
-        </Row>
-        {extraRows.map(({ label, value }) => (
-          <Row key={label} label={label}>
-            {value}
-          </Row>
-        ))}
-        <Row label="Format">{file.label}</Row>
-        {publishedAt && <Row label="Publié">{formatDate(publishedAt)}</Row>}
-        {updatedAt && updatedAt !== publishedAt && <Row label="Mis à jour">{formatDate(updatedAt)}</Row>}
-        <Row label="Téléchargement">
-          {isDownloadable ? (
-            <span className="inline-flex items-center gap-1.5 text-success">
-              <Check className="h-3.5 w-3.5" aria-hidden />
-              Autorisé
-            </span>
-          ) : (
-            <span className="text-muted-foreground">Non autorisé</span>
-          )}
-        </Row>
-        <Row label="Accès">{isPersonal ? 'Vous seul' : isPrivate ? 'Sur code' : 'Public'}</Row>
-      </dl>
-      {children && <div className="mt-5 border-t border-border pt-5">{children}</div>}
-    </section>
-  );
-};
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex items-baseline justify-between gap-4">
-    <dt className="shrink-0 text-muted-foreground">{label}</dt>
-    <dd className="text-right font-medium">{children}</dd>
-  </div>
+/** « À propos » : la description, puis une rangée de repères. */
+export const DocumentAbout = ({ description, facts }: DocumentAboutProps) => (
+  <section aria-labelledby="a-propos">
+    <h2 id="a-propos" className="text-lg">
+      À propos
+    </h2>
+    {description && (
+      <p className="mt-3 max-w-3xl whitespace-pre-line leading-relaxed text-foreground/85">{description}</p>
+    )}
+    <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl border border-border p-5 sm:grid-cols-3 lg:grid-cols-4">
+      {facts.map(({ label, value }) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{label}</dt>
+          <dd className="mt-1 truncate text-sm font-semibold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  </section>
 );
