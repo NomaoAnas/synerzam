@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/brand_loader.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -38,7 +39,7 @@ class EditDocumentScreen extends ConsumerWidget {
           return _EditForm(document: document);
         },
         error: (error, _) => Scaffold(appBar: AppBar(), body: ErrorView(error: error)),
-        loading: () => Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator())),
+        loading: () => Scaffold(appBar: AppBar(), body: const BrandLoader()),
       );
 }
 

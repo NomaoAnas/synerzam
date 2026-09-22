@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/brand_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:synerzam/app/di.dart';
@@ -37,7 +38,7 @@ class ReaderScreen extends ConsumerWidget {
         appBar: AppBar(),
         body: documentAsync.hasError
             ? ErrorView(error: documentAsync.error!)
-            : const Center(child: CircularProgressIndicator()),
+            : const BrandLoader(),
       );
     }
 
@@ -59,7 +60,7 @@ class ReaderScreen extends ConsumerWidget {
       if (!correction.hasValue) {
         return Scaffold(
           appBar: AppBar(),
-          body: correction.hasError ? ErrorView(error: correction.error!) : const Center(child: CircularProgressIndicator()),
+          body: correction.hasError ? ErrorView(error: correction.error!) : const BrandLoader(),
         );
       }
       media = correction.value?.media;
@@ -273,7 +274,7 @@ class _MediaPlayerState extends State<_MediaPlayer> {
           return const ErrorView(error: UnknownFailure('Ce média ne peut pas être lu.'));
         }
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return const BrandLoader();
         }
         return Column(
           children: [

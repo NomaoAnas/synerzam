@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/brand_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synerzam/app/routes.dart';
@@ -69,7 +70,7 @@ class _PersonalLibraryScreenState extends ConsumerState<PersonalLibraryScreen> {
                 child: ErrorView(error: documents.error!, onRetry: () => ref.invalidate(myDocumentsProvider)),
               )
             else
-              const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator())),
+              const SliverFillRemaining(hasScrollBody: false, child: BrandLoader()),
             const SliverToBoxAdapter(child: SizedBox(height: 96)),
           ],
         ),
