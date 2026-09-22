@@ -9,6 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout/Layout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { BootScreen } from "@/components/common/BootScreen";
 import { useAuthStore } from "@/store/authStore";
 import { viewSyncService } from "@/services/viewSyncService";
 
@@ -66,18 +67,7 @@ const App = () => {
             <Toaster />
             <Sonner />
             {!initialized ? (
-              <div
-                className="grid min-h-screen place-items-center bg-background"
-                role="status"
-                aria-live="polite"
-              >
-                <div className="flex flex-col items-center gap-3">
-                  <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
-                  <span className="text-sm text-muted-foreground">
-                    Chargement…
-                  </span>
-                </div>
-              </div>
+              <BootScreen />
             ) : (
               <BrowserRouter>
                 <Layout>

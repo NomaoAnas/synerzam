@@ -7,7 +7,7 @@ import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
 import { DocumentHeader } from '@/components/detail/DocumentHeader';
-import { DocumentActions, DocumentInfo } from '@/components/detail/DocumentPanels';
+import { DocumentAbout, DocumentActions, type DocumentFact } from '@/components/detail/DocumentPanels';
 import { SimilarDocuments } from '@/components/detail/SimilarDocuments';
 import { DetailSkeleton } from '@/components/detail/DetailSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -18,9 +18,14 @@ import { trackView } from '@/services/viewService';
 import { viewSyncService } from '@/services/viewSyncService';
 import { openDocument, downloadDocument, shareCurrentPage } from '@/lib/documentActions';
 import { bookLabel, getBookType, isBook } from '@/lib/books';
+import { getDiscipline, getFileType } from '@/lib/content';
 import type { CourseStatistics } from '@/types';
 
-/** Fiche d'un cours ou d'un ouvrage : même collection, vocabulaire adapté. */
+/**
+ * Fiche d'un cours ou d'un ouvrage, sur une seule colonne : l'en-tête et le
+ * geste attendu, le document en grand, quelques repères, puis de quoi
+ * continuer à lire.
+ */
 const CourseDetail = () => {
   const { id } = useParams();
   const { user } = useAuthStore();
@@ -73,16 +78,27 @@ const CourseDetail = () => {
   const isOwner = user?.id === course.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
+  const subject = getDiscipline(course.discipline);
 
-  const bookRows =
-    book && course.book
+  const facts: DocumentFact[] = [
+    {
+      label: 'Matière',
+      value: (
+        <Link to={`${sectionTo}?discipline=${subject.value}`} className="hover:text-primary hover:underline">
+          {subject.label}
+        </Link>
+      ),
+    },
+    ...(book && course.book
       ? [
           { label: 'Type', value: getBookType(course.book.type).label },
           ...(course.book.author ? [{ label: 'Auteur', value: course.book.author }] : []),
           ...(course.book.publisher ? [{ label: 'Éditeur', value: course.book.publisher }] : []),
           ...(course.book.year ? [{ label: 'Année', value: <span className="font-numeric">{course.book.year}</span> }] : []),
         ]
-      : [];
+      : []),
+    { label: 'Format', value: getFileType(course.typeFile).label },
+  ];
 
   const handleCodeSubmit = (code: string) => {
     if (code === course.invitationCode) {
@@ -104,10 +120,7 @@ const CourseDetail = () => {
       return;
     }
     const ok = await downloadDocument(course, course.title);
-    if (ok) {
-      incrementDownloadCount(course.id);
-      setStatistics((current) => (current ? { ...current, downloadCount: current.downloadCount + 1 } : current));
-    }
+    if (ok) incrementDownloadCount(course.id);
   };
 
   const handleMediaDownload = (url: string, name: string) => {
@@ -139,105 +152,75 @@ const CourseDetail = () => {
   };
 
   return (
-    <div className="page-container py-6 md:py-8">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <div className="min-w-0">
-          <DocumentHeader
-            sectionTo={sectionTo}
-            sectionLabel={book ? 'Ouvrages' : 'Cours'}
-            title={course.title}
-            discipline={course.discipline}
-            fileType={course.typeFile}
-            publishedAt={course.publishedAt || course.createdAt}
-            isPrivate={isPrivate}
-            isPersonal={isPersonal}
-            examLabel={book ? bookLabel(course.book) : undefined}
-            authorId={course.teacherId}
-            authorName={course.teacherName}
-            authorAvatar={course.teacherAvatar}
-            views={statistics?.viewsCount}
-            downloads={statistics?.downloadCount}
-            likes={statistics?.likeCount}
-            actions={
-              <DocumentActions
-                canAccess={canAccess}
-                isPrivate={isPrivate}
-                isDownloadable={course.isDownloadable}
-                isLiked={isLiked}
-                onUnlock={() => setCodeModalOpen(true)}
-                onDownload={handleDownload}
-                onLike={handleLike}
-                onShare={isPersonal ? undefined : () => shareCurrentPage(course.title, course.description)}
-                onReport={isPersonal ? undefined : () => setReportOpen(true)}
-              />
-            }
-          />
+    <div className="page-container py-6 md:py-10">
+      <article className="mx-auto max-w-5xl">
+        <DocumentHeader
+          sectionTo={sectionTo}
+          sectionLabel={book ? 'Ouvrages' : 'Cours'}
+          title={course.title}
+          discipline={course.discipline}
+          publishedAt={course.publishedAt || course.createdAt}
+          isPrivate={isPrivate}
+          isPersonal={isPersonal}
+          badge={book ? bookLabel(course.book) : undefined}
+          badgeKind="book"
+          authorId={course.teacherId}
+          authorName={course.teacherName}
+          authorAvatar={course.teacherAvatar}
+          views={statistics?.viewsCount}
+          actions={
+            <DocumentActions
+              canAccess={canAccess}
+              isPrivate={isPrivate}
+              isDownloadable={course.isDownloadable}
+              isLiked={isLiked}
+              likes={statistics?.likeCount}
+              onUnlock={() => setCodeModalOpen(true)}
+              onDownload={handleDownload}
+              onLike={handleLike}
+              onShare={isPersonal ? undefined : () => shareCurrentPage(course.title, course.description)}
+              onOpen={canAccess ? () => openDocument(course) : undefined}
+              onReport={isPersonal ? undefined : () => setReportOpen(true)}
+            />
+          }
+        />
 
-          {/* La liseuse : le document posé sur un fond gris, comme sur une table */}
-          <div className="mt-7 rounded-xl bg-surface p-3 sm:p-5">
-            {canAccess ? (
-              <MediaDisplay
-                mediaItems={course.mediaItems}
-                externalLinks={course.externalLinks}
-                youtubeLinks={course.youtubeLinks}
-                mediaUrls={course.mediaUrls}
-                isDownloadable={course.isDownloadable}
-                canAccess={canAccess}
-                onDownload={handleMediaDownload}
-              />
-            ) : (
-              <EmptyState
-                icon={Lock}
-                title="Document réservé"
-                description="Ce document n'est accessible qu'avec le code communiqué par son auteur."
-                action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
-                className="border-none bg-transparent"
-              />
-            )}
-          </div>
-
-          {course.description && (
-            <section className="mt-10 max-w-3xl" aria-labelledby="description-document">
-              <h2 id="description-document" className="text-lg">
-                Description
-              </h2>
-              <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground/85">
-                {course.description}
-              </p>
-            </section>
-          )}
-
-          {canAccess && (
-            <p className="mt-8 text-sm text-muted-foreground">
-              Le document ne s'affiche pas ?{' '}
-              <button onClick={() => openDocument(course)} className="link-underline">
-                Ouvrez-le dans un nouvel onglet
-              </button>
-              .
-            </p>
+        {/* Le document, posé sur un fond gris comme sur une table */}
+        <div className="mt-8 rounded-2xl border border-border bg-surface p-2 sm:p-4">
+          {canAccess ? (
+            <MediaDisplay
+              mediaItems={course.mediaItems}
+              externalLinks={course.externalLinks}
+              youtubeLinks={course.youtubeLinks}
+              mediaUrls={course.mediaUrls}
+              isDownloadable={course.isDownloadable}
+              canAccess={canAccess}
+              onDownload={handleMediaDownload}
+            />
+          ) : (
+            <EmptyState
+              icon={Lock}
+              title="Document réservé"
+              description="Ce document n'est accessible qu'avec le code communiqué par son auteur."
+              action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
+              className="border-none bg-transparent"
+            />
           )}
         </div>
 
-        <aside className="space-y-10">
-          <DocumentInfo
-            sectionTo={sectionTo}
-            discipline={course.discipline}
-            fileType={course.typeFile}
-            publishedAt={course.publishedAt || course.createdAt}
-            updatedAt={course.updatedAt}
-            isDownloadable={course.isDownloadable}
-            isPrivate={isPrivate}
-            isPersonal={isPersonal}
-            extraRows={bookRows}
-          />
+        <div className="mt-12">
+          <DocumentAbout description={course.description} facts={facts} />
+        </div>
+
+        <div className="mt-16">
           <SimilarDocuments
             kind="course"
             variant={book ? 'book' : 'course'}
             discipline={course.discipline}
             excludeId={course.id}
           />
-        </aside>
-      </div>
+        </div>
+      </article>
 
       <InvitationCodeModal
         isOpen={codeModalOpen}

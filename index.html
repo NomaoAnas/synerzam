@@ -62,10 +62,72 @@
         }
       }
     </script>
+    <!--
+      Thème posé avant le premier rendu : sans cela, la page s'affiche un
+      instant en clair avant de passer en sombre. Même clé que next-themes.
+    -->
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem('theme') || 'light';
+          var dark = theme === 'dark' ||
+            (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+
+    <!--
+      Écran d'ouverture, visible avant même le chargement du JavaScript, puis
+      repris à l'identique par src/components/common/BootScreen.tsx. Couleurs
+      recopiées des jetons de src/index.css : ce CSS s'applique avant lui.
+    -->
+    <style>
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #fff; color: hsl(222 24% 12%); font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
+      html.dark .boot { background: hsl(222 20% 8%); color: hsl(216 24% 94%); }
+      .boot-inner { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+      .boot-mark { position: relative; width: 76px; height: 76px; }
+      .boot-mark::before { content: ""; position: absolute; inset: -22px; border-radius: 50%; background: radial-gradient(circle, hsl(0 100% 24% / 0.18), transparent 70%); animation: boot-glow 2.4s ease-in-out infinite; }
+      html.dark .boot-mark::before { background: radial-gradient(circle, hsl(0 68% 62% / 0.22), transparent 70%); }
+      .boot-mark img { position: relative; width: 100%; height: 100%; object-fit: contain; animation: boot-breathe 2.4s ease-in-out infinite; }
+      .boot-logo-dark { display: none; }
+      html.dark .boot-logo-light { display: none; }
+      html.dark .boot-logo-dark { display: block; }
+      .boot-name { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+      .boot-pages { display: flex; align-items: flex-end; gap: 9px; height: 42px; }
+      .boot-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; width: 26px; height: 34px; padding: 6px 5px; border-radius: 3px; background: #fff; border: 1px solid hsl(216 18% 86%); box-shadow: 0 1px 2px hsl(222 30% 12% / 0.1); animation: boot-page 1.5s ease-in-out infinite; }
+      html.dark .boot-page { background: hsl(0 0% 94%); border-color: transparent; }
+      .boot-page:nth-child(2) { animation-delay: 0.18s; }
+      .boot-page:nth-child(3) { animation-delay: 0.36s; }
+      .boot-page span { display: block; height: 2px; border-radius: 2px; background: hsl(216 16% 84%); }
+      .boot-page span:first-child { width: 60%; background: hsl(0 100% 24%); }
+      .boot-caption { min-height: 18px; font-size: 13px; color: hsl(218 11% 41%); }
+      html.dark .boot-caption { color: hsl(216 11% 64%); }
+      @keyframes boot-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+      @keyframes boot-glow { 0%, 100% { opacity: 0.45; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.1); } }
+      @keyframes boot-page { 0%, 100% { transform: translateY(0); opacity: 0.55; } 40% { transform: translateY(-9px); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .boot *, .boot *::before { animation: none !important; } }
+    </style>
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status" aria-live="polite">
+        <div class="boot-inner">
+          <div class="boot-mark">
+            <img class="boot-logo-light" src="/logosansbg.png" alt="" />
+            <img class="boot-logo-dark" src="/logosansbg-dark.png" alt="" />
+          </div>
+          <div class="boot-name">SynerZam</div>
+          <div class="boot-pages" aria-hidden="true">
+            <div class="boot-page"><span></span><span></span><span></span><span></span></div>
+            <div class="boot-page"><span></span><span></span><span></span><span></span></div>
+            <div class="boot-page"><span></span><span></span><span></span><span></span></div>
+          </div>
+          <div class="boot-caption">Ouverture de la bibliothèque…</div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

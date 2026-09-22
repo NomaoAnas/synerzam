@@ -1,137 +1,84 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Download, Eye, GraduationCap, Heart, Lock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Eye, GraduationCap, Library, Lock } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { formatCount, formatDate, getDiscipline, getFileType, initials } from '@/lib/content';
+import { formatCount, formatDate, getDiscipline, initials } from '@/lib/content';
 import { cn } from '@/lib/utils';
 
 interface DocumentHeaderProps {
-  /** Section parente, pour le fil d'Ariane : « /courses » et « Cours ». */
+  /** Liste parente, pour le lien de retour : « /courses » et « Cours ». */
   sectionTo: string;
   sectionLabel: string;
   title: string;
   discipline?: string | null;
-  fileType?: string | null;
   publishedAt?: string;
   isPrivate?: boolean;
   /** Bibliothèque personnelle : visible par l'auteur seul. */
   isPersonal?: boolean;
   hasCorrection?: boolean;
-  /** Sujets d'examen : « Bac 2024 · Session principale ». */
-  examLabel?: string;
+  /** Sujets : « Bac 2024 · Session principale » ; ouvrages : « Dictionnaire · Larousse ». */
+  badge?: string;
+  badgeKind?: 'exam' | 'book';
   authorId: string;
   authorName: string;
   authorAvatar?: string;
   views?: number;
-  downloads?: number;
-  likes?: number;
-  /** Barre d'actions (télécharger, aimer, partager…), placée sous le titre. */
+  /** Télécharger, aimer, partager : juste sous le titre. */
   actions?: ReactNode;
 }
 
 /**
- * En-tête d'une fiche, à la manière des liseuses en ligne : fil d'Ariane,
- * titre, auteur et chiffres sur une ligne, puis les actions — le bouton de
- * téléchargement reste au-dessus de la ligne de flottaison, même sur mobile.
+ * En-tête d'une fiche, réduit à l'essentiel : d'où l'on vient, ce qu'est le
+ * document, qui l'a partagé, et le geste attendu. Le reste attend plus bas.
  */
 export const DocumentHeader = ({
   sectionTo,
   sectionLabel,
   title,
   discipline,
-  fileType,
   publishedAt,
   isPrivate,
   isPersonal,
   hasCorrection,
-  examLabel,
+  badge,
+  badgeKind = 'exam',
   authorId,
   authorName,
   authorAvatar,
   views = 0,
-  downloads = 0,
-  likes = 0,
   actions,
 }: DocumentHeaderProps) => {
   const subject = getDiscipline(discipline);
-  const file = getFileType(fileType);
-  const FileIcon = file.icon;
+  const BadgeIcon = badgeKind === 'book' ? Library : GraduationCap;
 
   return (
     <header>
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
-        <Link to="/" className="transition-colors hover:text-foreground">
-          Accueil
-        </Link>
-        <span aria-hidden>/</span>
-        <Link to={sectionTo} className="transition-colors hover:text-foreground">
-          {sectionLabel}
-        </Link>
-        <span aria-hidden>/</span>
+      <Link
+        to={sectionTo}
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden />
+        {sectionLabel}
+      </Link>
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <Link
           to={`${sectionTo}?discipline=${subject.value}`}
-          className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
         >
           <span className={cn('h-2 w-2 rounded-full', subject.solid)} aria-hidden />
           {subject.label}
         </Link>
-      </nav>
-
-      {examLabel && (
-        <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-ink-foreground">
-          <GraduationCap className="h-3.5 w-3.5" aria-hidden />
-          {examLabel}
-        </p>
-      )}
-
-      <h1 className={cn('max-w-4xl text-2xl leading-tight md:text-[2rem]', examLabel ? 'mt-2.5' : 'mt-3')}>{title}</h1>
-
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted-foreground">
-        <Link to={`/profile/${authorId}`} className="group flex items-center gap-2.5">
-          <Avatar className="h-8 w-8 border border-border">
-            <AvatarImage src={authorAvatar} alt="" />
-            <AvatarFallback className="bg-secondary text-[11px] font-semibold text-secondary-foreground">
-              {initials(authorName)}
-            </AvatarFallback>
-          </Avatar>
-          <span>
-            <span className="font-semibold text-foreground transition-colors group-hover:text-primary">{authorName}</span>
-            {publishedAt && (
-              <>
-                <span aria-hidden> · </span>
-                <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
-              </>
-            )}
+        {badge && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-ink-foreground">
+            <BadgeIcon className="h-3.5 w-3.5" aria-hidden />
+            {badge}
           </span>
-        </Link>
-
-        <span className="inline-flex items-center gap-1.5">
-          <FileIcon className="h-4 w-4" aria-hidden />
-          {file.label}
-        </span>
-
-        <dl className="flex items-center gap-4 font-numeric">
-          <div className="flex items-center gap-1.5" title="Consultations">
-            <Eye className="h-4 w-4" aria-hidden />
-            <dt className="sr-only">Consultations</dt>
-            <dd>{formatCount(views)}</dd>
-          </div>
-          <div className="flex items-center gap-1.5" title="Téléchargements">
-            <Download className="h-4 w-4" aria-hidden />
-            <dt className="sr-only">Téléchargements</dt>
-            <dd>{formatCount(downloads)}</dd>
-          </div>
-          <div className="flex items-center gap-1.5" title="Mentions j'aime">
-            <Heart className="h-4 w-4" aria-hidden />
-            <dt className="sr-only">Mentions j'aime</dt>
-            <dd>{formatCount(likes)}</dd>
-          </div>
-        </dl>
-
+        )}
         {hasCorrection && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-            {examLabel ? 'Avec corrigé' : 'Corrigé'}
+            {badgeKind === 'exam' && badge ? 'Avec corrigé' : 'Corrigé'}
           </span>
         )}
         {isPersonal && (
@@ -143,12 +90,41 @@ export const DocumentHeader = ({
         {isPrivate && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
             <Lock className="h-3.5 w-3.5" aria-hidden />
-            Accès restreint
+            Accès sur code
           </span>
         )}
       </div>
 
-      {actions && <div className="mt-5 flex flex-wrap items-center gap-2">{actions}</div>}
+      <h1 className="mt-3 max-w-4xl text-[1.75rem] leading-tight tracking-tight md:text-[2.25rem]">{title}</h1>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+        <Link to={`/profile/${authorId}`} className="group inline-flex items-center gap-2">
+          <Avatar className="h-7 w-7 border border-border">
+            <AvatarImage src={authorAvatar} alt="" />
+            <AvatarFallback className="bg-secondary text-[10px] font-semibold text-secondary-foreground">
+              {initials(authorName)}
+            </AvatarFallback>
+          </Avatar>
+          <span className="font-semibold text-foreground transition-colors group-hover:text-primary">{authorName}</span>
+        </Link>
+        {publishedAt && (
+          <>
+            <span aria-hidden>·</span>
+            <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
+          </>
+        )}
+        {!isPersonal && (
+          <>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1 font-numeric">
+              <Eye className="h-4 w-4" aria-hidden />
+              {formatCount(views)} {views > 1 ? 'vues' : 'vue'}
+            </span>
+          </>
+        )}
+      </div>
+
+      {actions && <div className="mt-6 flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 };
