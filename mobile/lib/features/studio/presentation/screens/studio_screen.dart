@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/brand_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synerzam/app/routes.dart';
@@ -47,7 +48,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('Studio')),
         body: !session.hasValue
-            ? const Center(child: CircularProgressIndicator())
+            ? const BrandLoader()
             : EmptyState(
                 icon: Icons.edit_document,
                 title: 'Votre espace de travail',
