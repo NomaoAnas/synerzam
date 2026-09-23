@@ -17,6 +17,7 @@ import 'package:synerzam/features/library/presentation/screens/home_screen.dart'
 import 'package:synerzam/features/library/presentation/screens/library_screen.dart';
 import 'package:synerzam/features/library/presentation/screens/reader_screen.dart';
 import 'package:synerzam/features/library/presentation/screens/search_screen.dart';
+import 'package:synerzam/features/membership/presentation/membership_screen.dart';
 import 'package:synerzam/features/settings/presentation/account_screen.dart';
 import 'package:synerzam/features/studio/presentation/screens/edit_document_screen.dart';
 import 'package:synerzam/features/studio/presentation/screens/personal_library_screen.dart';
@@ -138,6 +139,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => LoginScreen(from: state.uri.queryParameters['from']),
       ),
       GoRoute(path: Routes.register, builder: (context, state) => const RegisterScreen()),
+      GoRoute(path: Routes.membership, builder: (context, state) => const MembershipScreen()),
       GoRoute(path: Routes.completeProfile, builder: (context, state) => const CompleteProfileScreen()),
     ],
   );

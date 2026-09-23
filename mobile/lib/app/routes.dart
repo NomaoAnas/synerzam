@@ -19,6 +19,9 @@ class Routes {
   /// Ma bibliothèque personnelle : les documents visibles par leur auteur seul.
   static const personalLibrary = '/studio/bibliotheque';
 
+  /// Offres de la bibliothèque personnelle.
+  static const membership = '/offre';
+
   static String libraryOf(DocumentKind kind) => '$library?kind=${kind.name}';
 
   static String searchFor(String query) => '$search?q=${Uri.encodeQueryComponent(query)}';

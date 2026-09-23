@@ -56,6 +56,14 @@ class AccountScreen extends ConsumerWidget {
                   ),
                   const Divider(indent: 56),
                   ListTile(
+                    leading: const Icon(Icons.workspace_premium_outlined),
+                    title: const Text('Mon offre'),
+                    subtitle: const Text('La place de ma bibliothèque personnelle'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push(Routes.membership),
+                  ),
+                  const Divider(indent: 56),
+                  ListTile(
                     leading: const Icon(Icons.badge_outlined),
                     title: const Text('Mon profil public'),
                     trailing: const Icon(Icons.chevron_right_rounded),

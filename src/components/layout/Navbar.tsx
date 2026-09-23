@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BookLock,
+  Gem,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -218,6 +219,12 @@ export const Navbar = () => {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
+                    <Link to="/abonnement">
+                      <Gem className="h-4 w-4" aria-hidden />
+                      Mon offre
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
                     <Link to={`/profile/${user.id}`}>
                       <UserIcon className="h-4 w-4" aria-hidden />
                       Mon profil public
@@ -310,6 +317,10 @@ export const Navbar = () => {
                 >
                   <BookLock className="h-[1.15rem] w-[1.15rem]" aria-hidden />
                   Ma bibliothèque
+                </Link>
+                <Link to="/abonnement" className="flex items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted">
+                  <Gem className="h-[1.15rem] w-[1.15rem]" aria-hidden />
+                  Mon offre
                 </Link>
                 <Link
                   to={`/profile/${user.id}`}

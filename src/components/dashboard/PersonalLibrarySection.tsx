@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/common/EmptyState';
 import { CoursesSection } from '@/components/dashboard/CoursesSection';
 import { ExercisesSection } from '@/components/dashboard/ExercisesSection';
+import { QuotaBar } from '@/components/membership/QuotaBar';
+import { usePersonalQuota } from '@/hooks/useMembership';
 import type { ContentStatsMap } from '@/hooks/useContentStats';
 import { isBook } from '@/lib/books';
 import { isExam } from '@/lib/exams';
@@ -47,6 +49,7 @@ export function PersonalLibrarySection({
   onChanged,
 }: PersonalLibrarySectionProps) {
   const [filter, setFilter] = useState<Filter>('all');
+  const quota = usePersonalQuota();
 
   const personal = useMemo(() => {
     const ownCourses = courses.filter((doc) => doc.visibility === 'personal');
@@ -88,6 +91,8 @@ export function PersonalLibrarySection({
           Ajouter à ma bibliothèque
         </Button>
       </div>
+
+      <QuotaBar quota={quota} />
 
       {total === 0 ? (
         loading ? (

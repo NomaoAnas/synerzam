@@ -29,6 +29,9 @@ import { needsSharingRights } from '@/lib/books';
 import { BookFields, EMPTY_BOOK, SharingRightsCheck, bookFromDraft, type BookDraft } from './BookFields';
 import { usePublishDraft } from '@/hooks/usePublishDraft';
 import { clearDraft } from '@/lib/publishDraft';
+import { useNavigate } from 'react-router-dom';
+import { usePersonalQuota } from '@/hooks/useMembership';
+import { QuotaHint } from '@/components/membership/QuotaBar';
 
 const courseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
@@ -88,6 +91,8 @@ export function PublishCourseModal({
   const isBookMode = kind === 'book';
   const { user } = useAuthStore();
   const { createCourse } = useCourseStore();
+  const navigate = useNavigate();
+  const quota = usePersonalQuota();
   
   const [currentStep, setCurrentStep] = useState(1);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
@@ -281,6 +286,14 @@ export function PublishCourseModal({
 
     if (isBookMode && needsSharingRights('book', data.visibility) && !rightsConfirmed) {
       toast.error("Pour partager cet ouvrage, confirmez que vous en avez le droit");
+      return;
+    }
+
+    // La bibliothèque personnelle a une limite ; publier n'en a pas.
+    if (data.visibility === 'personal' && !quota.canAdd) {
+      toast.error(`Votre bibliothèque personnelle est pleine (${quota.used} / ${quota.limit}).`, {
+        action: { label: 'Voir les offres', onClick: () => navigate('/abonnement') },
+      });
       return;
     }
 
@@ -710,6 +723,8 @@ export function PublishCourseModal({
                       </label>
                     ))}
                   </div>
+
+                  {visibility === 'personal' && <QuotaHint quota={quota} />}
 
                   {visibility === 'private' && (
                     <div className="space-y-2">

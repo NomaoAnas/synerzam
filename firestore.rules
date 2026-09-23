@@ -287,6 +287,21 @@ service cloud.firestore {
     }
 
     // ============================
+    // Offres de la bibliothèque personnelle
+    // ============================
+    match /memberships/{userId} {
+      // Chacun voit son offre ; seul le serveur de paiement l'écrit, après
+      // avoir revérifié la transaction chez le prestataire.
+      allow read: if isOwner(userId);
+      allow write: if false;
+    }
+
+    // Historique des paiements : serveur seul, des deux côtés.
+    match /payments/{paymentId} {
+      allow read, write: if false;
+    }
+
+    // ============================
     // Views Collection (Analytics)
     // ============================
     match /views/{viewId} {

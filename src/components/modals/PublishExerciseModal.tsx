@@ -28,6 +28,9 @@ import { VISIBILITY_OPTIONS, correctionVisibilityFor } from '@/lib/visibility';
 import { EXAM_SESSIONS, EXAM_TYPES, examYears } from '@/lib/exams';
 import { usePublishDraft } from '@/hooks/usePublishDraft';
 import { clearDraft } from '@/lib/publishDraft';
+import { useNavigate } from 'react-router-dom';
+import { usePersonalQuota } from '@/hooks/useMembership';
+import { QuotaHint } from '@/components/membership/QuotaBar';
 
 const exerciseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
@@ -85,6 +88,8 @@ export function PublishExerciseModal({
 }: PublishExerciseModalProps) {
   const { user } = useAuthStore();
   const { createExercise, createCorrection } = useExerciseStore();
+  const navigate = useNavigate();
+  const quota = usePersonalQuota();
   
   const [currentStep, setCurrentStep] = useState(1);
   const [exerciseFiles, setExerciseFiles] = useState<File[]>([]);
@@ -342,6 +347,14 @@ export function PublishExerciseModal({
 
     if (data.hasCorrection && correctionFiles.length === 0 && correctionExternalLinks.length === 0 && correctionYoutubeLinks.length === 0) {
       toast.error('Veuillez ajouter au moins un fichier, lien ou vidéo pour la correction');
+      return;
+    }
+
+    // La bibliothèque personnelle a une limite ; publier n'en a pas.
+    if (data.visibility === 'personal' && !quota.canAdd) {
+      toast.error(`Votre bibliothèque personnelle est pleine (${quota.used} / ${quota.limit}).`, {
+        action: { label: 'Voir les offres', onClick: () => navigate('/abonnement') },
+      });
       return;
     }
 
@@ -845,6 +858,8 @@ export function PublishExerciseModal({
                       </label>
                     ))}
                   </div>
+
+                  {visibility === 'personal' && <QuotaHint quota={quota} />}
 
                   {visibility === 'private' && (
                     <div className="space-y-2">
