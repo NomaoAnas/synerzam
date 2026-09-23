@@ -15,9 +15,8 @@ import 'package:synerzam/features/library/presentation/providers/library_provide
 import 'package:synerzam/features/studio/presentation/providers/studio_providers.dart';
 import 'package:synerzam/features/studio/presentation/widgets/studio_document_card.dart';
 
-/// Studio : l'espace de travail de l'auteur. Ses documents en cartes — publics,
-/// privés ou rangés dans sa bibliothèque personnelle —, leur audience, et de
-/// quoi en ajouter.
+/// Studio : l'espace de travail de l'auteur. Ses documents en cartes,
+/// publics ou accessibles avec un code, leur audience, et de quoi en ajouter.
 class StudioScreen extends ConsumerStatefulWidget {
   const StudioScreen({super.key, this.requestedVisibility});
 
@@ -53,7 +52,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                 icon: Icons.edit_document,
                 title: 'Votre espace de travail',
                 message:
-                    'Connectez-vous pour partager vos cours, exercices et sujets, ou les ranger dans votre bibliothèque personnelle.',
+                    'Connectez-vous pour partager vos cours, exercices et sujets.',
                 actionLabel: 'Se connecter',
                 onAction: () => context.push(Routes.login),
               ),
@@ -93,7 +92,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: Text(
-                  'Publiez vos documents, ou rangez-les dans votre bibliothèque personnelle.',
+                  'Publiez vos cours, exercices, sujets et ouvrages.',
                   style: context.text.bodyLarge?.copyWith(color: context.colors.mutedForeground),
                 ),
               ),
@@ -122,7 +121,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
           child: EmptyState(
             icon: Icons.post_add_rounded,
             title: 'Aucun document pour l’instant',
-            message: 'Publiez votre premier cours, exercice ou sujet, ou gardez-le pour vous dans votre bibliothèque personnelle.',
+            message: 'Publiez votre premier cours, exercice ou sujet : il rejoindra la bibliothèque.',
             actionLabel: 'Ajouter un document',
             onAction: _publish,
           ),
@@ -142,12 +141,6 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
         );
 
     return [
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: _PersonalLibraryLink(count: documents.where((document) => document.isPersonal).length),
-        ),
-      ),
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         sliver: SliverGrid.count(
@@ -199,16 +192,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
       ),
       if (shown.isEmpty)
         SliverToBoxAdapter(
-          child: _visibility == DocumentVisibility.personal
-              ? EmptyState(
-                  compact: true,
-                  icon: Icons.lock_person_outlined,
-                  title: 'Votre bibliothèque personnelle est vide',
-                  message: 'Rangez-y vos documents : vous seul pouvez les voir, et vous pourrez les publier plus tard.',
-                  actionLabel: 'Ajouter un document',
-                  onAction: _publish,
-                )
-              : EmptyState(
+          child: EmptyState(
                   compact: true,
                   icon: _kind?.icon ?? Icons.inbox_outlined,
                   title: 'Aucun document ne correspond',
@@ -239,7 +223,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   Future<void> _publish() async {
     final kind = await pickDocumentKind(
       context,
-      subtitle: 'Vous choisirez ensuite de le publier ou de le garder pour vous.',
+      subtitle: 'Vous choisirez ensuite de le publier, ou de le réserver à ceux qui ont le code.',
     );
     if (kind != null && mounted) await _openPublish(kind);
   }
@@ -253,51 +237,6 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   }
 }
 
-/// Porte d'entrée vers « Ma bibliothèque personnelle ».
-class _PersonalLibraryLink extends StatelessWidget {
-  const _PersonalLibraryLink({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Material(
-      color: colors.primarySoft,
-      borderRadius: BorderRadius.circular(Radii.lg),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Radii.lg),
-        onTap: () => context.push(Routes.personalLibrary),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
-          child: Row(
-            children: [
-              Icon(Icons.lock_person_outlined, color: colors.primaryStrong),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Ma bibliothèque personnelle', style: context.text.titleSmall),
-                    Text(
-                      count == 0
-                          ? 'Vos documents, visibles par vous seul'
-                          : '${plural(count, 'document', 'documents')}, visibles par vous seul',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: colors.primaryStrong),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _Metric extends StatelessWidget {
   const _Metric({required this.icon, required this.value, required this.label});

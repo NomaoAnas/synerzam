@@ -196,7 +196,7 @@ export const useCourseStore = create<CourseStore>((set, get) => ({
       // Un document devenu personnel quitte les listes publiques.
       const patch = (list: Course[]) =>
         list.map((course) => (course.id === courseId ? { ...course, ...updates } : course));
-      const shared = (list: Course[]) => patch(list).filter((course) => course.visibility !== 'personal');
+      const shared = (list: Course[]) => patch(list);
       set({
         courses: shared(get().courses),
         books: shared(get().books),

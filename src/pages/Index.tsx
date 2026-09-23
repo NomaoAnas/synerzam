@@ -250,8 +250,7 @@ const Index = () => {
           <div className="min-w-0 flex-1">
             <h2 className="text-lg md:text-xl">SynerZam dans votre poche</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              L’application Android : toute la bibliothèque, votre compte et votre bibliothèque personnelle sur votre
-              téléphone.
+              L’application Android : toute la bibliothèque et votre compte, sur votre téléphone.
             </p>
           </div>
           <Button asChild className="rounded-full">

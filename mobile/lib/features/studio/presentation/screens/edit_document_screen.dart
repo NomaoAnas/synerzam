@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/brand_loader.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:synerzam/features/membership/presentation/membership_providers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synerzam/app/di.dart';
 import 'package:synerzam/app/routes.dart';
@@ -71,7 +70,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
 
   /// La case n'apparaît que si la déclaration manque encore.
   bool get _askRights =>
-      needsSharingRights(widget.document.kind, _visibility) && !widget.document.rightsConfirmed;
+      needsSharingRights(widget.document.kind) && !widget.document.rightsConfirmed;
 
   @override
   void dispose() {
@@ -90,15 +89,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
 
   Future<void> _save() async {
     final document = widget.document;
-
-    // Ranger un document de plus chez soi demande de la place.
-    if (_visibility == DocumentVisibility.personal && document.visibility != DocumentVisibility.personal) {
-      final quota = await readPersonalQuota(ref);
-      if (quota.isFull) {
-        if (mounted) await offerUpgrade(context, quota);
-        return;
-      }
-    }
 
     final track = _track.text.trim();
     final bookAuthor = _bookAuthor.text.trim();
@@ -136,7 +126,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
             : switch (_visibility) {
                 DocumentVisibility.public => 'Document publié dans la bibliothèque',
                 DocumentVisibility.private => 'Document désormais accessible avec un code',
-                DocumentVisibility.personal => 'Document rangé dans votre bibliothèque personnelle',
               },
       );
       context.pop();
@@ -315,7 +304,6 @@ class _EditFormState extends ConsumerState<_EditForm> {
                           ),
                   ),
           ),
-          if (_visibility != DocumentVisibility.personal)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _downloadable,

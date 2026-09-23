@@ -74,9 +74,4 @@ void main() {
     await recordView(_document(), viewerId: 'lecteur');
     expect(statistics.views, 1);
   });
-
-  test('un document personnel ne compte aucune vue', () async {
-    await recordView(_document(visibility: DocumentVisibility.personal));
-    expect(statistics.views, 0);
-  });
 }

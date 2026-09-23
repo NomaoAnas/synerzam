@@ -13,8 +13,6 @@ interface DocumentHeaderProps {
   discipline?: string | null;
   publishedAt?: string;
   isPrivate?: boolean;
-  /** Bibliothèque personnelle : visible par l'auteur seul. */
-  isPersonal?: boolean;
   hasCorrection?: boolean;
   /** Sujets : « Bac 2024 · Session principale » ; ouvrages : « Dictionnaire · Larousse ». */
   badge?: string;
@@ -38,7 +36,6 @@ export const DocumentHeader = ({
   discipline,
   publishedAt,
   isPrivate,
-  isPersonal,
   hasCorrection,
   badge,
   badgeKind = 'exam',
@@ -81,12 +78,6 @@ export const DocumentHeader = ({
             {badgeKind === 'exam' && badge ? 'Avec corrigé' : 'Corrigé'}
           </span>
         )}
-        {isPersonal && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-            <Lock className="h-3.5 w-3.5" aria-hidden />
-            Bibliothèque personnelle
-          </span>
-        )}
         {isPrivate && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
             <Lock className="h-3.5 w-3.5" aria-hidden />
@@ -113,15 +104,11 @@ export const DocumentHeader = ({
             <time dateTime={publishedAt}>{formatDate(publishedAt)}</time>
           </>
         )}
-        {!isPersonal && (
-          <>
-            <span aria-hidden>·</span>
-            <span className="inline-flex items-center gap-1 font-numeric">
-              <Eye className="h-4 w-4" aria-hidden />
-              {formatCount(views)} {views > 1 ? 'vues' : 'vue'}
-            </span>
-          </>
-        )}
+        <span aria-hidden>·</span>
+        <span className="inline-flex items-center gap-1 font-numeric">
+          <Eye className="h-4 w-4" aria-hidden />
+          {formatCount(views)} {views > 1 ? 'vues' : 'vue'}
+        </span>
       </div>
 
       {actions && <div className="mt-6 flex flex-wrap items-center gap-2">{actions}</div>}

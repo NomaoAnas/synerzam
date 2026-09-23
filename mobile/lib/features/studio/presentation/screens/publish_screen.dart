@@ -10,7 +10,6 @@ import 'package:synerzam/core/utils/youtube.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
-import 'package:synerzam/features/membership/presentation/membership_providers.dart';
 import 'package:synerzam/features/studio/domain/entities/publication.dart';
 import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
 import 'package:synerzam/features/studio/presentation/widgets/book_fields.dart';
@@ -32,15 +31,11 @@ const acceptedExtensions = [
 
 const _videoExtensions = {'mp4', 'mov', 'webm', 'mkv', 'avi', '3gp', 'm4v'};
 
-/// Publication d'un cours, d'un exercice, d'un sujet ou d'un ouvrage, ou dépôt
-/// dans la bibliothèque personnelle.
+/// Publication d'un cours, d'un exercice, d'un sujet ou d'un ouvrage.
 class PublishScreen extends ConsumerStatefulWidget {
-  const PublishScreen({super.key, required this.kind, this.initialVisibility});
+  const PublishScreen({super.key, required this.kind});
 
   final DocumentKind kind;
-
-  /// Diffusion choisie d'avance : « personnelle » depuis Ma bibliothèque.
-  final DocumentVisibility? initialVisibility;
 
   @override
   ConsumerState<PublishScreen> createState() => _PublishScreenState();
@@ -70,10 +65,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   int? _bookYear;
   _CorrectionMode _correction = _CorrectionMode.none;
 
-  /// Un ouvrage est souvent protégé : il va d'abord dans la bibliothèque
-  /// personnelle. Depuis « Ma bibliothèque », tout document y va d'abord.
-  late DocumentVisibility _visibility = widget.initialVisibility ??
-      (widget.kind == DocumentKind.book ? DocumentVisibility.personal : DocumentVisibility.public);
+  DocumentVisibility _visibility = DocumentVisibility.public;
   bool _rightsConfirmed = false;
   bool _downloadable = true;
   bool _submitted = false;
@@ -82,8 +74,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   bool get _isExam => widget.kind == DocumentKind.exam;
   bool get _isBook => widget.kind == DocumentKind.book;
   bool get _supportsCorrection => widget.kind.supportsCorrection;
-  bool get _isPersonal => _visibility == DocumentVisibility.personal;
-  bool get _needsRights => needsSharingRights(widget.kind, _visibility);
+  bool get _needsRights => needsSharingRights(widget.kind);
 
   @override
   void dispose() {
@@ -149,7 +140,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       return 'Ajoutez le fichier ou le lien de la correction';
     }
     if (_needsRights && !_rightsConfirmed) {
-      return 'Cochez « J’ai le droit de partager cet ouvrage », ou gardez-le dans votre bibliothèque personnelle';
+      return 'Cochez « J’ai le droit de partager cet ouvrage »';
     }
     return null;
   }
@@ -162,15 +153,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       if (problem != null) showMessage(context, problem, isError: true);
       return;
     }
-    // Un document gardé pour soi prend une place ; publier n'en prend pas.
-    if (_isPersonal) {
-      final quota = await readPersonalQuota(ref);
-      if (quota.isFull) {
-        if (mounted) await offerUpgrade(context, quota);
-        return;
-      }
-    }
-
     final user = ref.read(currentUserProvider);
     if (user == null) return;
 
@@ -242,13 +224,13 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               height: 56,
               decoration: BoxDecoration(color: colors.success.withValues(alpha: .12), shape: BoxShape.circle),
               child: Icon(
-                visibility == DocumentVisibility.personal ? Icons.lock_person_outlined : Icons.check_rounded,
+                Icons.check_rounded,
                 color: colors.success,
                 size: 30,
               ),
             ),
             title: Text(
-              visibility == DocumentVisibility.personal ? 'Document enregistré' : 'Document publié',
+              'Document publié',
               textAlign: TextAlign.center,
             ),
             content: Column(
@@ -259,8 +241,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     DocumentVisibility.public => 'Il est désormais visible dans la bibliothèque SynerZam.',
                     DocumentVisibility.private =>
                       'Il n’apparaît dans aucune liste : partagez ce code d’accès avec vos élèves.',
-                    DocumentVisibility.personal =>
-                      'Il est rangé dans votre bibliothèque personnelle : vous seul pouvez le voir. Vous pourrez le publier plus tard.',
                   },
                   textAlign: TextAlign.center,
                   style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground),
@@ -478,8 +458,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                             ),
                           ),
                   ),
-                  if (!_isPersonal)
-                    _SwitchRow(
+                  _SwitchRow(
                       title: 'Autoriser le téléchargement',
                       detail: 'Sinon, le document se consulte uniquement en ligne.',
                       value: _downloadable,
@@ -496,14 +475,14 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                   child: FilledButton.icon(
                     onPressed: _progress == null ? _publish : null,
-                    icon: Icon(_isPersonal ? Icons.save_alt_rounded : Icons.publish_rounded, size: 20),
-                    label: Text(_isPersonal ? 'Enregistrer dans ma bibliothèque' : 'Publier'),
+                    icon: const Icon(Icons.publish_rounded, size: 20),
+                    label: const Text('Publier'),
                   ),
                 ),
               ),
             ),
           ),
-          if (_progress != null) _ProgressOverlay(progress: _progress!, personal: _isPersonal),
+          if (_progress != null) _ProgressOverlay(progress: _progress!),
         ],
       ),
     );
@@ -750,10 +729,9 @@ class _SwitchRow extends StatelessWidget {
 
 /// Envoi en cours : l'étape, et une barre qui avance.
 class _ProgressOverlay extends StatelessWidget {
-  const _ProgressOverlay({required this.progress, required this.personal});
+  const _ProgressOverlay({required this.progress});
 
   final PublishProgress progress;
-  final bool personal;
 
   @override
   Widget build(BuildContext context) {
@@ -773,7 +751,7 @@ class _ProgressOverlay extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(personal ? 'Enregistrement en cours' : 'Publication en cours', style: context.text.titleMedium),
+                    Text('Publication en cours', style: context.text.titleMedium),
                     const SizedBox(height: 4),
                     Text(
                       progress.label,

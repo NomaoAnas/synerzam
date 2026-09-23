@@ -214,25 +214,21 @@ extension DocumentVisibilityLabels on DocumentVisibility {
   String get label => switch (this) {
         DocumentVisibility.public => 'Public',
         DocumentVisibility.private => 'Privé',
-        DocumentVisibility.personal => 'Personnel',
       };
 
   String get plural => switch (this) {
         DocumentVisibility.public => 'Publics',
         DocumentVisibility.private => 'Privés',
-        DocumentVisibility.personal => 'Personnels',
       };
 
   String get description => switch (this) {
         DocumentVisibility.public => 'Dans la bibliothèque, pour tout le monde.',
         DocumentVisibility.private => 'Absent des listes : il s’ouvre avec un code d’accès que vous partagez.',
-        DocumentVisibility.personal => 'Rangé dans votre bibliothèque personnelle : vous seul pouvez le voir.',
       };
 
   IconData get icon => switch (this) {
         DocumentVisibility.public => Icons.public_rounded,
         DocumentVisibility.private => Icons.key_rounded,
-        DocumentVisibility.personal => Icons.lock_person_outlined,
       };
 }
 

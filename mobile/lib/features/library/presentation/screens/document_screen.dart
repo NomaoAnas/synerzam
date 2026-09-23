@@ -64,16 +64,14 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          // Un document personnel ne se partage pas : son auteur seul peut l'ouvrir.
-          if (!document.isPersonal)
-            IconButton(
-              tooltip: 'Partager',
-              icon: const Icon(Icons.ios_share_rounded),
-              onPressed: () => _share(document, isAuthor: isAuthor),
-            ),
+          IconButton(
+            tooltip: 'Partager',
+            icon: const Icon(Icons.ios_share_rounded),
+            onPressed: () => _share(document, isAuthor: isAuthor),
+          ),
           if (isAuthor)
             IconButton(
-              tooltip: document.isPersonal ? 'Modifier ou publier' : 'Modifier',
+              tooltip: 'Modifier',
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => context.push(Routes.edit(document)),
             )
@@ -121,7 +119,6 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
           padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
           child: Row(
             children: [
-              if (!document.isPersonal)
               IconButton(
                 tooltip: liked ? 'Je n’aime plus' : 'J’aime',
                 onPressed: () => _toggleLike(document),
@@ -364,27 +361,7 @@ class _DocumentBody extends ConsumerWidget {
         const SizedBox(height: 20),
         _AuthorRow(document: document),
         const SizedBox(height: 8),
-        if (document.isPersonal)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Panel(
-              color: colors.primarySoft,
-              child: Row(
-                children: [
-                  Icon(Icons.lock_person_outlined, color: colors.primaryStrong),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Dans votre bibliothèque personnelle : vous seul pouvez le voir. Modifiez-le pour le publier.',
-                      style: context.text.bodyMedium?.copyWith(color: colors.primaryStrong),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          _StatsRow(document: document),
+        _StatsRow(document: document),
         if (document.description.trim().isNotEmpty)
           _Section(
             title: 'À propos',

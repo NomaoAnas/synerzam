@@ -12,7 +12,7 @@ class GetLibrary {
 
   Future<List<LibraryDocument>> call({bool forceRefresh = false}) async {
     final documents = await _documents.getLibrary(forceRefresh: forceRefresh);
-    return documents.where((document) => !document.isPrivate && !document.isPersonal).toList();
+    return documents.where((document) => !document.isPrivate).toList();
   }
 }
 
@@ -69,7 +69,6 @@ class RecordView {
   final DateTime Function() _clock;
 
   Future<void> call(LibraryDocument document, {String? viewerId}) async {
-    if (document.isPersonal) return;
     if (viewerId != null && viewerId == document.author.id) return;
     final key = '${document.kind.name}:${document.id}';
     final now = _clock();
@@ -84,7 +83,6 @@ class RecordDownload {
   final StatisticsRepository _statistics;
 
   Future<void> call(LibraryDocument document) async {
-    if (document.isPersonal) return;
     await _statistics.recordDownload(document);
   }
 }

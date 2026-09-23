@@ -10,8 +10,6 @@ import { useCourseStore } from '@/store/courseStore';
 import { ContentVisibility, Course } from '@/types';
 import { VISIBILITY_OPTIONS } from '@/lib/visibility';
 import { isBook, needsSharingRights } from '@/lib/books';
-import { useNavigate } from 'react-router-dom';
-import { usePersonalQuota } from '@/hooks/useMembership';
 import { BookFields, SharingRightsCheck, bookDraftFrom, bookFromDraft, type BookDraft } from './BookFields';
 import { toast } from 'sonner';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
@@ -35,8 +33,6 @@ interface EditCourseModalProps {
 
 export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditCourseModalProps) => {
   const { updateCourse } = useCourseStore();
-  const navigate = useNavigate();
-  const quota = usePersonalQuota();
   const [loading, setLoading] = useState(false);
 
   const [title, setTitle] = useState(course.title);
@@ -49,7 +45,7 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
   const isBookDoc = isBook(course);
   const [bookDraft, setBookDraft] = useState<BookDraft>(bookDraftFrom(course.book));
   const [rightsConfirmed, setRightsConfirmed] = useState(Boolean(course.rightsConfirmed));
-  const rightsNeeded = isBookDoc && needsSharingRights('book', visibility);
+  const rightsNeeded = isBookDoc && needsSharingRights('book');
 
   // Files management
   const [existingFiles, setExistingFiles] = useState(course.mediaItems || []);
@@ -145,14 +141,6 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
       return;
     }
 
-    // Ranger un document de plus chez soi demande de la place.
-    if (visibility === 'personal' && course.visibility !== 'personal' && !quota.canAdd) {
-      toast.error(`Votre bibliothèque personnelle est pleine (${quota.used} / ${quota.limit}).`, {
-        action: { label: 'Voir les offres', onClick: () => navigate('/abonnement') },
-      });
-      return;
-    }
-
     setLoading(true);
 
     try {
@@ -175,11 +163,9 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
           ? isBookDoc
             ? 'Ouvrage modifié'
             : 'Cours modifié avec succès'
-          : visibility === 'personal'
-            ? 'Rangé dans votre bibliothèque personnelle'
-            : visibility === 'private'
-              ? 'Désormais accessible avec un code'
-              : 'Publié dans la bibliothèque'
+          : visibility === 'private'
+            ? 'Désormais accessible avec un code'
+            : 'Publié dans la bibliothèque'
       );
       onOpenChange(false);
       onSuccess?.();

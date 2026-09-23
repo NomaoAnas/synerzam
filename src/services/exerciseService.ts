@@ -88,8 +88,8 @@ class ExerciseService {
   /**
    * Create a correction for an exercise.
    *
-   * La correction suit la diffusion de son exercice : personnelle avec lui,
-   * partagée sinon. Correction et marquage de l'exercice partent ensemble.
+   * La correction rejoint la bibliothèque, comme son exercice. Correction et
+   * marquage de l'exercice partent ensemble.
    */
   async createCorrection(
     exerciseId: string,
@@ -105,7 +105,7 @@ class ExerciseService {
         id: correctionRef.id,
         exerciseId,
         ...correctionData,
-        visibility: correctionVisibilityFor(correctionData.visibility),
+        visibility: correctionVisibilityFor(),
         reportCount: 0,
         publishedAt: now,
         teacherId,
@@ -275,8 +275,8 @@ class ExerciseService {
   /**
    * Update exercise.
    *
-   * Quand la diffusion change, la correction suit : personnelle avec
-   * l'exercice, partagée sinon. Les deux changent ensemble.
+   * Quand la diffusion change, la correction suit son exercice : les deux
+   * changent ensemble.
    */
   async updateExercise(
     exerciseId: string,
@@ -296,7 +296,7 @@ class ExerciseService {
             where('exerciseId', '==', exerciseId),
             where('teacherId', '==', exercise.teacherId)
           ));
-          const visibility = correctionVisibilityFor(updates.visibility);
+          const visibility = correctionVisibilityFor();
           corrections.docs.forEach((snapshot) => batch.update(snapshot.ref, { visibility, updatedAt: now }));
         }
       }

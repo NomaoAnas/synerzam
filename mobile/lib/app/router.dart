@@ -17,10 +17,8 @@ import 'package:synerzam/features/library/presentation/screens/home_screen.dart'
 import 'package:synerzam/features/library/presentation/screens/library_screen.dart';
 import 'package:synerzam/features/library/presentation/screens/reader_screen.dart';
 import 'package:synerzam/features/library/presentation/screens/search_screen.dart';
-import 'package:synerzam/features/membership/presentation/membership_screen.dart';
 import 'package:synerzam/features/settings/presentation/account_screen.dart';
 import 'package:synerzam/features/studio/presentation/screens/edit_document_screen.dart';
-import 'package:synerzam/features/studio/presentation/screens/personal_library_screen.dart';
 import 'package:synerzam/features/studio/presentation/screens/publish_screen.dart';
 import 'package:synerzam/features/studio/presentation/screens/studio_screen.dart';
 
@@ -90,20 +88,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 GoRoute(
                   path: 'publish',
                   parentNavigatorKey: _rootNavigator,
-                  builder: (context, state) => PublishScreen(
-                    kind: DocumentKindLabels.fromSlug(state.uri.queryParameters['kind']),
-                    initialVisibility: DocumentVisibility.values.asNameMap()[state.uri.queryParameters['visibility']],
-                  ),
+                  builder: (context, state) =>
+                      PublishScreen(kind: DocumentKindLabels.fromSlug(state.uri.queryParameters['kind'])),
                 ),
                 GoRoute(
                   path: 'edit/:kind/:id',
                   parentNavigatorKey: _rootNavigator,
                   builder: (context, state) =>
                       EditDocumentScreen(kind: kindOf(state), id: state.pathParameters['id']!),
-                ),
-                GoRoute(
-                  path: 'bibliotheque',
-                  builder: (context, state) => const PersonalLibraryScreen(),
                 ),
               ],
             ),
@@ -139,7 +131,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => LoginScreen(from: state.uri.queryParameters['from']),
       ),
       GoRoute(path: Routes.register, builder: (context, state) => const RegisterScreen()),
-      GoRoute(path: Routes.membership, builder: (context, state) => const MembershipScreen()),
       GoRoute(path: Routes.completeProfile, builder: (context, state) => const CompleteProfileScreen()),
     ],
   );

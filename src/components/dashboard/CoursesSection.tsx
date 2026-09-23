@@ -16,8 +16,6 @@ interface CoursesSectionProps {
   onChanged: () => void;
   /** Les ouvrages vivent avec les cours ; seul le vocabulaire change. */
   variant?: 'course' | 'book';
-  /** Masque le filtre de diffusion (bibliothèque personnelle). */
-  hideVisibilityFilter?: boolean;
 }
 
 const COPY = {
@@ -35,7 +33,7 @@ const COPY = {
     search: 'Rechercher dans mes ouvrages',
     emptyTitle: "Vous n'avez pas encore d'ouvrage",
     emptyDescription:
-      'Livres, dictionnaires, mémoires, lettres types : rangez-les dans votre bibliothèque personnelle, ou partagez ceux que vous avez le droit de diffuser.',
+      'Livres, dictionnaires, mémoires, lettres types : partagez ceux que vous avez le droit de diffuser.',
     emptyAction: 'Ajouter mon premier ouvrage',
     deleteWarning: "L'ouvrage et ses statistiques seront définitivement supprimés. Cette action est irréversible.",
   },
@@ -49,7 +47,6 @@ export function CoursesSection({
   onPublishCourse,
   onChanged,
   variant = 'course',
-  hideVisibilityFilter = false,
 }: CoursesSectionProps) {
   const { deleteCourse } = useCourseStore();
   const [editing, setEditing] = useState<Course | null>(null);
@@ -78,7 +75,6 @@ export function CoursesSection({
           onChanged();
         }}
         deleteWarning={copy.deleteWarning}
-        showVisibilityFilter={!hideVisibilityFilter}
       />
 
       {editing && (
