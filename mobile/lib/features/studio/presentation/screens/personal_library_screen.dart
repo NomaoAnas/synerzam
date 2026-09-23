@@ -10,6 +10,8 @@ import 'package:synerzam/features/auth/presentation/providers/session_providers.
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
+import 'package:synerzam/features/membership/presentation/membership_providers.dart';
+import 'package:synerzam/features/membership/presentation/membership_screen.dart';
 import 'package:synerzam/features/studio/presentation/providers/studio_providers.dart';
 import 'package:synerzam/features/studio/presentation/widgets/studio_document_card.dart';
 
@@ -44,6 +46,7 @@ class _PersonalLibraryScreenState extends ConsumerState<PersonalLibraryScreen> {
       );
     }
 
+    final quota = ref.watch(personalQuotaProvider);
     final documents = ref.watch(myDocumentsProvider);
     final stats = ref.watch(myStatsProvider).value ?? const {};
 
@@ -62,6 +65,7 @@ class _PersonalLibraryScreenState extends ConsumerState<PersonalLibraryScreen> {
         child: CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: _Intro()),
+            if (quota != null) SliverToBoxAdapter(child: MembershipQuotaBar(quota: quota)),
             if (documents.hasValue)
               ..._content(documents.requireValue.where((document) => document.isPersonal).toList(), stats)
             else if (documents.hasError)

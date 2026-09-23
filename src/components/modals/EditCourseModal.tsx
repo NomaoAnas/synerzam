@@ -10,6 +10,8 @@ import { useCourseStore } from '@/store/courseStore';
 import { ContentVisibility, Course } from '@/types';
 import { VISIBILITY_OPTIONS } from '@/lib/visibility';
 import { isBook, needsSharingRights } from '@/lib/books';
+import { useNavigate } from 'react-router-dom';
+import { usePersonalQuota } from '@/hooks/useMembership';
 import { BookFields, SharingRightsCheck, bookDraftFrom, bookFromDraft, type BookDraft } from './BookFields';
 import { toast } from 'sonner';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
@@ -33,6 +35,8 @@ interface EditCourseModalProps {
 
 export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditCourseModalProps) => {
   const { updateCourse } = useCourseStore();
+  const navigate = useNavigate();
+  const quota = usePersonalQuota();
   const [loading, setLoading] = useState(false);
 
   const [title, setTitle] = useState(course.title);
@@ -138,6 +142,14 @@ export const EditCourseModal = ({ open, onOpenChange, course, onSuccess }: EditC
 
     if (rightsNeeded && !rightsConfirmed) {
       toast.error("Pour partager cet ouvrage, confirmez que vous en avez le droit");
+      return;
+    }
+
+    // Ranger un document de plus chez soi demande de la place.
+    if (visibility === 'personal' && course.visibility !== 'personal' && !quota.canAdd) {
+      toast.error(`Votre bibliothèque personnelle est pleine (${quota.used} / ${quota.limit}).`, {
+        action: { label: 'Voir les offres', onClick: () => navigate('/abonnement') },
+      });
       return;
     }
 

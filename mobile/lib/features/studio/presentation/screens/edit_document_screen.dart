@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/brand_loader.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:synerzam/features/membership/presentation/membership_providers.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synerzam/app/di.dart';
 import 'package:synerzam/app/routes.dart';
@@ -89,6 +90,16 @@ class _EditFormState extends ConsumerState<_EditForm> {
 
   Future<void> _save() async {
     final document = widget.document;
+
+    // Ranger un document de plus chez soi demande de la place.
+    if (_visibility == DocumentVisibility.personal && document.visibility != DocumentVisibility.personal) {
+      final quota = await readPersonalQuota(ref);
+      if (quota.isFull) {
+        if (mounted) await offerUpgrade(context, quota);
+        return;
+      }
+    }
+
     final track = _track.text.trim();
     final bookAuthor = _bookAuthor.text.trim();
     final publisher = _publisher.text.trim();

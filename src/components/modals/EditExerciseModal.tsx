@@ -12,6 +12,8 @@ import { EXAM_SESSIONS, EXAM_TYPES, examYears, isExam } from '@/lib/exams';
 import { VISIBILITY_OPTIONS } from '@/lib/visibility';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { useNavigate } from 'react-router-dom';
+import { usePersonalQuota } from '@/hooks/useMembership';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
 
 // Fonction pour générer un code d'accès aléatoire
@@ -38,6 +40,8 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
   const [title, setTitle] = useState(exercise.title);
   const [description, setDescription] = useState(exercise.description || '');
   const [visibility, setVisibility] = useState<ContentVisibility>(exercise.visibility);
+  const navigate = useNavigate();
+  const quota = usePersonalQuota();
   const [invitationCode, setInvitationCode] = useState(exercise.invitationCode || '');
   const [isDownloadable, setIsDownloadable] = useState(exercise.isDownloadable);
 
@@ -136,6 +140,14 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
 
     if (!title.trim()) {
       toast.error('Le titre est requis');
+      return;
+    }
+
+    // Ranger un document de plus chez soi demande de la place.
+    if (visibility === 'personal' && exercise.visibility !== 'personal' && !quota.canAdd) {
+      toast.error(`Votre bibliothèque personnelle est pleine (${quota.used} / ${quota.limit}).`, {
+        action: { label: 'Voir les offres', onClick: () => navigate('/abonnement') },
+      });
       return;
     }
 

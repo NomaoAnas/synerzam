@@ -10,6 +10,7 @@ import 'package:synerzam/core/utils/youtube.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/membership/presentation/membership_providers.dart';
 import 'package:synerzam/features/studio/domain/entities/publication.dart';
 import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
 import 'package:synerzam/features/studio/presentation/widgets/book_fields.dart';
@@ -161,6 +162,15 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       if (problem != null) showMessage(context, problem, isError: true);
       return;
     }
+    // Un document gardé pour soi prend une place ; publier n'en prend pas.
+    if (_isPersonal) {
+      final quota = await readPersonalQuota(ref);
+      if (quota.isFull) {
+        if (mounted) await offerUpgrade(context, quota);
+        return;
+      }
+    }
+
     final user = ref.read(currentUserProvider);
     if (user == null) return;
 
@@ -200,6 +210,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             },
     );
 
+    if (!mounted) return;
     FocusScope.of(context).unfocus();
     setState(() => _progress = const PublishProgress('Préparation', 0));
     try {
