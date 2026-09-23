@@ -49,14 +49,13 @@ class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
     return data == null ? null : DocumentMapper.fromFirestore(collection, snapshot.id, data);
   }
 
-  /// La correction d'un document personnel se lit en tant qu'auteur ; les
-  /// autres, parmi les corrections partagées.
+  /// Les corrections se lisent parmi celles que tout le monde peut voir.
   @override
   Future<Correction?> fetchCorrection(LibraryDocument exercise) async {
-    var query = _db.collection(DocumentMapper.corrections).where('exerciseId', isEqualTo: exercise.id);
-    query = exercise.isPersonal
-        ? query.where('teacherId', isEqualTo: exercise.author.id)
-        : query.where('visibility', whereIn: _shared);
+    final query = _db
+        .collection(DocumentMapper.corrections)
+        .where('exerciseId', isEqualTo: exercise.id)
+        .where('visibility', whereIn: _shared);
     final snapshot = await query.limit(1).get();
     if (snapshot.docs.isEmpty) return null;
     final doc = snapshot.docs.first;

@@ -16,8 +16,6 @@ interface ExercisesSectionProps {
   onChanged: () => void;
   /** Exercices ou sujets : même liste, textes adaptés. */
   variant?: 'exercise' | 'exam';
-  /** Masque le filtre de diffusion (bibliothèque personnelle). */
-  hideVisibilityFilter?: boolean;
 }
 
 const COPY = {
@@ -52,7 +50,6 @@ export function ExercisesSection({
   onPublishExercise,
   onChanged,
   variant = 'exercise',
-  hideVisibilityFilter = false,
 }: ExercisesSectionProps) {
   const { deleteExercise } = useExerciseStore();
   const [editing, setEditing] = useState<Exercise | null>(null);
@@ -81,7 +78,6 @@ export function ExercisesSection({
           onChanged();
         }}
         deleteWarning={copy.deleteWarning}
-        showVisibilityFilter={!hideVisibilityFilter}
       />
 
       {editing && (

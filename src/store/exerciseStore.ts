@@ -226,7 +226,7 @@ export const useExerciseStore = create<ExerciseStore>((set, get) => ({
       const patch = (list: Exercise[]) =>
         list.map((exercise) => (exercise.id === exerciseId ? { ...exercise, ...updates } : exercise));
       set({
-        exercises: patch(get().exercises).filter((exercise) => exercise.visibility !== 'personal'),
+        exercises: patch(get().exercises),
         teacherExercises: patch(get().teacherExercises),
         publicLoadedAt: 0,
         loading: false,

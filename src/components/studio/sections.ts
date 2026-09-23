@@ -1,6 +1,6 @@
-import { BookLock, BookOpen, FileEdit, GraduationCap, LayoutDashboard, Library, type LucideIcon } from 'lucide-react';
+import { BookOpen, FileEdit, GraduationCap, LayoutDashboard, Library, type LucideIcon } from 'lucide-react';
 
-export type StudioSection = 'overview' | 'library' | 'courses' | 'exercises' | 'exams' | 'books';
+export type StudioSection = 'overview' | 'courses' | 'exercises' | 'exams' | 'books';
 
 export interface StudioSectionMeta {
   id: StudioSection;
@@ -13,7 +13,6 @@ export interface StudioSectionMeta {
 
 export const STUDIO_SECTIONS: StudioSectionMeta[] = [
   { id: 'overview', label: "Vue d'ensemble", title: "Vue d'ensemble", icon: LayoutDashboard },
-  { id: 'library', label: 'Ma bibliothèque', title: 'Ma bibliothèque personnelle', icon: BookLock },
   { id: 'courses', label: 'Cours', title: 'Mes cours', icon: BookOpen },
   { id: 'exercises', label: 'Exercices', title: 'Mes exercices', icon: FileEdit },
   { id: 'exams', label: 'Sujets', title: 'Mes sujets', icon: GraduationCap },

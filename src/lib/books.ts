@@ -4,9 +4,8 @@ import type { BookInfo, BookType } from '@/types';
  * Ouvrages : livres, manuels, dictionnaires, œuvres, mémoires, modèles…
  *
  * Un ouvrage est rangé avec les cours (une collection, un fichier, pas de
- * correction), distingué par `docType: 'book'` et complété par sa fiche. Les
- * règles Firestore des cours s'appliquent telles quelles, bibliothèque
- * personnelle comprise. L'application mobile lit et écrit la même forme.
+ * correction), distingué par `docType: 'book'` et complété par sa fiche.
+ * L'application mobile lit et écrit la même forme.
  */
 
 export interface BookTypeMeta {
@@ -40,16 +39,14 @@ export const coursePath = (doc: { id: string; docType?: string }): string =>
   `${isBook(doc) ? '/ouvrages' : '/courses'}/${doc.id}`;
 
 /**
- * Un ouvrage est souvent protégé par le droit d'auteur : pour le diffuser,
- * public ou sur code, il faut déclarer en avoir le droit. Dans la
- * bibliothèque personnelle, non.
+ * Un ouvrage est souvent protégé par le droit d'auteur : pour le déposer,
+ * public ou sur code, il faut déclarer en avoir le droit.
  */
-export const needsSharingRights = (docType: string | undefined, visibility: string): boolean =>
-  docType === 'book' && visibility !== 'personal';
+export const needsSharingRights = (docType: string | undefined): boolean => docType === 'book';
 
 export const SHARING_RIGHTS_LABEL = "J'ai le droit de partager cet ouvrage";
 export const SHARING_RIGHTS_HELP =
-  "Domaine public, licence libre, ou votre propre travail. Un ouvrage protégé par le droit d'auteur se garde dans votre bibliothèque personnelle.";
+  "Domaine public, licence libre, ou votre propre travail. N'y déposez pas un ouvrage protégé par le droit d'auteur.";
 
 /** Années proposées : de l'année en cours à cent ans en arrière. */
 export const bookYears = (): number[] => {

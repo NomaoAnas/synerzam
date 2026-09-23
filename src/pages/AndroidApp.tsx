@@ -56,8 +56,8 @@ const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   },
   {
     icon: BookLock,
-    title: 'Votre bibliothèque personnelle',
-    text: 'Rangez vos propres documents, visibles par vous seul, et publiez-les quand vous voulez.',
+    title: 'Partagé comme vous voulez',
+    text: 'Chaque document se publie dans la bibliothèque, ou se réserve à ceux qui ont le code d’accès.',
   },
   {
     icon: RefreshCw,

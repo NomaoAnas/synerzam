@@ -19,10 +19,9 @@ class UpdateDocument {
     if (changes.title.trim().length < 3) {
       throw const ValidationFailure('Le titre doit contenir au moins 3 caractères');
     }
-    // Sortir un ouvrage de la bibliothèque personnelle demande la même
-    // déclaration qu'à son dépôt.
+    // La déclaration de droits vaut aussi quand on modifie un ouvrage.
     final rightsConfirmed = document.rightsConfirmed || changes.rightsConfirmed;
-    if (needsSharingRights(document.kind, changes.visibility) && !rightsConfirmed) {
+    if (needsSharingRights(document.kind) && !rightsConfirmed) {
       throw sharingRightsMissing;
     }
     final isPrivate = changes.visibility == DocumentVisibility.private;

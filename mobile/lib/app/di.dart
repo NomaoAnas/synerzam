@@ -27,9 +27,6 @@ import 'package:synerzam/features/library/domain/repositories/download_service.d
 import 'package:synerzam/features/library/domain/repositories/library_repositories.dart';
 import 'package:synerzam/features/library/domain/usecases/download_document.dart';
 import 'package:synerzam/features/library/domain/usecases/library_usecases.dart';
-import 'package:synerzam/features/membership/data/repositories/firestore_membership_repository.dart';
-import 'package:synerzam/features/membership/domain/repositories/membership_repository.dart';
-import 'package:synerzam/features/membership/domain/usecases/membership_usecases.dart';
 import 'package:synerzam/features/settings/data/preferences_repository_impl.dart';
 import 'package:synerzam/features/settings/domain/preferences.dart';
 import 'package:synerzam/features/studio/data/datasources/publication_remote_data_source.dart';
@@ -147,15 +144,6 @@ final releaseRepositoryProvider = Provider<ReleaseRepository>(
   (ref) => HttpReleaseRepository(ref.watch(dioProvider), AppConfig.releaseManifestUrl),
 );
 
-final membershipRepositoryProvider = Provider<MembershipRepository>(
-  (ref) => FirestoreMembershipRepository(
-    ref.watch(firestoreProvider),
-    ref.watch(firebaseAuthProvider),
-    ref.watch(dioProvider),
-    '${AppConfig.webBaseUrl}/api/payments/checkout',
-  ),
-);
-
 /* ------------------------------------------------------------------
    Cas d'usage
    ------------------------------------------------------------------ */
@@ -187,8 +175,6 @@ final checkForUpdateProvider = Provider(
   (ref) => CheckForUpdate(ref.watch(releaseRepositoryProvider), installedBuild: AppConfig.buildNumber),
 );
 
-final watchMembershipProvider = Provider((ref) => WatchMembership(ref.watch(membershipRepositoryProvider)));
-final startCheckoutProvider = Provider((ref) => StartCheckout(ref.watch(membershipRepositoryProvider)));
 
 final getMyDocumentsProvider = Provider((ref) => GetMyDocuments(ref.watch(publicationRepositoryProvider)));
 final updateDocumentProvider = Provider((ref) => UpdateDocument(ref.watch(publicationRepositoryProvider)));

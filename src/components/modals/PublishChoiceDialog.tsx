@@ -49,8 +49,7 @@ export const PublishChoiceDialog = ({ open, onOpenChange, onChoose }: PublishCho
       <DialogHeader>
         <DialogTitle>Que souhaitez-vous ajouter ?</DialogTitle>
         <DialogDescription>
-          Vous choisirez ensuite de le publier, de le réserver à ceux qui ont le code, ou de le garder dans votre
-          bibliothèque personnelle.
+          Vous choisirez ensuite de le publier dans la bibliothèque, ou de le réserver à ceux qui ont le code.
         </DialogDescription>
       </DialogHeader>
 

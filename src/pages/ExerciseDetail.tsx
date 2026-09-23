@@ -52,20 +52,17 @@ const ExerciseDetail = () => {
     statisticsService.getExerciseStatistics(id).then(setStatistics);
   }, [id, fetchExercise]);
 
-  // La correction d'un exercice personnel se lit en tant qu'auteur : c'est la
-  // seule requête que les règles acceptent dans ce cas.
-  const correctionOwner = exercise?.visibility === 'personal' ? exercise.teacherId : undefined;
   useEffect(() => {
     if (exercise?.hasCorrection && !exercise.correctionIncluded && id) {
-      fetchCorrectionByExerciseId(id, correctionOwner);
+      fetchCorrectionByExerciseId(id);
     }
-  }, [exercise?.hasCorrection, exercise?.correctionIncluded, id, correctionOwner, fetchCorrectionByExerciseId]);
+  }, [exercise?.hasCorrection, exercise?.correctionIncluded, id, fetchCorrectionByExerciseId]);
 
   useEffect(() => {
     if (!exercise || !id || viewed) return;
     trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-    // L'auteur qui relit son document, ou un document personnel, n'ajoute pas de vue.
-    if (user?.id !== exercise.teacherId && exercise.visibility !== 'personal') viewSyncService.queueView(id, 'exercise');
+    // L'auteur qui relit son propre document n'ajoute pas de vue.
+    if (user?.id !== exercise.teacherId) viewSyncService.queueView(id, 'exercise');
     setViewed(true);
   }, [exercise, id, viewed, user]);
 
@@ -93,7 +90,6 @@ const ExerciseDetail = () => {
   const sectionTo = exam ? '/exams' : '/exercises';
   const correctionWord = exam ? 'Corrigé' : 'Correction';
   const isPrivate = exercise.visibility === 'private';
-  const isPersonal = exercise.visibility === 'personal';
   const isOwner = user?.id === exercise.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
@@ -181,7 +177,6 @@ const ExerciseDetail = () => {
           discipline={exercise.discipline}
           publishedAt={exercise.publishedAt || exercise.createdAt}
           isPrivate={isPrivate}
-          isPersonal={isPersonal}
           hasCorrection={exercise.hasCorrection}
           badge={exam ? examLabel(exercise.exam, true) : undefined}
           badgeKind="exam"
@@ -199,9 +194,9 @@ const ExerciseDetail = () => {
               onUnlock={() => setCodeModalOpen(true)}
               onDownload={handleDownload}
               onLike={handleLike}
-              onShare={isPersonal ? undefined : () => shareCurrentPage(exercise.title, exercise.description)}
+              onShare={() => shareCurrentPage(exercise.title, exercise.description)}
               onOpen={canAccess ? () => openDocument(exercise) : undefined}
-              onReport={isPersonal ? undefined : () => setReportOpen(true)}
+              onReport={() => setReportOpen(true)}
             />
           }
         />

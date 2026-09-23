@@ -31,8 +31,8 @@ export interface User {
   showDateOfBirth?: boolean;
 }
 
-/** `personal` : bibliothèque personnelle, visible par l'auteur seul (voir lib/visibility). */
-export type ContentVisibility = 'public' | 'private' | 'personal';
+/** Diffusion d'un document : dans les listes, ou accessible avec un code (voir lib/visibility). */
+export type ContentVisibility = 'public' | 'private';
 export type FileType = 'video' | 'pdf' | 'document' | 'image' | 'audio' | 'link';
 export type MediaSourceType = 'upload' | 'external_link' | 'youtube';
 export type Discipline = 'mathematique' | 'chimie' | 'physique' | 'biologie' | 'histoire' | 'geographie' | 'francais' | 'anglais' | 'philosophie' | 'informatique' | 'autre';

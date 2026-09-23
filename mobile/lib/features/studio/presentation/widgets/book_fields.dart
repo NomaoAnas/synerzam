@@ -132,8 +132,8 @@ class SharingRightsCheck extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 8),
         title: Text('J’ai le droit de partager cet ouvrage', style: context.text.titleSmall),
         subtitle: Text(
-          'Domaine public, licence libre, ou votre propre travail. Un ouvrage protégé par le droit d’auteur '
-          'se garde dans votre bibliothèque personnelle.',
+          'Domaine public, licence libre, ou votre propre travail. N’y déposez pas un ouvrage protégé '
+          'par le droit d’auteur.',
           style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
         ),
       ),

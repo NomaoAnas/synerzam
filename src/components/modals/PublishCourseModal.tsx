@@ -23,22 +23,19 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
-import { ContentVisibility, Discipline, FileType, MediaItem } from '@/types';
+import { Discipline, FileType, MediaItem } from '@/types';
 import { VISIBILITY_OPTIONS } from '@/lib/visibility';
 import { needsSharingRights } from '@/lib/books';
 import { BookFields, EMPTY_BOOK, SharingRightsCheck, bookFromDraft, type BookDraft } from './BookFields';
 import { usePublishDraft } from '@/hooks/usePublishDraft';
 import { clearDraft } from '@/lib/publishDraft';
-import { useNavigate } from 'react-router-dom';
-import { usePersonalQuota } from '@/hooks/useMembership';
-import { QuotaHint } from '@/components/membership/QuotaBar';
 
 const courseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
   description: z.string().optional(),
   discipline: z.string().min(1, 'Sélectionnez une discipline'),
   typeFile: z.string().min(1, 'Sélectionnez un type de fichier'),
-  visibility: z.enum(['public', 'private', 'personal']),
+  visibility: z.enum(['public', 'private']),
   isDownloadable: z.boolean(),
   invitationCode: z.string().optional(),
 });
@@ -72,13 +69,10 @@ interface PublishCourseModalProps {
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
   /**
-   * « book » : un ouvrage (livre, dictionnaire, mémoire, modèle…). Il est rangé
-   * par défaut dans la bibliothèque personnelle ; le diffuser demande de
-   * déclarer en avoir le droit.
+   * « book » : un ouvrage (livre, dictionnaire, mémoire, modèle…). Le déposer
+   * demande de déclarer qu'on a le droit de le partager.
    */
   kind?: 'course' | 'book';
-  /** Diffusion proposée à l'ouverture : « personal » depuis Ma bibliothèque. */
-  defaultVisibility?: ContentVisibility;
 }
 
 export function PublishCourseModal({
@@ -86,13 +80,10 @@ export function PublishCourseModal({
   onOpenChange,
   onSuccess,
   kind = 'course',
-  defaultVisibility,
 }: PublishCourseModalProps) {
   const isBookMode = kind === 'book';
   const { user } = useAuthStore();
   const { createCourse } = useCourseStore();
-  const navigate = useNavigate();
-  const quota = usePersonalQuota();
   
   const [currentStep, setCurrentStep] = useState(1);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
@@ -117,7 +108,7 @@ export function PublishCourseModal({
   } = useForm<CourseFormData>({
     resolver: zodResolver(courseSchema),
     defaultValues: {
-      visibility: isBookMode ? 'personal' : 'public',
+      visibility: 'public',
       isDownloadable: true,
     },
   });
@@ -128,7 +119,7 @@ export function PublishCourseModal({
   const description = watch('description');
   const discipline = watch('discipline');
   const typeFile = watch('typeFile');
-  const rightsNeeded = isBookMode && needsSharingRights('book', visibility);
+  const rightsNeeded = isBookMode && needsSharingRights('book');
 
   // Générer automatiquement un code d'invitation quand on passe en mode privé
   useEffect(() => {
@@ -151,12 +142,6 @@ export function PublishCourseModal({
     setRightsConfirmed(false);
     reset();
   };
-
-  // Diffusion proposée à l'ouverture ; un brouillon restauré la remplace.
-  useEffect(() => {
-    if (open) setValue('visibility', defaultVisibility ?? (isBookMode ? 'personal' : 'public'));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   // Brouillon : la saisie survit à une actualisation de la page.
   const draftFiles = useMemo(() => ({ media: mediaFiles, cover: mainImage ? [mainImage] : [] }), [mediaFiles, mainImage]);
@@ -284,16 +269,8 @@ export function PublishCourseModal({
       return;
     }
 
-    if (isBookMode && needsSharingRights('book', data.visibility) && !rightsConfirmed) {
+    if (isBookMode && needsSharingRights('book') && !rightsConfirmed) {
       toast.error("Pour partager cet ouvrage, confirmez que vous en avez le droit");
-      return;
-    }
-
-    // La bibliothèque personnelle a une limite ; publier n'en a pas.
-    if (data.visibility === 'personal' && !quota.canAdd) {
-      toast.error(`Votre bibliothèque personnelle est pleine (${quota.used} / ${quota.limit}).`, {
-        action: { label: 'Voir les offres', onClick: () => navigate('/abonnement') },
-      });
       return;
     }
 
@@ -382,7 +359,7 @@ export function PublishCourseModal({
           ? {
               docType: 'book' as const,
               book: bookFromDraft(book),
-              rightsConfirmed: needsSharingRights('book', data.visibility) && rightsConfirmed,
+              rightsConfirmed: needsSharingRights('book') && rightsConfirmed,
             }
           : {}),
       };
@@ -394,13 +371,7 @@ export function PublishCourseModal({
         user.avatar
       );
 
-      toast.success(
-        data.visibility === 'personal'
-          ? 'Rangé dans votre bibliothèque personnelle'
-          : isBookMode
-            ? 'Ouvrage partagé'
-            : 'Cours publié avec succès !',
-      );
+      toast.success(isBookMode ? 'Ouvrage partagé' : 'Cours publié avec succès !');
       handleClose();
       onSuccess?.();
     } catch (error) {
@@ -698,12 +669,7 @@ export function PublishCourseModal({
                 <div className="space-y-4">
                   <Label>Diffusion</Label>
                   <div role="radiogroup" aria-label="Diffusion" className="grid gap-2">
-                    {(isBookMode
-                      ? [...VISIBILITY_OPTIONS].sort(
-                          (a, b) => Number(b.value === 'personal') - Number(a.value === 'personal'),
-                        )
-                      : VISIBILITY_OPTIONS
-                    ).map((option) => (
+                    {VISIBILITY_OPTIONS.map((option) => (
                       <label
                         key={option.value}
                         className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${visibility === option.value ? 'border-primary bg-accent' : 'border-border hover:bg-surface'}`}
@@ -723,8 +689,6 @@ export function PublishCourseModal({
                       </label>
                     ))}
                   </div>
-
-                  {visibility === 'personal' && <QuotaHint quota={quota} />}
 
                   {visibility === 'private' && (
                     <div className="space-y-2">
@@ -829,11 +793,7 @@ export function PublishCourseModal({
                     Publication...
                   </>
                 ) : (
-                  isBookMode
-                    ? visibility === 'personal'
-                      ? 'Ranger dans ma bibliothèque'
-                      : "Partager l'ouvrage"
-                    : 'Publier le cours'
+                  isBookMode ? "Partager l'ouvrage" : 'Publier le cours'
                 )}
               </Button>
             ) : null}

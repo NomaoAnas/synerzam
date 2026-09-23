@@ -46,8 +46,8 @@ const CourseDetail = () => {
   useEffect(() => {
     if (!course || !id || viewed) return;
     trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-    // L'auteur qui relit son document, ou un document personnel, n'ajoute pas de vue.
-    if (user?.id !== course.teacherId && course.visibility !== 'personal') viewSyncService.queueView(id, 'course');
+    // L'auteur qui relit son propre document n'ajoute pas de vue.
+    if (user?.id !== course.teacherId) viewSyncService.queueView(id, 'course');
     setViewed(true);
   }, [course, id, viewed, user]);
 
@@ -74,7 +74,6 @@ const CourseDetail = () => {
   const book = isBook(course);
   const sectionTo = book ? '/ouvrages' : '/courses';
   const isPrivate = course.visibility === 'private';
-  const isPersonal = course.visibility === 'personal';
   const isOwner = user?.id === course.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
@@ -161,7 +160,6 @@ const CourseDetail = () => {
           discipline={course.discipline}
           publishedAt={course.publishedAt || course.createdAt}
           isPrivate={isPrivate}
-          isPersonal={isPersonal}
           badge={book ? bookLabel(course.book) : undefined}
           badgeKind="book"
           authorId={course.teacherId}
@@ -178,9 +176,9 @@ const CourseDetail = () => {
               onUnlock={() => setCodeModalOpen(true)}
               onDownload={handleDownload}
               onLike={handleLike}
-              onShare={isPersonal ? undefined : () => shareCurrentPage(course.title, course.description)}
+              onShare={() => shareCurrentPage(course.title, course.description)}
               onOpen={canAccess ? () => openDocument(course) : undefined}
-              onReport={isPersonal ? undefined : () => setReportOpen(true)}
+              onReport={() => setReportOpen(true)}
             />
           }
         />

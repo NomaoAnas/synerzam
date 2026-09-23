@@ -23,21 +23,18 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { Upload, X, FileVideo, FileText, Image as ImageIcon, Loader2, ChevronLeft, ChevronRight, Link as LinkIcon, Youtube } from 'lucide-react';
-import { ContentVisibility, Discipline, ExamType, FileType, MediaItem } from '@/types';
+import { Discipline, ExamType, FileType, MediaItem } from '@/types';
 import { VISIBILITY_OPTIONS, correctionVisibilityFor } from '@/lib/visibility';
 import { EXAM_SESSIONS, EXAM_TYPES, examYears } from '@/lib/exams';
 import { usePublishDraft } from '@/hooks/usePublishDraft';
 import { clearDraft } from '@/lib/publishDraft';
-import { useNavigate } from 'react-router-dom';
-import { usePersonalQuota } from '@/hooks/useMembership';
-import { QuotaHint } from '@/components/membership/QuotaBar';
 
 const exerciseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
   description: z.string().optional(),
   discipline: z.string().min(1, 'Sélectionnez une discipline'),
   typeFile: z.string().min(1, 'Sélectionnez un type de fichier'),
-  visibility: z.enum(['public', 'private', 'personal']),
+  visibility: z.enum(['public', 'private']),
   isDownloadable: z.boolean(),
   invitationCode: z.string().optional(),
   hasCorrection: z.boolean(),
@@ -75,8 +72,6 @@ interface PublishExerciseModalProps {
   onSuccess?: () => void;
   /** « exam » pour publier un sujet d'examen (Bac, concours…). */
   kind?: 'exercise' | 'exam';
-  /** Diffusion proposée à l'ouverture : « personal » depuis Ma bibliothèque. */
-  defaultVisibility?: ContentVisibility;
 }
 
 export function PublishExerciseModal({
@@ -84,12 +79,9 @@ export function PublishExerciseModal({
   onOpenChange,
   onSuccess,
   kind = 'exercise',
-  defaultVisibility,
 }: PublishExerciseModalProps) {
   const { user } = useAuthStore();
   const { createExercise, createCorrection } = useExerciseStore();
-  const navigate = useNavigate();
-  const quota = usePersonalQuota();
   
   const [currentStep, setCurrentStep] = useState(1);
   const [exerciseFiles, setExerciseFiles] = useState<File[]>([]);
@@ -173,12 +165,6 @@ export function PublishExerciseModal({
     setExamTrack('');
     reset();
   };
-
-  // Diffusion proposée à l'ouverture ; un brouillon restauré la remplace.
-  useEffect(() => {
-    if (open) setValue('visibility', defaultVisibility ?? 'public');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   // Brouillon : la saisie survit à une actualisation de la page.
   const draftFiles = useMemo(
@@ -350,14 +336,6 @@ export function PublishExerciseModal({
       return;
     }
 
-    // La bibliothèque personnelle a une limite ; publier n'en a pas.
-    if (data.visibility === 'personal' && !quota.canAdd) {
-      toast.error(`Votre bibliothèque personnelle est pleine (${quota.used} / ${quota.limit}).`, {
-        action: { label: 'Voir les offres', onClick: () => navigate('/abonnement') },
-      });
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
@@ -504,7 +482,7 @@ export function PublishExerciseModal({
         const correctionData = {
           title: data.correctionTitle || `${isExamMode ? 'Corrigé' : 'Correction'} - ${data.title}`,
           description: data.correctionDescription || (isExamMode ? 'Corrigé du sujet' : "Correction de l'exercice"),
-          visibility: correctionVisibilityFor(data.visibility),
+          visibility: correctionVisibilityFor(),
           discipline: data.discipline as Discipline,
           typeFile: data.typeFile as FileType,
           mediaUrls: uploadedCorrectionUrls,
@@ -858,8 +836,6 @@ export function PublishExerciseModal({
                       </label>
                     ))}
                   </div>
-
-                  {visibility === 'personal' && <QuotaHint quota={quota} />}
 
                   {visibility === 'private' && (
                     <div className="space-y-2">

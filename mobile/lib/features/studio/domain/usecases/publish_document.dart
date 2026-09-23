@@ -14,13 +14,12 @@ String generateInvitationCode([Random? random]) {
 }
 
 /// Un ouvrage (livre, dictionnaire, roman…) est souvent protégé par le droit
-/// d'auteur : pour le diffuser, public ou sur code, la personne qui le dépose
-/// doit déclarer en avoir le droit. Dans sa bibliothèque personnelle, non.
-bool needsSharingRights(DocumentKind kind, DocumentVisibility visibility) =>
-    kind == DocumentKind.book && visibility != DocumentVisibility.personal;
+/// d'auteur : pour le partager, la personne qui le dépose doit déclarer en
+/// avoir le droit.
+bool needsSharingRights(DocumentKind kind) => kind == DocumentKind.book;
 
 const sharingRightsMissing = ValidationFailure(
-  'Confirmez que vous avez le droit de partager cet ouvrage, ou gardez-le dans votre bibliothèque personnelle',
+  'Confirmez que vous avez le droit de partager cet ouvrage',
 );
 
 /// Publication d'un document.
@@ -129,10 +128,7 @@ class PublishDocument {
           format: draft.format,
           media: correctionMedia,
           authorId: author.id,
-          // La correction d'un document personnel reste personnelle, comme lui.
-          visibility: draft.visibility == DocumentVisibility.personal
-              ? DocumentVisibility.personal
-              : DocumentVisibility.public,
+          visibility: DocumentVisibility.public,
         ),
       );
     }
@@ -159,7 +155,7 @@ class PublishDocument {
         draft.kind == DocumentKind.book ? "Un ouvrage n'a pas de correction" : "Un cours n'a pas de correction",
       );
     }
-    if (needsSharingRights(draft.kind, draft.visibility) && !draft.rightsConfirmed) {
+    if (needsSharingRights(draft.kind) && !draft.rightsConfirmed) {
       throw sharingRightsMissing;
     }
   }

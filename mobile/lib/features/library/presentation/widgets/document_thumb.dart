@@ -228,7 +228,6 @@ class _Badges extends StatelessWidget {
             _Pill(icon: Icons.check_rounded, label: small ? null : (document.isExam ? 'Corrigé' : 'Correction'), color: context.colors.success),
           const Spacer(),
           if (document.isPrivate) _Pill(icon: Icons.lock_rounded, color: context.colors.ink),
-          if (document.isPersonal) _Pill(icon: Icons.lock_person_rounded, color: context.colors.primary),
         ],
       ),
     );

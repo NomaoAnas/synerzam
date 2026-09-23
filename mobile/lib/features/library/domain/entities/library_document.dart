@@ -95,7 +95,6 @@ class LibraryDocument {
   final bool rightsConfirmed;
 
   bool get isPrivate => visibility == DocumentVisibility.private;
-  bool get isPersonal => visibility == DocumentVisibility.personal;
   bool get isExam => kind == DocumentKind.exam;
   bool get isCourse => kind == DocumentKind.course;
   bool get isBook => kind == DocumentKind.book;

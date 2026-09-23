@@ -31,7 +31,6 @@ import Contact from "./pages/Contact";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import AndroidApp from "./pages/AndroidApp";
-import Membership from "./pages/Membership";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient({
@@ -91,13 +90,11 @@ const App = () => {
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/terms" element={<Terms />} />
                     <Route path="/application" element={<AndroidApp />} />
-                    <Route path="/abonnement" element={<Membership />} />
 
                     {/* Routes nécessitant une connexion */}
                     <Route element={<ProtectedRoute />}>
                       <Route path="/studio" element={<Dashboard />} />
                       <Route path="/dashboard" element={<LegacyDashboard />} />
-                      <Route path="/ma-bibliotheque" element={<Navigate to="/studio?section=library" replace />} />
                       <Route path="/settings" element={<Settings />} />
                     </Route>
 

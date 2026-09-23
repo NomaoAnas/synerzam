@@ -399,7 +399,7 @@ class _StudioInvitation extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Partagez vos documents, ou rangez-les dans votre bibliothèque personnelle.',
+              'Partagez vos cours, exercices, sujets et ouvrages avec tout le monde.',
               style: AppTheme.serif(fontSize: 21, fontWeight: FontWeight.w600, color: colors.inkForeground, height: 1.25),
             ),
             const SizedBox(height: 18),

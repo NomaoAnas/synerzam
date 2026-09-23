@@ -79,7 +79,6 @@ class StudioDocumentCard extends ConsumerWidget {
     final (tagColor, tagBackground) = switch (document.visibility) {
       DocumentVisibility.public => (colors.success, colors.paper),
       DocumentVisibility.private => (colors.inkForeground, colors.ink),
-      DocumentVisibility.personal => (colors.primaryStrong, colors.primarySoft),
     };
 
     Future<void> onAction(_CardAction action) async {
@@ -154,27 +153,23 @@ class StudioDocumentCard extends ConsumerWidget {
               const Spacer(),
               Row(
                 children: [
-                  if (document.isPersonal)
-                    Expanded(child: Text('Visible par vous seul', maxLines: 1, overflow: TextOverflow.ellipsis, style: muted))
-                  else ...[
-                    Icon(Icons.visibility_outlined, size: 14, color: colors.mutedForeground),
-                    const SizedBox(width: 3),
-                    Text(formatCount(stats?.views ?? 0), style: muted),
-                    const SizedBox(width: 10),
-                    Icon(Icons.download_outlined, size: 14, color: colors.mutedForeground),
-                    const SizedBox(width: 3),
-                    Text(formatCount(stats?.downloads ?? 0), style: muted),
-                    const Spacer(),
-                  ],
+                  Icon(Icons.visibility_outlined, size: 14, color: colors.mutedForeground),
+                  const SizedBox(width: 3),
+                  Text(formatCount(stats?.views ?? 0), style: muted),
+                  const SizedBox(width: 10),
+                  Icon(Icons.download_outlined, size: 14, color: colors.mutedForeground),
+                  const SizedBox(width: 3),
+                  Text(formatCount(stats?.downloads ?? 0), style: muted),
+                  const Spacer(),
                   PopupMenuButton<_CardAction>(
                     tooltip: 'Actions',
                     icon: Icon(Icons.more_horiz_rounded, color: colors.mutedForeground),
                     onSelected: onAction,
                     itemBuilder: (context) => [
                       const PopupMenuItem(value: _CardAction.open, child: Text('Voir la fiche')),
-                      PopupMenuItem(
+                      const PopupMenuItem(
                         value: _CardAction.edit,
-                        child: Text(document.isPersonal ? 'Modifier ou publier' : 'Modifier ou changer la diffusion'),
+                        child: Text('Modifier ou changer la diffusion'),
                       ),
                       if (document.isPrivate && document.invitationCode != null)
                         const PopupMenuItem(value: _CardAction.copyCode, child: Text('Copier le code d’accès')),

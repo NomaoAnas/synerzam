@@ -25,7 +25,7 @@ class FirestorePublicationDataSource implements PublicationRemoteDataSource {
       _db.collection(DocumentMapper.collectionFor(document.kind)).doc(document.id);
 
   /// Corrections d'un exercice, lues en tant qu'auteur : c'est la seule requête
-  /// que les règles acceptent quand la correction est personnelle.
+  /// que les règles acceptent pour retrouver ses propres corrections.
   Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _ownCorrections(LibraryDocument exercise) async {
     final snapshot = await _db
         .collection(DocumentMapper.corrections)
@@ -61,8 +61,7 @@ class FirestorePublicationDataSource implements PublicationRemoteDataSource {
     await batch.commit();
   }
 
-  /// La correction suit la diffusion de son exercice : personnelle avec lui,
-  /// partagée sinon. Les deux changent ensemble.
+  /// La correction suit son exercice : les deux changent ensemble.
   @override
   Future<void> update(LibraryDocument document, DocumentChanges changes) async {
     final now = DocumentMapper.timestamp();
@@ -79,10 +78,8 @@ class FirestorePublicationDataSource implements PublicationRemoteDataSource {
         'updatedAt': now,
       });
     if (document.supportsCorrection) {
-      final correctionVisibility =
-          changes.visibility == DocumentVisibility.personal ? DocumentVisibility.personal : DocumentVisibility.public;
       for (final correction in await _ownCorrections(document)) {
-        batch.update(correction.reference, {'visibility': correctionVisibility.name, 'updatedAt': now});
+        batch.update(correction.reference, {'visibility': DocumentVisibility.public.name, 'updatedAt': now});
       }
     }
     await batch.commit();

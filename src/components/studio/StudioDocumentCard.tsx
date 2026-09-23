@@ -96,10 +96,10 @@ export const StudioDocumentCard = ({
         <span
           className={cn(
             'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-warm',
-            visibility === 'private' ? 'bg-foreground/80 text-background' : visibility === 'personal' ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground',
+            visibility === 'private' ? 'bg-foreground/80 text-background' : 'bg-background text-foreground',
           )}
         >
-          {visibility === 'private' ? <Lock className="h-3 w-3" aria-hidden /> : visibility === 'personal' ? <BookLock className="h-3 w-3" aria-hidden /> : <Globe2 className="h-3 w-3" aria-hidden />}
+          {visibility === 'private' ? <Lock className="h-3 w-3" aria-hidden /> : <Globe2 className="h-3 w-3" aria-hidden />}
           {visibilityLabel(visibility)}
         </span>
         {examLabel && (
