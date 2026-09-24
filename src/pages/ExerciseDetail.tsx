@@ -78,7 +78,7 @@ const ExerciseDetail = () => {
           description="Il a peut-être été retiré par son auteur, ou l'adresse est incorrecte."
           action={
             <Button asChild>
-              <Link to="/exercises">Retour aux exercices</Link>
+              <Link to={libraryPath()}>Retour à la bibliothèque</Link>
             </Button>
           }
         />
@@ -87,7 +87,7 @@ const ExerciseDetail = () => {
   }
 
   const exam = isExam(exercise);
-  const sectionTo = exam ? '/exams' : '/exercises';
+  const sectionTo = libraryPath({ kinds: [exam ? 'exam' : 'exercise'] });
   const correctionWord = exam ? 'Corrigé' : 'Correction';
   const isPrivate = exercise.visibility === 'private';
   const isOwner = user?.id === exercise.teacherId;
@@ -100,7 +100,7 @@ const ExerciseDetail = () => {
     {
       label: 'Matière',
       value: (
-        <Link to={`${sectionTo}?discipline=${subject.value}`} className="hover:text-primary hover:underline">
+        <Link to={libraryPath({ disciplines: [subject.value] })} className="hover:text-primary hover:underline">
           {subject.label}
         </Link>
       ),

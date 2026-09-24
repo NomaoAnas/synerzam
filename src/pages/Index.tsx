@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { BrandMark } from '@/components/common/BrandMark';
 import { DISCIPLINES } from '@/lib/content';
 import { buildDisciplineGroups, groupTotal } from '@/lib/disciplineGroups';
+import { libraryPath } from '@/lib/library';
 import { isExam } from '@/lib/exams';
 import type { Course, Exercise } from '@/types';
 
@@ -167,7 +168,7 @@ const Index = () => {
           <Shelf
             title="Nouveautés"
             description="Les derniers cours déposés par la communauté."
-            linkTo="/courses"
+            linkTo={libraryPath({ kinds: ['course'] })}
             linkLabel="Tous les cours"
           >
             {publicCourses.slice(0, SHELF_SIZE).map((doc) => renderEntry({ kind: 'course', doc }))}
@@ -178,7 +179,7 @@ const Index = () => {
           <Shelf
             title="Sujets"
             description="Devoirs, examens, concours, bac : les sujets des années passées, souvent avec leur corrigé."
-            linkTo="/exams"
+            linkTo={libraryPath({ kinds: ['exam'] })}
             linkLabel="Tous les sujets"
           >
             {recentExams.map((doc) => renderEntry({ kind: 'exercise', doc }))}
@@ -195,7 +196,7 @@ const Index = () => {
           <Shelf
             title="Exercices corrigés"
             description="Des énoncés avec leur correction, pour s'entraîner seul."
-            linkTo="/exercises"
+            linkTo={libraryPath({ kinds: ['exercise'] })}
             linkLabel="Tous les exercices"
           >
             {correctedFirst.map((doc) => renderEntry({ kind: 'exercise', doc }))}
@@ -206,7 +207,7 @@ const Index = () => {
           <Shelf
             title="Ouvrages"
             description="Livres, dictionnaires, œuvres, mémoires et modèles partagés par la communauté."
-            linkTo="/ouvrages"
+            linkTo={libraryPath({ kinds: ['book'] })}
             linkLabel="Tous les ouvrages"
           >
             {publicBooks.slice(0, SHELF_SIZE).map((doc) => renderEntry({ kind: 'course', doc }))}
@@ -214,7 +215,7 @@ const Index = () => {
         )}
 
         {featured.map(({ value, label, entries }) => (
-          <Shelf key={value} title={`En ${label.toLowerCase()}`} linkTo={`/courses?discipline=${value}`} linkLabel="Tout voir">
+          <Shelf key={value} title={`En ${label.toLowerCase()}`} linkTo={libraryPath({ disciplines: [value] })} linkLabel="Tout voir">
             {entries.map(renderEntry)}
           </Shelf>
         ))}

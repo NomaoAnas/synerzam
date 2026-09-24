@@ -10,23 +10,29 @@ import 'package:synerzam/features/library/presentation/providers/library_provide
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 import 'package:synerzam/features/library/presentation/widgets/filter_sheet.dart';
 
-/// Liste filtrable d'une partie du fonds : la bibliothèque, une matière.
+/// Liste filtrable du fonds, ou d'une partie : la bibliothèque, une matière.
 ///
-/// [scope] choisit les documents concernés ; la barre de filtres, le tri,
-/// le décompte et les états (chargement, vide, erreur) sont communs.
+/// [scope] restreint les documents concernés une fois pour toutes ; les
+/// filtres à cocher, le tri, le décompte et les états (chargement, vide,
+/// erreur) sont communs.
 class DocumentListView extends ConsumerStatefulWidget {
   const DocumentListView({
     super.key,
-    required this.scope,
+    this.scope,
     required this.noun,
+    this.initialQuery = const DocumentQuery(),
     this.showDisciplineFilter = true,
     this.header,
   });
 
-  final bool Function(LibraryDocument document) scope;
+  /// Sans portée, la liste couvre tout le fonds partagé.
+  final bool Function(LibraryDocument document)? scope;
 
   /// Pour le décompte : `('sujet', 'sujets')`.
   final (String, String) noun;
+
+  /// Filtres déjà cochés à l'ouverture, quand un lien en désigne.
+  final DocumentQuery initialQuery;
   final bool showDisciplineFilter;
   final Widget? header;
 
@@ -35,7 +41,7 @@ class DocumentListView extends ConsumerStatefulWidget {
 }
 
 class _DocumentListViewState extends ConsumerState<DocumentListView> with AutomaticKeepAliveClientMixin {
-  DocumentQuery _query = const DocumentQuery();
+  late DocumentQuery _query = widget.initialQuery;
 
   @override
   bool get wantKeepAlive => true;
@@ -45,6 +51,7 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
     super.build(context);
     final library = ref.watch(libraryProvider);
     final stats = ref.watch(libraryStatsProvider).value ?? const {};
+    final scope = widget.scope;
 
     return RefreshIndicator(
       onRefresh: () => ref.read(libraryProvider.notifier).refresh(),
@@ -53,7 +60,10 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
         slivers: [
           if (widget.header != null) SliverToBoxAdapter(child: widget.header),
           if (library.hasValue)
-            ..._results(library.requireValue.where(widget.scope).toList(), stats)
+            ..._results(
+              scope == null ? library.requireValue : library.requireValue.where(scope).toList(),
+              stats,
+            )
           else if (library.hasError)
             SliverFillRemaining(
               hasScrollBody: false,
@@ -66,32 +76,45 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
     );
   }
 
-  /// Raccourcis sous la barre de filtres : les types d'épreuve pour les sujets,
-  /// les types d'ouvrage pour les ouvrages, sinon les matières.
+  /// Raccourcis sous la barre de filtres : les familles de documents quand la
+  /// liste en mêle plusieurs, sinon ce qui distingue le mieux les documents
+  /// présents — épreuves, types d'ouvrage ou matières. Ils se cochent à
+  /// plusieurs, comme dans la feuille de filtres.
   List<Widget> _shortcuts(List<LibraryDocument> documents) {
+    final kinds = DocumentKind.values.where((kind) => documents.any((document) => document.kind == kind)).toList();
     final examTypes = ExamType.values.where((type) => documents.any((document) => document.exam?.type == type)).toList();
     final bookTypes = BookType.values.where((type) => documents.any((document) => document.book?.type == type)).toList();
     final disciplines =
         Discipline.values.where((value) => documents.any((document) => document.discipline == value)).toList();
 
-    Widget chip({required String label, IconData? icon, required bool selected, required ValueChanged<bool> onSelected}) =>
-        Padding(
+    Widget chip({required String label, IconData? icon, required bool selected, required VoidCallback onTap}) => Padding(
           padding: const EdgeInsets.only(right: 8),
-          child: ChoiceChip(
+          child: FilterChip(
             avatar: icon == null ? null : Icon(icon, size: 16),
             label: Text(label),
             selected: selected,
-            onSelected: onSelected,
+            onSelected: (_) => onTap(),
           ),
         );
 
+    if (kinds.length > 1) {
+      return [
+        for (final kind in kinds)
+          chip(
+            label: kind.plural,
+            icon: kind.icon,
+            selected: _query.kinds.contains(kind),
+            onTap: () => setState(() => _query = _query.copyWith(kinds: toggled(_query.kinds, kind))),
+          ),
+      ];
+    }
     if (examTypes.length > 1) {
       return [
         for (final type in examTypes)
           chip(
             label: type.short,
-            selected: _query.examType == type,
-            onSelected: (selected) => setState(() => _query = _query.copyWith(examType: selected ? type : null)),
+            selected: _query.examTypes.contains(type),
+            onTap: () => setState(() => _query = _query.copyWith(examTypes: toggled(_query.examTypes, type))),
           ),
       ];
     }
@@ -101,8 +124,8 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
           chip(
             label: type.short,
             icon: type.icon,
-            selected: _query.bookType == type,
-            onSelected: (selected) => setState(() => _query = _query.copyWith(bookType: selected ? type : null)),
+            selected: _query.bookTypes.contains(type),
+            onTap: () => setState(() => _query = _query.copyWith(bookTypes: toggled(_query.bookTypes, type))),
           ),
       ];
     }
@@ -112,9 +135,8 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
           chip(
             label: discipline.label,
             icon: discipline.icon,
-            selected: _query.discipline == discipline,
-            onSelected: (selected) =>
-                setState(() => _query = _query.copyWith(discipline: selected ? discipline : null)),
+            selected: _query.disciplines.contains(discipline),
+            onTap: () => setState(() => _query = _query.copyWith(disciplines: toggled(_query.disciplines, discipline))),
           ),
       ];
     }

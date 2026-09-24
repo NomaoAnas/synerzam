@@ -57,10 +57,28 @@ void main() {
     expect(results.map((document) => document.id), ['4']);
   });
 
-  test('filtre par matière, type d’épreuve et année', () {
-    expect(const DocumentQuery(discipline: Discipline.chimie).apply(documents).single.id, '2');
-    expect(const DocumentQuery(examType: ExamType.bac).apply(documents).single.id, '3');
-    expect(const DocumentQuery(year: 2023).apply(documents).single.id, '4');
+  test('filtre par famille, matière, type d’épreuve et année', () {
+    expect(const DocumentQuery(kinds: {DocumentKind.exam}).apply(documents).map((d) => d.id), ['3', '4']);
+    expect(const DocumentQuery(disciplines: {Discipline.chimie}).apply(documents).single.id, '2');
+    expect(const DocumentQuery(examTypes: {ExamType.bac}).apply(documents).single.id, '3');
+    expect(const DocumentQuery(years: {2023}).apply(documents).single.id, '4');
+  });
+
+  test('plusieurs cases d’un même filtre élargissent la liste', () {
+    const query = DocumentQuery(disciplines: {Discipline.chimie, Discipline.physique});
+    expect(query.apply(documents).map((document) => document.id), ['2', '4']);
+    expect(query.activeFilterCount, 2);
+  });
+
+  test('deux filtres différents se cumulent', () {
+    const query = DocumentQuery(kinds: {DocumentKind.exam}, disciplines: {Discipline.physique});
+    expect(query.apply(documents).single.id, '4');
+  });
+
+  test('toggled coche puis décoche une valeur', () {
+    const values = {Discipline.chimie};
+    expect(toggled(values, Discipline.physique), {Discipline.chimie, Discipline.physique});
+    expect(toggled(values, Discipline.chimie), isEmpty);
   });
 
   test('tri par date par défaut, puis par popularité', () {
@@ -71,10 +89,10 @@ void main() {
     expect(popular.take(2).map((document) => document.id), ['2', '4']);
   });
 
-  test('copyWith retire un filtre avec null, et cleared garde le tri', () {
-    const query = DocumentQuery(discipline: Discipline.chimie, sort: DocumentSort.title);
-    expect(query.copyWith(discipline: null).discipline, isNull);
-    expect(query.copyWith(search: 'x').discipline, Discipline.chimie);
+  test('copyWith remplace un filtre, et cleared garde le tri', () {
+    const query = DocumentQuery(disciplines: {Discipline.chimie}, sort: DocumentSort.title);
+    expect(query.copyWith(disciplines: const {}).disciplines, isEmpty);
+    expect(query.copyWith(search: 'x').disciplines, {Discipline.chimie});
     expect(query.activeFilterCount, 1);
     expect(query.cleared().hasFilters, isFalse);
     expect(query.cleared().sort, DocumentSort.title);

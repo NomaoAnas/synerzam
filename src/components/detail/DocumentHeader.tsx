@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Eye, GraduationCap, Library, Lock } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatCount, formatDate, getDiscipline, initials } from '@/lib/content';
+import { libraryPath } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
 interface DocumentHeaderProps {
-  /** Liste parente, pour le lien de retour : « /courses » et « Cours ». */
+  /** Retour à la bibliothèque, filtrée sur la famille du document. */
   sectionTo: string;
   sectionLabel: string;
   title: string;
@@ -60,7 +61,7 @@ export const DocumentHeader = ({
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <Link
-          to={`${sectionTo}?discipline=${subject.value}`}
+          to={libraryPath({ disciplines: [subject.value] })}
           className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
         >
           <span className={cn('h-2 w-2 rounded-full', subject.solid)} aria-hidden />
