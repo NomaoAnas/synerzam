@@ -1,27 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import {
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  FileEdit,
-  GraduationCap,
-  Home,
-  Library,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Home, Library, type LucideIcon } from 'lucide-react';
 import { DISCIPLINES } from '@/lib/content';
+import { LIBRARY_PARAMS, LIBRARY_PATH, libraryPath } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
 const SECTIONS: { to: string; label: string; icon: LucideIcon; isActive: (path: string) => boolean }[] = [
   { to: '/', label: 'Accueil', icon: Home, isActive: (path) => path === '/' },
-  { to: '/courses', label: 'Cours', icon: BookOpen, isActive: (path) => path.startsWith('/courses') },
-  { to: '/exercises', label: 'Exercices', icon: FileEdit, isActive: (path) => path.startsWith('/exercises') },
-  { to: '/exams', label: 'Sujets', icon: GraduationCap, isActive: (path) => path.startsWith('/exams') },
-  { to: '/ouvrages', label: 'Ouvrages', icon: Library, isActive: (path) => path.startsWith('/ouvrages') },
+  { to: LIBRARY_PATH, label: 'Bibliothèque', icon: Library, isActive: (path) => path.startsWith(LIBRARY_PATH) },
+  { to: '/explore', label: 'Explorer', icon: Compass, isActive: (path) => path.startsWith('/explore') },
 ];
-
-const LISTS = ['/courses', '/exercises', '/exams', '/ouvrages'];
 
 const BAR_DISCIPLINES = DISCIPLINES.filter((d) => d.value !== 'autre');
 
@@ -33,8 +21,8 @@ const SCROLL_STEP = 280;
  *
  * Les pages du site restent fixes à gauche ; seules les matières défilent à
  * côté. Un fondu et une flèche n'apparaissent que du côté où il reste des
- * matières à voir. Une matière s'ouvre dans la section en cours (cours,
- * exercices ou sujets).
+ * matières à voir. Une matière ouvre la bibliothèque sur cette matière et,
+ * si l'on y est déjà, s'ajoute à celles qui sont cochées.
  */
 export const CategoryBar = () => {
   const { pathname } = useLocation();
@@ -42,9 +30,19 @@ export const CategoryBar = () => {
   const scroller = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
 
-  const base = LISTS.find((list) => pathname.startsWith(list)) ?? '/courses';
-  const onList = LISTS.includes(pathname);
-  const activeDiscipline = onList ? params.get('discipline') : null;
+  const onLibrary = pathname.startsWith(LIBRARY_PATH);
+  const selected = onLibrary ? (params.get(LIBRARY_PARAMS.disciplines)?.split(',') ?? []).filter(Boolean) : [];
+
+  /** Dans la bibliothèque, un clic coche ou décoche la matière sans toucher au reste. */
+  const disciplineTo = (value: string) => {
+    if (!onLibrary) return libraryPath({ disciplines: [value] });
+    const next = new URLSearchParams(params);
+    const kept = selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value];
+    if (kept.length > 0) next.set(LIBRARY_PARAMS.disciplines, kept.join(','));
+    else next.delete(LIBRARY_PARAMS.disciplines);
+    const search = next.toString();
+    return search ? `${LIBRARY_PATH}?${search}` : LIBRARY_PATH;
+  };
 
   const measure = useCallback(() => {
     const el = scroller.current;
@@ -66,12 +64,12 @@ export const CategoryBar = () => {
     return () => observer.disconnect();
   }, [measure]);
 
-  // La matière active reste visible, même si elle est loin dans la liste
+  // La matière cochée reste visible, même si elle est loin dans la liste
   useEffect(() => {
     scroller.current
       ?.querySelector<HTMLElement>('[aria-current="page"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [activeDiscipline]);
+  }, [selected.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const scrollBy = (direction: 1 | -1) =>
     scroller.current?.scrollBy({ left: direction * SCROLL_STEP, behavior: 'smooth' });
@@ -86,7 +84,7 @@ export const CategoryBar = () => {
         {/* Pages du site : toujours visibles. Icône seule jusqu'aux grands écrans. */}
         <ul className="flex shrink-0 items-center gap-1">
           {SECTIONS.map(({ to, label, icon: Icon, isActive }) => {
-            const active = isActive(pathname) && !activeDiscipline;
+            const active = isActive(pathname) && selected.length === 0;
             return (
               <li key={to}>
                 <Link
@@ -119,11 +117,11 @@ export const CategoryBar = () => {
             style={{ maskImage: fade, WebkitMaskImage: fade }}
           >
             {BAR_DISCIPLINES.map(({ value, label, icon: Icon, text }) => {
-              const active = activeDiscipline === value;
+              const active = selected.includes(value);
               return (
                 <li key={value} className="shrink-0">
                   <Link
-                    to={`${base}?discipline=${value}`}
+                    to={disciplineTo(value)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 transition-colors',

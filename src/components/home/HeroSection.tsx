@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/authStore';
 import { DocumentThumb, DocumentThumbSkeleton } from '@/components/documents/DocumentThumb';
 import { DISCIPLINES, formatCount } from '@/lib/content';
+import { libraryPath } from '@/lib/library';
 import { resolveThumbnail } from '@/lib/thumbnails';
 import type { Course } from '@/types';
 import { cn } from '@/lib/utils';
@@ -36,8 +37,7 @@ export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectio
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const query = term.trim();
-    navigate(query ? `/search?q=${encodeURIComponent(query)}` : '/courses');
+    navigate(libraryPath({ search: term.trim() }));
   };
 
   // Les matières les mieux fournies passent en tête, avec leur nombre de cours.
@@ -98,7 +98,7 @@ export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectio
             {disciplines.map(({ value, label, icon: Icon, solid, count }) => (
               <Link
                 key={value}
-                to={`/courses?discipline=${value}`}
+                to={libraryPath({ disciplines: [value] })}
                 className="group inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm font-medium transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-warm-md"
               >
                 <span

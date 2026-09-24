@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { DocumentThumb } from '@/components/documents/DocumentThumb';
 import { getDiscipline } from '@/lib/content';
+import { libraryPath } from '@/lib/library';
 import { groupTotal, type DisciplineGroup } from '@/lib/disciplineGroups';
 import { cn } from '@/lib/utils';
 
@@ -57,14 +58,12 @@ export const DisciplineShelf = ({ groups }: DisciplineShelfProps) => {
             .filter(Boolean)
             .join(' · ') || 'Bientôt disponible';
 
-        // On ouvre la section qui a du contenu, dans l'ordre cours → exercices → sujets.
-        const section = courses ? '/courses' : exercises ? '/exercises' : exams ? '/exams' : '/courses';
         const pages = group.samples.slice(0, featured ? 3 : 2);
 
         return (
           <li key={value} className={cn(featured && 'col-span-2')}>
             <Link
-              to={`${section}?discipline=${value}`}
+              to={libraryPath({ disciplines: [value] })}
               className={cn(
                 'group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card p-4 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-foreground/15 hover:shadow-warm-lg md:p-5',
                 featured ? 'min-h-[11rem] md:min-h-[12.5rem]' : 'min-h-[9.5rem]',

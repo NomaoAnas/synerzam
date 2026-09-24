@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
+import { libraryPath } from '@/lib/library';
+
 const SUGGESTIONS = [
-  { to: '/courses', label: 'Parcourir les cours' },
-  { to: '/exercises', label: 'Parcourir les exercices' },
-  { to: '/search', label: 'Rechercher un document' },
+  { to: libraryPath(), label: 'Parcourir la bibliothèque' },
+  { to: '/explore', label: 'Explorer par matière' },
 ];
 
 const NotFound = () => (

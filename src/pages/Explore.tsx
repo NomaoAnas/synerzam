@@ -8,6 +8,7 @@ import { buildDisciplineGroups, groupTotal } from '@/lib/disciplineGroups';
 import { EXAM_TYPES, isExam } from '@/lib/exams';
 import { BOOK_TYPES } from '@/lib/books';
 import { countExamFacets } from '@/lib/facets';
+import { libraryPath } from '@/lib/library';
 import { formatCount } from '@/lib/content';
 
 /**
@@ -46,28 +47,28 @@ const Explore = () => {
 
   const families: { to: string; label: string; description: string; icon: LucideIcon; count: number }[] = [
     {
-      to: '/courses',
+      to: libraryPath({ kinds: ['course'] }),
       label: 'Cours',
       description: 'Supports de leçon, synthèses, fiches de révision.',
       icon: BookOpen,
       count: publicCourses.length,
     },
     {
-      to: '/exercises',
+      to: libraryPath({ kinds: ['exercise'] }),
       label: 'Exercices',
       description: 'Des énoncés à travailler, souvent avec leur correction.',
       icon: FileEdit,
       count: exercisesOnly.length,
     },
     {
-      to: '/exams',
+      to: libraryPath({ kinds: ['exam'] }),
       label: 'Sujets',
       description: 'Devoirs, interrogations, examens, concours, bac.',
       icon: GraduationCap,
       count: exams.length,
     },
     {
-      to: '/ouvrages',
+      to: libraryPath({ kinds: ['book'] }),
       label: 'Ouvrages',
       description: 'Livres, dictionnaires, œuvres, mémoires, modèles.',
       icon: Library,
@@ -163,7 +164,7 @@ const Explore = () => {
             {EXAM_TYPES.filter((type) => examCounts[type.value]).map(({ value, label }) => (
               <li key={value}>
                 <Link
-                  to={`/exams?examen=${value}`}
+                  to={libraryPath({ kinds: ['exam'], examTypes: [value] })}
                   className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-warm-md"
                 >
                   <GraduationCap className="h-4 w-4 text-muted-foreground" aria-hidden />
@@ -191,7 +192,7 @@ const Explore = () => {
             {BOOK_TYPES.filter((type) => bookCounts[type.value]).map(({ value, label }) => (
               <li key={value}>
                 <Link
-                  to={`/ouvrages?type=${value}`}
+                  to={libraryPath({ kinds: ['book'], bookTypes: [value] })}
                   className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-warm-md"
                 >
                   <Library className="h-4 w-4 text-muted-foreground" aria-hidden />

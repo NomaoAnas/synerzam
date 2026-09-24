@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { DISCIPLINES } from '@/lib/content';
+import { libraryPath } from '@/lib/library';
 import { BrandMark } from '@/components/common/BrandMark';
 
 const NAVIGATION = [
+  { to: libraryPath(), label: 'Bibliothèque' },
+  { to: libraryPath({ kinds: ['course'] }), label: 'Cours' },
+  { to: libraryPath({ kinds: ['exercise'] }), label: 'Exercices' },
+  { to: libraryPath({ kinds: ['exam'] }), label: 'Sujets' },
+  { to: libraryPath({ kinds: ['book'] }), label: 'Ouvrages' },
   { to: '/explore', label: 'Explorer' },
-  { to: '/courses', label: 'Cours' },
-  { to: '/exercises', label: 'Exercices' },
-  { to: '/exams', label: 'Sujets' },
-  { to: '/ouvrages', label: 'Ouvrages' },
-  { to: '/search', label: 'Rechercher' },
 ];
 
 const RESOURCES = [
@@ -63,7 +64,7 @@ export const Footer = () => (
             {FOOTER_DISCIPLINES.map(({ value, label }) => (
               <li key={value}>
                 <Link
-                  to={`/courses?discipline=${value}`}
+                  to={libraryPath({ disciplines: [value] })}
                   className="text-ink-foreground/75 transition-colors hover:text-ink-foreground"
                 >
                   {label}

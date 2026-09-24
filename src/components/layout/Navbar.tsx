@@ -28,24 +28,14 @@ import {
 import { Logo } from '@/components/common/Logo';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { initials } from '@/lib/content';
+import { libraryPath, LIBRARY_PATH } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
 /** Sections, reprises dans le menu mobile (sur grand écran, elles sont dans la barre des rubriques). */
 const SECTIONS = [
   { to: '/', label: 'Accueil' },
-  { to: '/courses', label: 'Cours' },
-  { to: '/exercises', label: 'Exercices' },
-  { to: '/exams', label: 'Sujets' },
-  { to: '/ouvrages', label: 'Ouvrages' },
-];
-
-/** Le champ de recherche se cadre sur une famille de documents. */
-const SCOPES = [
-  { value: '', label: 'Tout', path: '/search' },
-  { value: 'courses', label: 'Cours', path: '/courses' },
-  { value: 'exercises', label: 'Exercices', path: '/exercises' },
-  { value: 'exams', label: 'Sujets', path: '/exams' },
-  { value: 'books', label: 'Ouvrages', path: '/ouvrages' },
+  { to: LIBRARY_PATH, label: 'Bibliothèque' },
+  { to: '/explore', label: 'Explorer' },
 ];
 
 /** Libellés des rôles ; les comptes créés avant correction portent encore les valeurs françaises. */
@@ -65,7 +55,6 @@ export const Navbar = () => {
   const [searchParams] = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState(searchParams.get('q') ?? '');
-  const [scope, setScope] = useState('');
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -85,11 +74,10 @@ export const Navbar = () => {
 
   const isActive = (path: string) => (path === '/' ? location.pathname === '/' : location.pathname.startsWith(path));
 
+  /** Toute recherche mène à la bibliothèque : elle cherche dans le fonds entier. */
   const submitSearch = (event: React.FormEvent) => {
     event.preventDefault();
-    const term = query.trim();
-    const target = SCOPES.find((entry) => entry.value === scope) ?? SCOPES[0];
-    navigate(term ? `${target.path}?q=${encodeURIComponent(term)}` : target.path);
+    navigate(libraryPath({ search: query.trim() }));
   };
 
   return (
@@ -99,37 +87,20 @@ export const Navbar = () => {
 
         {/*
           La recherche est le geste central d'un fonds documentaire : elle
-          occupe le centre de la barre, large, cadrée sur une famille de
-          documents.
+          occupe le centre de la barre, large, et mène à la bibliothèque.
         */}
         <form
           onSubmit={submitSearch}
           role="search"
           className="mx-auto hidden h-10 w-full max-w-2xl flex-1 items-stretch rounded-full border border-transparent bg-surface transition-colors focus-within:border-primary focus-within:bg-card md:flex"
         >
-          <label className="sr-only" htmlFor="nav-scope">
-            Chercher dans
-          </label>
-          <select
-            id="nav-scope"
-            value={scope}
-            onChange={(event) => setScope(event.target.value)}
-            className="cursor-pointer rounded-l-full border-r border-border bg-transparent pl-4 pr-2 text-sm font-medium text-muted-foreground outline-none"
-          >
-            {SCOPES.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Rechercher un cours, un exercice, un auteur…"
+            placeholder="Rechercher un cours, un sujet, un ouvrage, un auteur…"
             aria-label="Rechercher un document"
-            className="min-w-0 flex-1 bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 bg-transparent pl-5 pr-4 text-sm outline-none placeholder:text-muted-foreground"
           />
 
           <button
@@ -143,7 +114,7 @@ export const Navbar = () => {
 
         <div className="ml-auto flex items-center gap-1 md:ml-0">
           <Link
-            to="/search"
+            to={libraryPath()}
             aria-label="Rechercher"
             className="grid h-9 w-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
           >

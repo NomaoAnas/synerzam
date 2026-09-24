@@ -3,65 +3,72 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 
 enum DocumentSort { recent, popular, downloaded, title }
 
+/// Coche ou décoche une valeur dans un filtre.
+Set<T> toggled<T>(Set<T> values, T value) =>
+    values.contains(value) ? ({...values}..remove(value)) : {...values, value};
+
 /// Filtres et tri d'une liste de documents.
+///
+/// Chaque filtre retient un ensemble de valeurs, vide quand il ne restreint
+/// rien : plusieurs cases d'un même filtre élargissent la liste (mathématiques
+/// *ou* physique), deux filtres différents la restreignent (physique *et* PDF).
 ///
 /// Logique pure : elle ne sait rien de l'endroit d'où viennent les documents,
 /// et se teste sans base de données.
 class DocumentQuery {
   const DocumentQuery({
     this.search = '',
-    this.discipline,
-    this.format,
-    this.examType,
-    this.year,
-    this.bookType,
+    this.kinds = const {},
+    this.disciplines = const {},
+    this.formats = const {},
+    this.examTypes = const {},
+    this.years = const {},
+    this.bookTypes = const {},
     this.sort = DocumentSort.recent,
   });
 
   final String search;
-  final Discipline? discipline;
-  final DocumentFormat? format;
-  final ExamType? examType;
-  final int? year;
+
+  /// Familles retenues : cours, exercices, sujets, ouvrages.
+  final Set<DocumentKind> kinds;
+  final Set<Discipline> disciplines;
+  final Set<DocumentFormat> formats;
+  final Set<ExamType> examTypes;
+  final Set<int> years;
 
   /// Ouvrages : dictionnaire, roman, modèle…
-  final BookType? bookType;
+  final Set<BookType> bookTypes;
   final DocumentSort sort;
 
-  static const _unset = Object();
-
-  bool get hasFilters =>
-      search.trim().isNotEmpty ||
-      discipline != null ||
-      format != null ||
-      examType != null ||
-      year != null ||
-      bookType != null;
+  bool get hasFilters => activeFilterCount > 0;
 
   int get activeFilterCount =>
       (search.trim().isNotEmpty ? 1 : 0) +
-      (discipline != null ? 1 : 0) +
-      (format != null ? 1 : 0) +
-      (examType != null ? 1 : 0) +
-      (year != null ? 1 : 0) +
-      (bookType != null ? 1 : 0);
+      kinds.length +
+      disciplines.length +
+      formats.length +
+      examTypes.length +
+      years.length +
+      bookTypes.length;
 
   DocumentQuery copyWith({
     String? search,
-    Object? discipline = _unset,
-    Object? format = _unset,
-    Object? examType = _unset,
-    Object? year = _unset,
-    Object? bookType = _unset,
+    Set<DocumentKind>? kinds,
+    Set<Discipline>? disciplines,
+    Set<DocumentFormat>? formats,
+    Set<ExamType>? examTypes,
+    Set<int>? years,
+    Set<BookType>? bookTypes,
     DocumentSort? sort,
   }) =>
       DocumentQuery(
         search: search ?? this.search,
-        discipline: identical(discipline, _unset) ? this.discipline : discipline as Discipline?,
-        format: identical(format, _unset) ? this.format : format as DocumentFormat?,
-        examType: identical(examType, _unset) ? this.examType : examType as ExamType?,
-        year: identical(year, _unset) ? this.year : year as int?,
-        bookType: identical(bookType, _unset) ? this.bookType : bookType as BookType?,
+        kinds: kinds ?? this.kinds,
+        disciplines: disciplines ?? this.disciplines,
+        formats: formats ?? this.formats,
+        examTypes: examTypes ?? this.examTypes,
+        years: years ?? this.years,
+        bookTypes: bookTypes ?? this.bookTypes,
         sort: sort ?? this.sort,
       );
 
@@ -72,11 +79,12 @@ class DocumentQuery {
     final term = normalizeForSearch(search.trim());
 
     final filtered = documents.where((document) {
-      if (discipline != null && document.discipline != discipline) return false;
-      if (format != null && document.format != format) return false;
-      if (examType != null && document.exam?.type != examType) return false;
-      if (year != null && document.exam?.year != year) return false;
-      if (bookType != null && document.book?.type != bookType) return false;
+      if (kinds.isNotEmpty && !kinds.contains(document.kind)) return false;
+      if (disciplines.isNotEmpty && !disciplines.contains(document.discipline)) return false;
+      if (formats.isNotEmpty && !formats.contains(document.format)) return false;
+      if (examTypes.isNotEmpty && !examTypes.contains(document.exam?.type)) return false;
+      if (years.isNotEmpty && !years.contains(document.exam?.year)) return false;
+      if (bookTypes.isNotEmpty && !bookTypes.contains(document.book?.type)) return false;
       if (term.isEmpty) return true;
       final haystack = normalizeForSearch(
         '${document.title} ${document.description} ${document.author.name} ${document.book?.author ?? ''}',

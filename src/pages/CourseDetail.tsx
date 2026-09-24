@@ -63,7 +63,7 @@ const CourseDetail = () => {
           description="Il a peut-être été retiré par son auteur, ou l'adresse est incorrecte."
           action={
             <Button asChild>
-              <Link to="/courses">Retour à la bibliothèque</Link>
+              <Link to={libraryPath()}>Retour à la bibliothèque</Link>
             </Button>
           }
         />
@@ -72,7 +72,7 @@ const CourseDetail = () => {
   }
 
   const book = isBook(course);
-  const sectionTo = book ? '/ouvrages' : '/courses';
+  const sectionTo = libraryPath({ kinds: [book ? 'book' : 'course'] });
   const isPrivate = course.visibility === 'private';
   const isOwner = user?.id === course.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
@@ -83,7 +83,7 @@ const CourseDetail = () => {
     {
       label: 'Matière',
       value: (
-        <Link to={`${sectionTo}?discipline=${subject.value}`} className="hover:text-primary hover:underline">
+        <Link to={libraryPath({ disciplines: [subject.value] })} className="hover:text-primary hover:underline">
           {subject.label}
         </Link>
       ),

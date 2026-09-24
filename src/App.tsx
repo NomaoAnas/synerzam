@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 
@@ -10,23 +10,20 @@ import { Layout } from "@/components/layout/Layout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { BootScreen } from "@/components/common/BootScreen";
+import { libraryPath, type DocumentKind } from "@/lib/library";
 import { useAuthStore } from "@/store/authStore";
 import { viewSyncService } from "@/services/viewSyncService";
 
 import Index from "./pages/Index";
-import Courses from "./pages/Courses";
+import Library from "./pages/Library";
 import CourseDetail from "./pages/CourseDetail";
-import Exercises from "./pages/Exercises";
 import ExerciseDetail from "./pages/ExerciseDetail";
-import Exams from "./pages/Exams";
-import Books from "./pages/Books";
 import Explore from "./pages/Explore";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
-import SearchResults from "./pages/SearchResults";
 import Contact from "./pages/Contact";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
@@ -38,6 +35,34 @@ const queryClient = new QueryClient({
     queries: { staleTime: 60_000, refetchOnWindowFocus: false },
   },
 });
+
+/**
+ * Les anciennes listes — une page par famille de documents — mènent à la
+ * bibliothèque, leur filtre déjà coché : les liens partagés ouvrent encore ce
+ * qu'ils annonçaient.
+ */
+const LegacyList = ({ kind }: { kind: DocumentKind }) => {
+  const [params] = useSearchParams();
+  return (
+    <Navigate
+      to={libraryPath({
+        kinds: [kind],
+        search: params.get("q") ?? undefined,
+        disciplines: params.get("discipline") ?? undefined,
+        examTypes: params.get("examen") ?? undefined,
+        // Sur « /ouvrages », l'ancien paramètre « type » désignait le type d'ouvrage.
+        bookTypes: kind === "book" ? params.get("type") ?? undefined : undefined,
+      })}
+      replace
+    />
+  );
+};
+
+/** L'ancienne page de recherche : la bibliothèque cherche dans tout le fonds. */
+const LegacySearch = () => {
+  const [params] = useSearchParams();
+  return <Navigate to={libraryPath({ search: params.get("q") ?? undefined })} replace />;
+};
 
 /** L'ancienne adresse du tableau de bord mène au studio, paramètres compris. */
 const LegacyDashboard = () => {
@@ -73,16 +98,21 @@ const App = () => {
                 <Layout>
                   <Routes>
                     <Route path="/" element={<Index />} />
-                    <Route path="/courses" element={<Courses />} />
-                    <Route path="/courses/:id" element={<CourseDetail />} />
-                    <Route path="/exercises" element={<Exercises />} />
-                    <Route path="/exercises/:id" element={<ExerciseDetail />} />
-                    <Route path="/exams" element={<Exams />} />
-                    <Route path="/exams/:id" element={<ExerciseDetail />} />
-                    <Route path="/ouvrages" element={<Books />} />
-                    <Route path="/ouvrages/:id" element={<CourseDetail />} />
+                    <Route path="/bibliotheque" element={<Library />} />
                     <Route path="/explore" element={<Explore />} />
-                    <Route path="/search" element={<SearchResults />} />
+
+                    {/* Fiches : chaque document garde son adresse */}
+                    <Route path="/courses/:id" element={<CourseDetail />} />
+                    <Route path="/exercises/:id" element={<ExerciseDetail />} />
+                    <Route path="/exams/:id" element={<ExerciseDetail />} />
+                    <Route path="/ouvrages/:id" element={<CourseDetail />} />
+
+                    {/* Anciennes listes : vers la bibliothèque, filtre coché */}
+                    <Route path="/courses" element={<LegacyList kind="course" />} />
+                    <Route path="/exercises" element={<LegacyList kind="exercise" />} />
+                    <Route path="/exams" element={<LegacyList kind="exam" />} />
+                    <Route path="/ouvrages" element={<LegacyList kind="book" />} />
+                    <Route path="/search" element={<LegacySearch />} />
                     <Route path="/profile/:id" element={<Profile />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
