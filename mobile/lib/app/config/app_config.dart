@@ -20,8 +20,8 @@ class AppConfig {
   static const contactEmail = 'synerzam@gmail.com';
 
   /// Version installée : doit suivre `version:` dans pubspec.yaml (un test y veille).
-  static const appVersion = '1.0.2';
-  static const buildNumber = 3;
+  static const appVersion = '1.0.3';
+  static const buildNumber = 4;
 
   /// Fiche de la dernière version publiée, et page où la télécharger.
   static const releaseManifestUrl = 'https://synerzam.web.app/version.json';

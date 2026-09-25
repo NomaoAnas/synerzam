@@ -19,6 +19,7 @@ import { viewSyncService } from '@/services/viewSyncService';
 import { openDocument, downloadDocument, shareCurrentPage } from '@/lib/documentActions';
 import { examLabel, getExamType, isExam } from '@/lib/exams';
 import { getDiscipline, getFileType } from '@/lib/content';
+import { libraryPath } from '@/lib/library';
 import type { ExerciseStatistics } from '@/types';
 
 /**

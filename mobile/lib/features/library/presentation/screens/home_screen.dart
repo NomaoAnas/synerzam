@@ -9,11 +9,11 @@ import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
-import 'package:synerzam/features/library/presentation/greeting.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
+import 'package:synerzam/features/library/presentation/widgets/home_hero.dart';
 import 'package:synerzam/features/updates/presentation/update_banner.dart';
 
 /// Accueil : un mot selon l'heure, la recherche, les nouveautés, puis les
@@ -57,7 +57,7 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
             const SliverToBoxAdapter(child: UpdateBanner()),
-            SliverToBoxAdapter(child: _Hero(firstName: user?.firstName, documents: documents)),
+            SliverToBoxAdapter(child: HomeHero(firstName: user?.firstName, documents: documents)),
             if (documents != null) ...[
               if (documents.isNotEmpty)
                 SliverToBoxAdapter(
@@ -185,83 +185,6 @@ class _Shelf extends StatelessWidget {
           ],
         ),
       );
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.firstName, required this.documents});
-
-  final String? firstName;
-  final List<LibraryDocument>? documents;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final greeting = greetingFor(DateTime.now(), firstName: firstName);
-    final exams = documents?.where((document) => document.isExam).length ?? 0;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(greeting.salutation, style: context.text.labelLarge?.copyWith(color: colors.mutedForeground)),
-          const SizedBox(height: 6),
-          Text(greeting.message, style: context.text.headlineSmall),
-          const SizedBox(height: 16),
-          Pressable(
-            onTap: () => context.go(Routes.search),
-            scale: .97,
-            semanticLabel: 'Rechercher un document',
-            builder: (context, pressed) => AnimatedContainer(
-              duration: Motion.quick,
-              padding: const EdgeInsets.fromLTRB(20, 6, 6, 6),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: pressed ? colors.primary : colors.border, width: pressed ? 1.4 : 1),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.search_rounded, color: colors.mutedForeground),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    // Une seule ligne, quelle que soit la taille de texte du téléphone.
-                    child: Text(
-                      'Rechercher un document…',
-                      maxLines: 1,
-                      softWrap: false,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
-                    ),
-                  ),
-                  // Pastille d'action : on devine d'un coup d'œil que la barre s'ouvre.
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-                    child: Icon(Icons.arrow_forward_rounded, size: 20, color: Theme.of(context).colorScheme.onPrimary),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          AnimatedSwitcher(
-            duration: Motion.slow,
-            child: documents == null
-                ? const SizedBox(height: 18)
-                : Text(
-                    [
-                      plural(documents!.length, 'document partagé', 'documents partagés'),
-                      if (exams > 0) plural(exams, 'sujet', 'sujets'),
-                    ].join(' · '),
-                    key: const ValueKey('compte'),
-                    style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Quatre portes d'entrée, en grille : cours, exercices, sujets, ouvrages.

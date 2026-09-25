@@ -25,8 +25,12 @@ void main() {
     expect(find.text('Nouveautés'), findsOneWidget);
     expect(find.text('Les fonctions dérivées'), findsWidgets);
     expect(find.text('Devoir réservé à la classe'), findsNothing);
-    // Compteur du héros : cinq documents publics, dont un sujet.
-    expect(find.textContaining('5 documents partagés'), findsOneWidget);
+    // Chiffres du haut de l'accueil : cinq documents publics, dont un sujet.
+    final figures = find.ancestor(of: find.text('documents'), matching: find.byType(Row)).first;
+    expect(find.descendant(of: figures, matching: find.text('5')), findsOneWidget);
+    expect(find.descendant(of: figures, matching: find.text('sujet')), findsOneWidget);
+    // La fiche posée sur le bureau : le document le plus récent.
+    expect(find.textContaining('NOUVEAU'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
