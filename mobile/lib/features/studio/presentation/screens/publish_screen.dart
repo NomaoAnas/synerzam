@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synerzam/app/di.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/presentation/widgets/feedback.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/core/utils/formatters.dart';
@@ -252,13 +253,15 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(Radii.md)),
                     child: SelectableText(code, style: context.text.headlineSmall?.copyWith(letterSpacing: 5)),
                   ),
-                  TextButton.icon(
+                  const SizedBox(height: 6),
+                  AppButton.ghost(
+                    label: 'Copier le code',
+                    icon: Icons.copy_rounded,
+                    size: AppButtonSize.small,
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: code));
                       if (context.mounted) showMessage(context, 'Code copié');
                     },
-                    icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('Copier le code'),
                   ),
                 ],
               ],
@@ -266,7 +269,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             actions: [
               SizedBox(
                 width: double.infinity,
-                child: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Terminé')),
+                child: AppButton(label: 'Terminé', expand: true, onPressed: () => Navigator.pop(context)),
               ),
             ],
           );
@@ -290,7 +293,9 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
         children: [
           Scaffold(
             appBar: AppBar(
-              leading: IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close_rounded), onPressed: () => context.pop()),
+              leading: Center(
+                child: AppIconButton(tooltip: 'Fermer', icon: Icons.close_rounded, onPressed: () => context.pop()),
+              ),
               title: Text(title),
             ),
             body: Form(
@@ -350,11 +355,12 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     runSpacing: 8,
                     children: [
                       for (final discipline in Discipline.values)
-                        ChoiceChip(
-                          avatar: Icon(discipline.icon, size: 16),
-                          label: Text(discipline.label),
+                        ToggleChip(
+                          icon: discipline.icon,
+                          iconColor: discipline.colorFor(Theme.of(context).brightness),
+                          label: discipline.label,
                           selected: _discipline == discipline,
-                          onSelected: (_) => setState(() => _discipline = discipline),
+                          onTap: () => setState(() => _discipline = discipline),
                         ),
                     ],
                   ),
@@ -367,11 +373,11 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                       // « Vidéo » ne désigne plus qu'un lien YouTube : proposé seulement dans ce cas.
                       for (final format in DocumentFormat.values)
                         if (format != DocumentFormat.video || _format == DocumentFormat.video)
-                          ChoiceChip(
-                            avatar: Icon(format.icon, size: 16),
-                            label: Text(format.label),
+                          ToggleChip(
+                            icon: format.icon,
+                            label: format.label,
                             selected: _format == format,
-                            onSelected: (_) => setState(() => _chosenFormat = format),
+                            onTap: () => setState(() => _chosenFormat = format),
                           ),
                     ],
                   ),
@@ -473,10 +479,13 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  child: FilledButton.icon(
-                    onPressed: _progress == null ? _publish : null,
-                    icon: const Icon(Icons.publish_rounded, size: 20),
-                    label: const Text('Publier'),
+                  child: AppButton(
+                    label: 'Publier',
+                    icon: Icons.publish_rounded,
+                    trailingIcon: Icons.arrow_forward_rounded,
+                    expand: true,
+                    loading: _progress != null,
+                    onPressed: _publish,
                   ),
                 ),
               ),
@@ -523,20 +532,36 @@ class _FilesEditor extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Material(
-          color: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.lg),
-            side: BorderSide(color: highlight ? colors.destructive : colors.input, width: highlight ? 1.4 : 1),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.lg),
-            onTap: onPick,
+        Pressable(
+          onTap: onPick,
+          scale: .97,
+          semanticLabel: 'Choisir des fichiers',
+          builder: (context, pressed) => AnimatedContainer(
+            duration: Motion.quick,
+            decoration: BoxDecoration(
+              color: pressed ? colors.primarySoft : colors.surface,
+              borderRadius: BorderRadius.circular(Radii.xl),
+              border: Border.all(
+                color: highlight ? colors.destructive : (pressed ? colors.primary : colors.input),
+                width: highlight || pressed ? 1.4 : 1,
+              ),
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
               child: Column(
                 children: [
-                  Icon(Icons.upload_file_rounded, size: 30, color: colors.primary),
+                  // La pastille monte d'un cran sous le doigt : « déposer ici ».
+                  AnimatedSlide(
+                    duration: Motion.quick,
+                    curve: Motion.curve,
+                    offset: Offset(0, pressed ? -.12 : 0),
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
+                      child: Icon(Icons.upload_rounded, size: 26, color: Theme.of(context).colorScheme.onPrimary),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(files.isEmpty ? 'Choisir des fichiers' : 'Ajouter d’autres fichiers', style: context.text.titleSmall),
                   const SizedBox(height: 2),
@@ -570,7 +595,10 @@ class _FilesEditor extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Coller un lien (YouTube, Drive…)',
             prefixIcon: const Icon(Icons.link_rounded),
-            suffixIcon: IconButton(tooltip: 'Ajouter le lien', onPressed: onAddLink, icon: const Icon(Icons.add_rounded)),
+            suffixIcon: Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: AppIconButton(tooltip: 'Ajouter le lien', size: 40, onPressed: onAddLink, icon: Icons.add_rounded),
+            ),
           ),
         ),
         for (final link in links)
@@ -619,7 +647,7 @@ class _ItemRow extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(tooltip: 'Retirer', onPressed: onRemove, icon: const Icon(Icons.close_rounded, size: 20)),
+          AppIconButton(tooltip: 'Retirer', size: 38, onPressed: onRemove, icon: Icons.close_rounded),
         ],
       ),
     );
@@ -664,49 +692,8 @@ class _OptionTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: AnimatedContainer(
-        duration: Motion.medium,
-        decoration: BoxDecoration(
-          color: selected ? colors.primarySoft : colors.card,
-          borderRadius: BorderRadius.circular(Radii.md),
-          border: Border.all(color: selected ? colors.primary : colors.border),
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.md),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Icon(
-                    selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                    color: selected ? colors.primary : colors.input,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(label, style: context.text.titleSmall),
-                        Text(detail, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      SelectableRow(title: label, detail: detail, selected: selected, onTap: onTap);
 }
 
 class _SwitchRow extends StatelessWidget {

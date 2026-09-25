@@ -81,13 +81,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     ),
                     suffixIcon: value.text.isEmpty
                         ? null
-                        : IconButton(
-                            tooltip: 'Effacer',
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () {
-                              _controller.clear();
-                              _focus.requestFocus();
-                            },
+                        : Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: AppIconButton(
+                              icon: Icons.close_rounded,
+                              tooltip: 'Effacer',
+                              size: 38,
+                              onPressed: () {
+                                _controller.clear();
+                                _focus.requestFocus();
+                              },
+                            ),
                           ),
                   ),
                 ),
@@ -113,24 +117,19 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                     slivers: [
                       SliverToBoxAdapter(
-                        child: SizedBox(
-                          height: 50,
-                          child: ListView(
-                            scrollDirection: Axis.horizontal,
-                            padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
-                            children: [
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: SlidingChoices<DocumentKind?>(
+                            options: [
                               for (final kind in <DocumentKind?>[null, ...DocumentKind.values])
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: ChoiceChip(
-                                    label: Text(
-                                      '${kind?.plural ?? 'Tout'} · ${matches.where((document) => kind == null || document.kind == kind).length}',
-                                    ),
-                                    selected: _kind == kind,
-                                    onSelected: (_) => setState(() => _kind = kind),
-                                  ),
+                                ChoiceOption(
+                                  value: kind,
+                                  label: kind?.plural ?? 'Tout',
+                                  count: matches.where((document) => kind == null || document.kind == kind).length,
                                 ),
                             ],
+                            selected: _kind,
+                            onChanged: (kind) => setState(() => _kind = kind),
                           ),
                         ),
                       ),
@@ -210,10 +209,12 @@ class _Suggestions extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final discipline in disciplines)
-                ActionChip(
-                  avatar: Icon(discipline.icon, size: 16, color: discipline.colorFor(Theme.of(context).brightness)),
-                  label: Text(discipline.label),
-                  onPressed: () => context.push(Routes.discipline(discipline)),
+                ToggleChip(
+                  icon: discipline.icon,
+                  iconColor: discipline.colorFor(Theme.of(context).brightness),
+                  label: discipline.label,
+                  selected: false,
+                  onTap: () => context.push(Routes.discipline(discipline)),
                 ),
             ],
           ),
@@ -226,10 +227,11 @@ class _Suggestions extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final term in const ['Bac', 'Devoir', 'Interrogation', 'Concours', 'Corrigé'])
-                ActionChip(
-                  avatar: Icon(Icons.north_west_rounded, size: 15, color: colors.mutedForeground),
-                  label: Text(term),
-                  onPressed: () => onSearch(term),
+                ToggleChip(
+                  icon: Icons.north_west_rounded,
+                  label: term,
+                  selected: false,
+                  onTap: () => onSearch(term),
                 ),
             ],
           ),

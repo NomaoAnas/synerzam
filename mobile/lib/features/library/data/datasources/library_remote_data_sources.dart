@@ -6,8 +6,9 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 /// deux contrats et la déclarer dans `app/di.dart` : les dépôts, les cas
 /// d'usage et les écrans restent inchangés.
 abstract interface class DocumentRemoteDataSource {
-  /// Documents publics et privés : jamais les documents personnels.
-  Future<List<LibraryDocument>> fetchLibrary();
+  /// Documents publics, les plus récents d'abord. Avec [fromCache], la copie
+  /// gardée sur l'appareil lors de la dernière lecture, sans appel réseau.
+  Future<List<LibraryDocument>> fetchLibrary({bool fromCache = false});
 
   Future<LibraryDocument?> fetchDocument(DocumentKind kind, String id);
 
@@ -27,7 +28,8 @@ abstract interface class DocumentRemoteDataSource {
 }
 
 abstract interface class StatisticsRemoteDataSource {
-  Future<Map<String, DocumentStats>> fetchStats(List<LibraryDocument> documents);
+  /// Avec [fromCache], les compteurs gardés sur l'appareil, sans appel réseau.
+  Future<Map<String, DocumentStats>> fetchStats(List<LibraryDocument> documents, {bool fromCache = false});
 
   Future<DocumentStats> fetchDocumentStats(LibraryDocument document);
 

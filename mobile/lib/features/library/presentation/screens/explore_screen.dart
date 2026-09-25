@@ -63,14 +63,17 @@ class ExploreScreen extends ConsumerWidget {
           ),
         ),
         const SectionHeader(title: 'Matières'),
-        GridView.count(
-          crossAxisCount: 2,
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.22,
+          // Hauteur réglée sur le texte : elle suit la taille choisie sur le téléphone.
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: 80 + 58 * MediaQuery.textScalerOf(context).scale(1),
+          ),
           children: [
             for (final (index, discipline) in ordered.indexed)
               FadeSlideIn(
@@ -87,20 +90,44 @@ class ExploreScreen extends ConsumerWidget {
         const SizedBox(height: 32),
         const SectionHeader(title: 'Types de documents'),
         for (final kind in DocumentKind.values)
-          ListTile(
-            leading: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(Radii.md)),
-              child: Icon(kind.icon, color: colors.foreground),
-            ),
-            title: Text(kind.plural),
-            subtitle: Text(kind.tagline),
-            trailing: Text(
-              formatCount(documents.where((document) => document.kind == kind).length),
-              style: context.text.labelLarge?.copyWith(color: colors.mutedForeground),
-            ),
+          Pressable(
             onTap: () => context.go(Routes.libraryOf(kind)),
+            scale: .98,
+            builder: (context, pressed) => AnimatedContainer(
+              duration: Motion.quick,
+              color: pressed ? colors.surface : Colors.transparent,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(14)),
+                    child: Icon(kind.icon, color: colors.foreground),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(kind.plural, style: context.text.titleSmall),
+                        Text(kind.tagline, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    formatCount(documents.where((document) => document.kind == kind).length),
+                    style: context.text.labelLarge?.copyWith(color: colors.mutedForeground),
+                  ),
+                  const SizedBox(width: 6),
+                  AnimatedSlide(
+                    duration: Motion.quick,
+                    offset: Offset(pressed ? .3 : 0, 0),
+                    child: Icon(Icons.arrow_forward_rounded, size: 18, color: colors.mutedForeground),
+                  ),
+                ],
+              ),
+            ),
           ),
       ],
     );
@@ -140,7 +167,8 @@ class _DisciplineScreenState extends ConsumerState<DisciplineScreen> with Single
         headerSliverBuilder: (context, _) => [
           SliverAppBar(
             pinned: true,
-            expandedHeight: 188,
+            // L'en-tête grandit avec la taille de texte choisie sur le téléphone.
+            expandedHeight: 128 + 60 * MediaQuery.textScalerOf(context).scale(1),
             backgroundColor: colors.background,
             flexibleSpace: FlexibleSpaceBar(
               collapseMode: CollapseMode.pin,
@@ -154,7 +182,7 @@ class _DisciplineScreenState extends ConsumerState<DisciplineScreen> with Single
                 ),
                 child: SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 56, 20, 56),
+                    padding: const EdgeInsets.fromLTRB(20, 56, 20, 60),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -170,10 +198,17 @@ class _DisciplineScreenState extends ConsumerState<DisciplineScreen> with Single
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(discipline.label, style: context.text.headlineMedium),
+                              Text(
+                                discipline.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text.headlineMedium,
+                              ),
                               if (documents != null)
                                 Text(
                                   documents.isEmpty ? 'Aucun document pour l’instant' : kindBreakdown(documents),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                                 ),
                             ],

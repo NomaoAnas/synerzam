@@ -5,8 +5,8 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 /// Contrat du domaine : l'implémentation peut s'appuyer sur Firestore
 /// aujourd'hui, sur une API demain, sans que rien ne change au-dessus.
 abstract interface class DocumentRepository {
-  /// Les documents publics et privés du fonds, cours, exercices et sujets.
-  /// Les documents personnels n'en font jamais partie : seul leur auteur les voit.
+  /// Les documents publics du fonds : cours, exercices, sujets et ouvrages.
+  /// Les documents privés n'en font pas partie : ils s'ouvrent avec leur code.
   Future<List<LibraryDocument>> getLibrary({bool forceRefresh = false});
 
   Future<LibraryDocument> getDocument(DocumentKind kind, String id);
@@ -29,7 +29,8 @@ abstract interface class DocumentRepository {
 /// Compteurs : consultations, téléchargements, mentions j'aime.
 abstract interface class StatisticsRepository {
   /// Compteurs de plusieurs documents en une fois, par identifiant de document.
-  Future<Map<String, DocumentStats>> getStats(List<LibraryDocument> documents);
+  /// [forceRefresh] ignore toute copie récente et relit le serveur.
+  Future<Map<String, DocumentStats>> getStats(List<LibraryDocument> documents, {bool forceRefresh = false});
 
   Future<DocumentStats> getDocumentStats(LibraryDocument document);
 

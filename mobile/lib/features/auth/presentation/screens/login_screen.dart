@@ -58,18 +58,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// Quitte l'écran une fois connecté, une seule fois : par la fin de l'appel,
   /// ou par la session, quand Android rend la main à l'application après la
   /// page Google sans que l'appel ne se termine.
+  ///
+  /// La sortie attend la fin de l'image en cours : le changement de session
+  /// rafraîchit aussi le routeur, qui rejouerait sinon l'adresse de cet écran
+  /// juste après le retour, et la connexion réapparaîtrait.
   void _leave(AuthSession? session) {
     if (_left) return;
     _left = true;
-    if (session is ProfileRequired) {
-      context.go(Routes.completeProfile);
-    } else if (widget.from != null) {
-      context.go(widget.from!);
-    } else if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(Routes.home);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (session is ProfileRequired) {
+        context.go(Routes.completeProfile);
+      } else if (widget.from != null) {
+        context.go(widget.from!);
+      } else if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go(Routes.home);
+      }
+    });
   }
 
   Future<void> _signIn() => _run(() async {
@@ -116,11 +123,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 _DocumentWall(documents: documents),
                 SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                    child: IconButton(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                    child: AppIconButton(
                       tooltip: 'Fermer',
+                      filled: true,
                       onPressed: () => context.canPop() ? context.pop() : context.go(Routes.home),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: Icons.close_rounded,
                     ),
                   ),
                 ),
@@ -166,9 +174,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                     ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(onPressed: _forgotPassword, child: const Text('Mot de passe oublié ?')),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: AppButton.ghost(
+                          label: 'Mot de passe oublié ?',
+                          size: AppButtonSize.small,
+                          onPressed: _forgotPassword,
+                        ),
+                      ),
                     ),
                     AnimatedSize(
                       duration: Motion.medium,
@@ -195,13 +210,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                     ),
-                    FilledButton(
-                      onPressed: _busy ? null : _signIn,
-                      child: _busy
-                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                          : const Text('Se connecter'),
+                    AppButton(
+                      label: 'Se connecter',
+                      trailingIcon: Icons.arrow_forward_rounded,
+                      expand: true,
+                      loading: _busy,
+                      onPressed: _signIn,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
                     Row(
                       children: [
                         const Expanded(child: Divider()),
@@ -212,20 +228,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const Expanded(child: Divider()),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
+                    const SizedBox(height: 14),
+                    AppButton.secondary(
+                      label: 'Continuer avec Google',
+                      leading: const _GoogleMark(),
+                      expand: true,
                       onPressed: _busy ? null : _google,
-                      icon: const _GoogleMark(),
-                      label: const Text('Continuer avec Google'),
                     ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    const SizedBox(height: 10),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text('Pas encore de compte ?', style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
-                        TextButton(
+                        AppButton.ghost(
+                          label: 'Créer un compte',
+                          size: AppButtonSize.small,
                           onPressed: () => context.pushReplacement(Routes.register),
-                          child: const Text('Créer un compte'),
                         ),
                       ],
                     ),
@@ -404,9 +423,11 @@ class _ResetSheetState extends State<_ResetSheet> {
               decoration: const InputDecoration(labelText: 'Adresse email', prefixIcon: Icon(Icons.mail_outline_rounded)),
             ),
             const SizedBox(height: 16),
-            FilledButton(
+            AppButton(
+              label: 'Envoyer le lien',
+              icon: Icons.send_rounded,
+              expand: true,
               onPressed: () => Navigator.pop(context, _email.text.trim()),
-              child: const Text('Envoyer le lien'),
             ),
           ],
         ),

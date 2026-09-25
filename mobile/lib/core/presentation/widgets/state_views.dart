@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 
 /// Écran ou bloc vide : dire ce qui manque, et proposer la suite.
@@ -30,11 +31,21 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: compact ? 52 : 64,
-              height: compact ? 52 : 64,
-              decoration: BoxDecoration(color: colors.surface, shape: BoxShape.circle, border: Border.all(color: colors.border)),
-              child: Icon(icon, color: colors.mutedForeground, size: compact ? 24 : 28),
+            // L'icône se pose avec un petit rebond : un état vide n'a pas à être triste.
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: Motion.slow,
+              curve: Curves.elasticOut,
+              builder: (context, value, child) => Transform.scale(scale: .6 + value * .4, child: child),
+              child: Container(
+                width: compact ? 56 : 72,
+                height: compact ? 56 : 72,
+                decoration: BoxDecoration(
+                  color: colors.primarySoft,
+                  borderRadius: BorderRadius.circular(compact ? 18 : 24),
+                ),
+                child: Icon(icon, color: colors.primaryStrong, size: compact ? 26 : 32),
+              ),
             ),
             const SizedBox(height: 18),
             Text(title, textAlign: TextAlign.center, style: context.text.titleMedium),
@@ -48,7 +59,7 @@ class EmptyState extends StatelessWidget {
             ],
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 20),
-              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+              AppButton.secondary(label: actionLabel!, onPressed: onAction, size: AppButtonSize.medium),
             ],
           ],
         ),

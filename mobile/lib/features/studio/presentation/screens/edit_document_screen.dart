@@ -171,8 +171,8 @@ class _EditFormState extends ConsumerState<_EditForm> {
       appBar: AppBar(
         title: const Text('Modifier'),
         actions: [
-          TextButton(onPressed: _busy ? null : _save, child: const Text('Enregistrer')),
-          const SizedBox(width: 8),
+          AppButton.ghost(label: 'Enregistrer', size: AppButtonSize.small, onPressed: _busy ? null : _save),
+          const SizedBox(width: 12),
         ],
       ),
       body: ListView(
@@ -291,13 +291,13 @@ class _EditFormState extends ConsumerState<_EditForm> {
                                     ],
                                   ),
                                 ),
-                                IconButton(
+                                AppIconButton(
                                   tooltip: 'Copier',
                                   onPressed: () async {
                                     await Clipboard.setData(ClipboardData(text: document.invitationCode!));
                                     if (context.mounted) showMessage(context, 'Code copié');
                                   },
-                                  icon: const Icon(Icons.copy_rounded),
+                                  icon: Icons.copy_rounded,
                                 ),
                               ],
                             ),
@@ -311,11 +311,12 @@ class _EditFormState extends ConsumerState<_EditForm> {
               title: const Text('Autoriser le téléchargement'),
             ),
           const SizedBox(height: 28),
-          FilledButton(
-            onPressed: _busy ? null : _save,
-            child: _busy
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                : const Text('Enregistrer les modifications'),
+          AppButton(
+            label: 'Enregistrer les modifications',
+            icon: Icons.check_rounded,
+            expand: true,
+            loading: _busy,
+            onPressed: _save,
           ),
           const SizedBox(height: 36),
           Panel(
@@ -330,14 +331,11 @@ class _EditFormState extends ConsumerState<_EditForm> {
                   style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                 ),
                 const SizedBox(height: 12),
-                OutlinedButton.icon(
+                AppButton.danger(
+                  label: 'Supprimer',
+                  icon: Icons.delete_outline_rounded,
+                  size: AppButtonSize.medium,
                   onPressed: _busy ? null : _delete,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colors.destructive,
-                    side: BorderSide(color: colors.destructive.withValues(alpha: .4)),
-                  ),
-                  icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                  label: const Text('Supprimer'),
                 ),
               ],
             ),

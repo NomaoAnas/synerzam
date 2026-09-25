@@ -21,7 +21,6 @@ class AccountScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    final colors = context.colors;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Compte')),
@@ -39,18 +38,16 @@ class AccountScreen extends ConsumerWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  ListTile(
-                    leading: const Icon(Icons.edit_document),
-                    title: const Text('Studio'),
-                    subtitle: const Text('Publier et gérer mes documents'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                  _MenuRow(
+                    icon: Icons.edit_document,
+                    title: 'Studio',
+                    subtitle: 'Publier et gérer mes documents',
                     onTap: () => context.go(Routes.studio),
                   ),
-                  const Divider(indent: 56),
-                  ListTile(
-                    leading: const Icon(Icons.badge_outlined),
-                    title: const Text('Mon profil public'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                  const Divider(indent: 68),
+                  _MenuRow(
+                    icon: Icons.badge_outlined,
+                    title: 'Mon profil public',
                     onTap: () => context.push(Routes.author(user.id)),
                   ),
                 ],
@@ -63,31 +60,30 @@ class AccountScreen extends ConsumerWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.language_rounded),
-                  title: const Text('SynerZam sur le web'),
-                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                _MenuRow(
+                  icon: Icons.language_rounded,
+                  title: 'SynerZam sur le web',
+                  external: true,
                   onTap: () => openExternal(context, AppConfig.webBaseUrl),
                 ),
-                const Divider(indent: 56),
-                ListTile(
-                  leading: const Icon(Icons.mail_outline_rounded),
-                  title: const Text('Nous écrire'),
-                  subtitle: const Text(AppConfig.contactEmail),
+                const Divider(indent: 68),
+                _MenuRow(
+                  icon: Icons.mail_outline_rounded,
+                  title: 'Nous écrire',
+                  subtitle: AppConfig.contactEmail,
                   onTap: () => openExternal(context, 'mailto:${AppConfig.contactEmail}'),
                 ),
-                const Divider(indent: 56),
-                const ListTile(
-                  leading: Icon(Icons.info_outline_rounded),
-                  title: Text('Version'),
-                  trailing: Text(AppConfig.appVersion),
-                ),
+                const Divider(indent: 68),
+                const _MenuRow(icon: Icons.info_outline_rounded, title: 'Version', value: AppConfig.appVersion),
               ],
             ),
           ),
           if (user != null) ...[
             const SizedBox(height: 28),
-            OutlinedButton.icon(
+            AppButton.secondary(
+              label: 'Se déconnecter',
+              icon: Icons.logout_rounded,
+              expand: true,
               onPressed: () async {
                 final confirmed = await confirmAction(
                   context,
@@ -102,9 +98,6 @@ class AccountScreen extends ConsumerWidget {
                   if (context.mounted) showError(context, error);
                 }
               },
-              style: OutlinedButton.styleFrom(foregroundColor: colors.destructive),
-              icon: const Icon(Icons.logout_rounded, size: 20),
-              label: const Text('Se déconnecter'),
             ),
           ],
         ],
@@ -175,21 +168,21 @@ class _SignInCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: FilledButton(
+                child: AppButton(
+                  label: 'Se connecter',
+                  variant: AppButtonVariant.inverse,
+                  size: AppButtonSize.medium,
+                  expand: true,
                   onPressed: () => context.push(Routes.login),
-                  style: FilledButton.styleFrom(backgroundColor: colors.inkForeground, foregroundColor: colors.ink),
-                  child: const Text('Se connecter'),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: OutlinedButton(
+                child: AppButton(
+                  label: 'Créer un compte',
+                  size: AppButtonSize.medium,
+                  expand: true,
                   onPressed: () => context.push(Routes.register),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colors.inkForeground,
-                    side: BorderSide(color: colors.inkForeground.withValues(alpha: .35)),
-                  ),
-                  child: const Text('Créer un compte'),
                 ),
               ),
             ],
@@ -215,17 +208,14 @@ class _Appearance extends ConsumerWidget {
         children: [
           Text('Thème', style: context.text.titleSmall),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<AppThemeMode>(
-              showSelectedIcon: false,
-              segments: [
-                for (final mode in AppThemeMode.values)
-                  ButtonSegment(value: mode, icon: Icon(mode.icon, size: 18), label: Text(mode.label)),
-              ],
-              selected: {preferences.themeMode},
-              onSelectionChanged: (selection) => controller.setThemeMode(selection.first),
-            ),
+          SlidingChoices<AppThemeMode>(
+            expand: true,
+            padding: EdgeInsets.zero,
+            options: [
+              for (final mode in AppThemeMode.values) ChoiceOption(value: mode, icon: mode.icon, label: mode.label),
+            ],
+            selected: preferences.themeMode,
+            onChanged: controller.setThemeMode,
           ),
         ],
       ),
@@ -243,4 +233,72 @@ class _Heading extends StatelessWidget {
         padding: const EdgeInsets.only(left: 4, bottom: 10),
         child: Text(text.toUpperCase(), style: context.text.labelSmall?.copyWith(color: context.colors.mutedForeground)),
       );
+}
+
+/// Ligne de menu : icône dans sa pastille, libellé, et une flèche qui avance
+/// sous le doigt. Sans action, elle affiche seulement une valeur.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.value,
+    this.onTap,
+    this.external = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final VoidCallback? onTap;
+  final bool external;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Pressable(
+      onTap: onTap,
+      scale: .98,
+      builder: (context, pressed) => AnimatedContainer(
+        duration: Motion.quick,
+        color: pressed ? colors.surface : Colors.transparent,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: colors.surface, borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, size: 20, color: colors.foreground),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.text.titleSmall),
+                  if (subtitle != null)
+                    Text(subtitle!, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+                ],
+              ),
+            ),
+            if (value != null)
+              Text(value!, style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground))
+            else if (onTap != null)
+              AnimatedSlide(
+                duration: Motion.quick,
+                curve: Motion.curve,
+                offset: Offset(pressed ? .3 : 0, 0),
+                child: Icon(
+                  external ? Icons.open_in_new_rounded : Icons.arrow_forward_rounded,
+                  size: 19,
+                  color: pressed ? colors.primaryStrong : colors.mutedForeground,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

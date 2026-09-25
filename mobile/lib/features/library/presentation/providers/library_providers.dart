@@ -9,28 +9,53 @@ class LibraryController extends AsyncNotifier<List<LibraryDocument>> {
   @override
   Future<List<LibraryDocument>> build() => ref.watch(getLibraryProvider).call();
 
-  /// Tirer pour actualiser : relit la base, cache ignoré.
+  /// Tirer pour actualiser : relit la base, cache ignoré, compteurs compris.
+  /// Pendant la lecture, la liste affichée reste en place. Les compteurs sont
+  /// relus avant de publier la liste : leur fournisseur, qui se reconstruit
+  /// ensuite, les trouve alors frais dans la copie locale.
   Future<void> refresh() async {
-    final next = await AsyncValue.guard(() => ref.read(getLibraryProvider).call(forceRefresh: true));
+    final next = await AsyncValue.guard(() async {
+      final documents = await ref.read(getLibraryProvider).call(forceRefresh: true);
+      await ref.read(getStatsProvider).call(documents, forceRefresh: true);
+      return documents;
+    });
     state = next;
-    ref.invalidate(libraryStatsProvider);
   }
 }
 
 final libraryProvider = AsyncNotifierProvider<LibraryController, List<LibraryDocument>>(LibraryController.new);
 
-/// Compteurs de tout le fonds. En cas d'échec, les listes s'affichent sans eux.
-final libraryStatsProvider = FutureProvider<Map<String, DocumentStats>>((ref) async {
-  final documents = await ref.watch(libraryProvider.future);
-  return ref.watch(getStatsProvider).call(documents);
-});
+/// Compteurs de tout le fonds, lus par paquets et gardés en cache. En cas
+/// d'échec, les listes s'affichent sans eux.
+class LibraryStatsController extends AsyncNotifier<Map<String, DocumentStats>> {
+  @override
+  Future<Map<String, DocumentStats>> build() async {
+    final documents = await ref.watch(libraryProvider.future);
+    return ref.read(getStatsProvider).call(documents);
+  }
+
+  /// Reporte un changement fait depuis une fiche (j'aime, téléchargement)
+  /// sans relire la base.
+  void patch(String documentId, DocumentStats stats) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData({...current, documentId: stats});
+  }
+}
+
+final libraryStatsProvider =
+    AsyncNotifierProvider<LibraryStatsController, Map<String, DocumentStats>>(LibraryStatsController.new);
 
 typedef DocumentKey = ({DocumentKind kind, String id});
 
 /// Un document : repris du fonds s'il y est déjà, sinon lu en base
 /// (c'est le cas des documents privés, absents des listes).
 final documentProvider = FutureProvider.autoDispose.family<LibraryDocument, DocumentKey>((ref, key) async {
-  final cached = ref.read(libraryProvider).value?.where((document) => document.id == key.id).firstOrNull;
+  final cached = ref
+      .read(libraryProvider)
+      .value
+      ?.where((document) => document.id == key.id && document.kind == key.kind)
+      .firstOrNull;
   if (cached != null) return cached;
   return ref.watch(getDocumentProvider).call(key.kind, key.id);
 });
@@ -46,33 +71,46 @@ final authorDocumentsProvider = FutureProvider.autoDispose.family<List<LibraryDo
 );
 
 /// Compteurs d'un document, avec « J'aime » instantané.
+///
+/// Ceux du fonds, déjà en mémoire, servent directement : ouvrir une fiche ne
+/// coûte alors aucune lecture. Un document hors du fonds (privé) est lu à part.
 class DocumentStatsController extends AsyncNotifier<DocumentStats> {
   DocumentStatsController(this.document);
 
   final LibraryDocument document;
 
   @override
-  Future<DocumentStats> build() => ref.watch(getDocumentStatsProvider).call(document);
+  Future<DocumentStats> build() async {
+    final known = ref.read(libraryStatsProvider).value;
+    final inLibrary = ref.read(libraryProvider).value?.contains(document) ?? false;
+    if (known != null && inLibrary) return known[document.id] ?? DocumentStats.empty;
+    return ref.watch(getDocumentStatsProvider).call(document);
+  }
+
+  void _publish(DocumentStats stats) {
+    state = AsyncData(stats);
+    ref.read(libraryStatsProvider.notifier).patch(document.id, stats);
+  }
 
   /// L'écran change tout de suite ; en cas d'échec, on revient en arrière.
   Future<void> toggleLike(String userId) async {
     final previous = state.value ?? DocumentStats.empty;
     final liked = !previous.isLikedBy(userId);
-    state = AsyncData(previous.copyWith(
+    _publish(previous.copyWith(
       likes: max(0, previous.likes + (liked ? 1 : -1)),
       likedBy: liked ? {...previous.likedBy, userId} : ({...previous.likedBy}..remove(userId)),
     ));
     try {
       await ref.read(toggleLikeProvider).call(document, userId);
     } catch (_) {
-      state = AsyncData(previous);
+      _publish(previous);
       rethrow;
     }
   }
 
   void recordDownload() {
     final current = state.value;
-    if (current != null) state = AsyncData(current.copyWith(downloads: current.downloads + 1));
+    if (current != null) _publish(current.copyWith(downloads: current.downloads + 1));
   }
 }
 

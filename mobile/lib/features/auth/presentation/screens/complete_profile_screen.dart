@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:synerzam/app/di.dart';
 import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
@@ -65,12 +66,13 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
       appBar: AppBar(
         automaticallyImplyLeading: false,
         actions: [
-          TextButton(
+          AppButton.ghost(
+            label: 'Utiliser un autre compte',
+            size: AppButtonSize.small,
+            icon: Icons.swap_horiz_rounded,
             onPressed: _busy ? null : () => ref.read(signOutProvider).call(),
-            style: TextButton.styleFrom(foregroundColor: colors.mutedForeground),
-            child: const Text('Utiliser un autre compte'),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
         ],
       ),
       body: ListView(
@@ -118,11 +120,12 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(_error!, textAlign: TextAlign.center, style: context.text.bodyMedium?.copyWith(color: colors.destructive)),
             ),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                : const Text('Terminer'),
+          AppButton(
+            label: 'Terminer',
+            trailingIcon: Icons.check_rounded,
+            expand: true,
+            loading: _busy,
+            onPressed: _submit,
           ),
         ],
       ),

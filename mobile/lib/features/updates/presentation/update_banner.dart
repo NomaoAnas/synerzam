@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:synerzam/app/di.dart';
 import 'package:synerzam/core/presentation/launch.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/updates/domain/entities/app_release.dart';
 
@@ -52,15 +53,19 @@ class _UpdateBannerState extends ConsumerState<UpdateBanner> {
                   ],
                 ),
               ),
-              TextButton(
+              const SizedBox(width: 8),
+              AppButton(
+                label: 'Installer',
+                variant: AppButtonVariant.inverse,
+                size: AppButtonSize.small,
                 onPressed: () => openExternal(context, release.url),
-                style: TextButton.styleFrom(foregroundColor: onInk),
-                child: const Text('Mettre à jour'),
               ),
-              IconButton(
+              AppIconButton(
                 tooltip: 'Plus tard',
+                size: 38,
+                color: onInk.withValues(alpha: .7),
                 onPressed: () => setState(() => _dismissed = true),
-                icon: Icon(Icons.close_rounded, size: 18, color: onInk.withValues(alpha: .7)),
+                icon: Icons.close_rounded,
               ),
             ],
           ),

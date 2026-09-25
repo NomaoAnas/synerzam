@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
+
+export 'package:synerzam/core/presentation/widgets/buttons.dart';
 
 /// Logotype SynerZam : le monogramme, suivi du nom. En thème sombre, le
 /// monogramme passe à sa version aux traits clairs.
@@ -9,8 +12,15 @@ class SynerZamLogo extends StatelessWidget {
   final double size;
   final bool showName;
 
+  /// Réduit plutôt que tronqué quand la place manque (petit écran, grand texte).
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: _row(context),
+      );
+
+  Widget _row(BuildContext context) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Image.asset(
@@ -47,7 +57,7 @@ class SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 8, 12),
+      padding: const EdgeInsets.fromLTRB(20, 0, 4, 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -64,12 +74,13 @@ class SectionHeader extends StatelessWidget {
             ),
           ),
           if (onAction != null)
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 12)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [Text(actionLabel), const SizedBox(width: 2), const Icon(Icons.chevron_right_rounded, size: 20)],
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: AppButton.ghost(
+                label: actionLabel,
+                onPressed: onAction,
+                size: AppButtonSize.small,
+                trailingIcon: Icons.arrow_forward_rounded,
               ),
             ),
         ],

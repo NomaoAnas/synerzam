@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
@@ -94,11 +95,13 @@ class _FilterSheetState extends State<_FilterSheet> {
             child: Row(
               children: [
                 Expanded(child: Text('Filtrer et trier', style: context.text.titleLarge)),
-                TextButton(
+                AppButton.ghost(
+                  label: 'Réinitialiser',
+                  size: AppButtonSize.small,
+                  icon: Icons.restart_alt_rounded,
                   onPressed: _query.hasFilters || _query.sort != DocumentSort.recent
                       ? () => setState(() => _query = const DocumentQuery())
                       : null,
-                  child: const Text('Réinitialiser'),
                 ),
               ],
             ),
@@ -110,14 +113,13 @@ class _FilterSheetState extends State<_FilterSheet> {
               children: [
                 _Section(
                   title: 'Trier par',
-                  children: [
-                    for (final sort in DocumentSort.values)
-                      _SortChoice(
-                        label: sort.label,
-                        selected: _query.sort == sort,
-                        onTap: () => setState(() => _query = _query.copyWith(sort: sort)),
-                      ),
-                  ],
+                  // Choix unique : la pastille glisse d'un tri à l'autre.
+                  child: SlidingChoices<DocumentSort>(
+                    padding: EdgeInsets.zero,
+                    options: [for (final sort in DocumentSort.values) ChoiceOption(value: sort, label: sort.label)],
+                    selected: _query.sort,
+                    onChanged: (sort) => setState(() => _query = _query.copyWith(sort: sort)),
+                  ),
                 ),
                 if (kinds.length > 1)
                   _Section(
@@ -228,14 +230,11 @@ class _FilterSheetState extends State<_FilterSheet> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => Navigator.pop(context, _query),
-                    child: Text(
-                      results == 0 ? 'Aucun résultat' : 'Afficher ${plural(results, 'résultat', 'résultats')}',
-                    ),
-                  ),
+                child: AppButton(
+                  label: results == 0 ? 'Aucun résultat' : 'Afficher ${plural(results, 'résultat', 'résultats')}',
+                  trailingIcon: Icons.arrow_forward_rounded,
+                  expand: true,
+                  onPressed: () => Navigator.pop(context, _query),
                 ),
               ),
             ),
@@ -247,10 +246,13 @@ class _FilterSheetState extends State<_FilterSheet> {
 }
 
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.children, this.selected = 0, this.onClear});
+  const _Section({required this.title, this.children = const [], this.child, this.selected = 0, this.onClear});
 
   final String title;
   final List<Widget> children;
+
+  /// Contenu libre, à la place des cases.
+  final Widget? child;
 
   /// Nombre de cases cochées : au-delà de zéro, le groupe s'efface d'un geste.
   final int selected;
@@ -271,18 +273,13 @@ class _Section extends StatelessWidget {
                   ),
                 ),
                 if (selected > 0 && onClear != null)
-                  TextButton(
-                    onPressed: onClear,
-                    style: TextButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                    ),
-                    child: const Text('Effacer'),
-                  ),
+                  AppButton.ghost(label: 'Effacer', size: AppButtonSize.small, onPressed: onClear)
+                else
+                  const SizedBox(height: 38),
               ],
             ),
-            const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: children),
+            const SizedBox(height: 6),
+            child ?? Wrap(spacing: 8, runSpacing: 8, children: children),
           ],
         ),
       );
@@ -299,26 +296,11 @@ class _Choice extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => FilterChip(
-        label: Text(count > 0 ? '$label · $count' : label),
-        avatar: icon == null ? null : Icon(icon, size: 16),
+  Widget build(BuildContext context) => ToggleChip(
+        label: label,
+        icon: icon,
+        count: count > 0 ? count : null,
         selected: selected,
-        onSelected: (_) => onTap(),
-      );
-}
-
-/// Le tri, lui, reste un choix unique.
-class _SortChoice extends StatelessWidget {
-  const _SortChoice({required this.label, required this.selected, required this.onTap});
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
+        onTap: onTap,
       );
 }
