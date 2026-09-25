@@ -7,11 +7,9 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 
 /// Bibliothèque lue dans Firestore, avec les mêmes requêtes que le site.
 ///
-/// Les documents personnels sont protégés par les règles de la base : une
-/// requête qui pourrait en renvoyer à un autre que leur auteur est refusée en
-/// bloc. Chaque lecture partagée précise donc les visibilités qu'elle vise ;
-/// le tri par date s'appuie sur l'index `visibility` + `publishedAt` déclaré
-/// dans `firestore.indexes.json`.
+/// Chaque lecture de liste précise les visibilités qu'elle vise, comme les
+/// règles de la base l'exigent ; le tri par date s'appuie sur l'index
+/// `visibility` + `publishedAt` déclaré dans `firestore.indexes.json`.
 class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
   FirestoreDocumentDataSource(this._db);
 
@@ -22,18 +20,21 @@ class FirestoreDocumentDataSource implements DocumentRemoteDataSource {
 
   static final _shared = [for (final visibility in DocumentVisibility.shared) visibility.name];
 
-  Query<Map<String, dynamic>> _sharedLibrary(String collection) => _db
+  /// Les documents privés n'apparaissent dans aucune liste : on ne les lit pas
+  /// (ni leur code d'accès), ce qui épargne autant de lectures facturées.
+  Query<Map<String, dynamic>> _publicLibrary(String collection) => _db
       .collection(collection)
-      .where('visibility', whereIn: _shared)
+      .where('visibility', isEqualTo: DocumentVisibility.public.name)
       .orderBy('publishedAt', descending: true)
       .limit(_libraryLimit);
 
   /// Cours et ouvrages sont lus ensemble dans `courses` ; le mappeur les distingue.
   @override
-  Future<List<LibraryDocument>> fetchLibrary() async {
+  Future<List<LibraryDocument>> fetchLibrary({bool fromCache = false}) async {
+    final options = GetOptions(source: fromCache ? Source.cache : Source.serverAndCache);
     final snapshots = await Future.wait([
-      _sharedLibrary(DocumentMapper.courses).get(),
-      _sharedLibrary(DocumentMapper.exercises).get(),
+      _publicLibrary(DocumentMapper.courses).get(options),
+      _publicLibrary(DocumentMapper.exercises).get(options),
     ]);
     return [
       for (final doc in snapshots[0].docs) DocumentMapper.fromFirestore(DocumentMapper.courses, doc.id, doc.data()),
@@ -120,17 +121,19 @@ class FirestoreStatisticsDataSource implements StatisticsRemoteDataSource {
       _db.collection(_collectionFor(document.kind)).doc(document.id);
 
   @override
-  Future<Map<String, DocumentStats>> fetchStats(List<LibraryDocument> documents) async {
-    final idsByCollection = <String, List<String>>{};
+  Future<Map<String, DocumentStats>> fetchStats(List<LibraryDocument> documents, {bool fromCache = false}) async {
+    final idsByCollection = <String, Set<String>>{};
     for (final document in documents) {
-      idsByCollection.putIfAbsent(_collectionFor(document.kind), () => []).add(document.id);
+      idsByCollection.putIfAbsent(_collectionFor(document.kind), () => {}).add(document.id);
     }
 
+    final options = GetOptions(source: fromCache ? Source.cache : Source.serverAndCache);
     final queries = <Future<QuerySnapshot<Map<String, dynamic>>>>[];
-    idsByCollection.forEach((collection, ids) {
+    idsByCollection.forEach((collection, idSet) {
+      final ids = idSet.toList();
       for (var start = 0; start < ids.length; start += _chunk) {
         final group = ids.sublist(start, min(start + _chunk, ids.length));
-        queries.add(_db.collection(collection).where(FieldPath.documentId, whereIn: group).get());
+        queries.add(_db.collection(collection).where(FieldPath.documentId, whereIn: group).get(options));
       }
     });
 
@@ -156,7 +159,9 @@ class FirestoreStatisticsDataSource implements StatisticsRemoteDataSource {
         'updatedAt': DocumentMapper.timestamp(),
       }, SetOptions(merge: true));
 
-  /// Transaction : deux appareils qui aiment en même temps ne faussent pas le compte.
+  /// Transaction : deux appareils qui aiment en même temps ne faussent pas le
+  /// compte. Il est recalculé à partir de la liste des personnes, ce qui
+  /// corrige au passage un compte faussé (jamais négatif).
   @override
   Future<bool> toggleLike(LibraryDocument document, String userId) {
     final ref = _ref(document);
@@ -164,10 +169,11 @@ class FirestoreStatisticsDataSource implements StatisticsRemoteDataSource {
       final snapshot = await transaction.get(ref);
       final likedBy = (snapshot.data()?['likedBy'] as List?)?.whereType<String>().toSet() ?? <String>{};
       final liked = !likedBy.contains(userId);
+      liked ? likedBy.add(userId) : likedBy.remove(userId);
       transaction.set(
         ref,
         {
-          'likeCount': FieldValue.increment(liked ? 1 : -1),
+          'likeCount': likedBy.length,
           'likedBy': liked ? FieldValue.arrayUnion([userId]) : FieldValue.arrayRemove([userId]),
           'updatedAt': DocumentMapper.timestamp(),
         },

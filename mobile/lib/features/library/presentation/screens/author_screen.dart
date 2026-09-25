@@ -98,31 +98,26 @@ class _AuthorScreenState extends ConsumerState<AuthorScreen> {
             )
           else ...[
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 54,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
-                  children: [
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 12, 0, 6),
+                child: SlidingChoices<DocumentKind?>(
+                  options: [
                     for (final kind in <DocumentKind?>[null, ...DocumentKind.values])
                       if (kind == null || documents.any((document) => document.kind == kind))
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: Text(kind?.plural ?? 'Tout'),
-                            selected: _kind == kind,
-                            onSelected: (_) => setState(() => _kind = kind),
-                          ),
-                        ),
+                        ChoiceOption(value: kind, label: kind?.plural ?? 'Tout'),
                   ],
+                  selected: _kind,
+                  onChanged: (kind) => setState(() => _kind = kind),
                 ),
               ),
             ),
             SliverList.separated(
               itemCount: shown.length,
               separatorBuilder: (_, _) => const Divider(indent: 104, endIndent: 20),
-              itemBuilder: (context, index) =>
-                  DocumentTile(document: shown[index], stats: stats[shown[index].id], showAuthor: false),
+              itemBuilder: (context, index) => FadeSlideIn(
+                index: index,
+                child: DocumentTile(document: shown[index], stats: stats[shown[index].id], showAuthor: false),
+              ),
             ),
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],

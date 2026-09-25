@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/brand_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synerzam/app/di.dart';
 import 'package:synerzam/app/routes.dart';
 import 'package:synerzam/core/presentation/widgets/common.dart';
 import 'package:synerzam/core/presentation/widgets/skeleton.dart';
@@ -63,13 +64,13 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
     final stats = ref.watch(myStatsProvider).value ?? const {};
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _publish,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Ajouter'),
-      ),
+      floatingActionButton: AppButton(label: 'Ajouter', icon: Icons.add_rounded, onPressed: _publish),
       body: RefreshIndicator(
         onRefresh: () async {
+          // Compteurs relus sur le serveur d'abord : le fournisseur, reconstruit
+          // ensuite, les trouve frais dans la copie locale.
+          final current = ref.read(myDocumentsProvider).value;
+          if (current != null) await ref.read(getStatsProvider).call(current, forceRefresh: true);
           ref.invalidate(myDocumentsProvider);
           await ref.read(myDocumentsProvider.future);
         },
@@ -80,12 +81,12 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               snap: true,
               title: const Text('Studio'),
               actions: [
-                IconButton(
+                AppIconButton(
                   tooltip: 'Mon profil public',
                   onPressed: () => context.push(Routes.author(user.id)),
-                  icon: const Icon(Icons.badge_outlined),
+                  icon: Icons.badge_outlined,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
               ],
             ),
             SliverToBoxAdapter(
@@ -135,59 +136,64 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
     bool matchesVisibility(LibraryDocument document) => _visibility == null || document.visibility == _visibility;
     final shown = documents.where((document) => matchesKind(document) && matchesVisibility(document)).toList();
 
-    Widget chipsRow(List<Widget> chips, {EdgeInsets padding = const EdgeInsets.fromLTRB(20, 18, 20, 2)}) => SizedBox(
-          height: padding.top + 40,
-          child: ListView(scrollDirection: Axis.horizontal, padding: padding, children: chips),
-        );
-
     return [
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        sliver: SliverGrid.count(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 1.9,
-          children: [
+        // Hauteur fixée par le texte, pas par la largeur : les tuiles suivent
+        // la taille de texte du téléphone sans déborder.
+        sliver: SliverGrid(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: 34 + 58 * MediaQuery.textScalerOf(context).scale(1),
+          ),
+          delegate: SliverChildListDelegate([
             _Metric(icon: Icons.folder_copy_outlined, value: documents.length, label: 'documents'),
             _Metric(icon: Icons.visibility_outlined, value: total((stats) => stats.views), label: 'vues'),
             _Metric(icon: Icons.download_outlined, value: total((stats) => stats.downloads), label: 'téléchargements'),
             _Metric(icon: Icons.favorite_border_rounded, value: total((stats) => stats.likes), label: 'j’aime'),
-          ],
+          ]),
         ),
       ),
       SliverToBoxAdapter(
-        child: chipsRow([
-          for (final kind in <DocumentKind?>[null, ...DocumentKind.values])
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(
-                  '${kind?.plural ?? 'Tous'} · ${documents.where((document) => (kind == null || document.kind == kind) && matchesVisibility(document)).length}',
+        child: Padding(
+          padding: const EdgeInsets.only(top: 18),
+          child: SlidingChoices<DocumentKind?>(
+            options: [
+              for (final kind in <DocumentKind?>[null, ...DocumentKind.values])
+                ChoiceOption(
+                  value: kind,
+                  label: kind?.plural ?? 'Tous',
+                  count: documents
+                      .where((document) => (kind == null || document.kind == kind) && matchesVisibility(document))
+                      .length,
                 ),
-                selected: _kind == kind,
-                onSelected: (_) => setState(() => _kind = kind),
-              ),
-            ),
-        ]),
+            ],
+            selected: _kind,
+            onChanged: (kind) => setState(() => _kind = kind),
+          ),
+        ),
       ),
       SliverToBoxAdapter(
-        child: chipsRow(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 2),
-          [
-            for (final visibility in <DocumentVisibility?>[null, ...DocumentVisibility.values])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  avatar: visibility == null ? null : Icon(visibility.icon, size: 16),
-                  label: Text(
-                    '${visibility?.plural ?? 'Toutes diffusions'} · ${documents.where((document) => matchesKind(document) && (visibility == null || document.visibility == visibility)).length}',
-                  ),
-                  selected: _visibility == visibility,
-                  onSelected: (_) => setState(() => _visibility = visibility),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: SlidingChoices<DocumentVisibility?>(
+            options: [
+              for (final visibility in <DocumentVisibility?>[null, ...DocumentVisibility.values])
+                ChoiceOption(
+                  value: visibility,
+                  icon: visibility?.icon,
+                  label: visibility?.plural ?? 'Toutes diffusions',
+                  count: documents
+                      .where((document) =>
+                          matchesKind(document) && (visibility == null || document.visibility == visibility))
+                      .length,
                 ),
-              ),
-          ],
+            ],
+            selected: _visibility,
+            onChanged: (visibility) => setState(() => _visibility = visibility),
+          ),
         ),
       ),
       if (shown.isEmpty)
@@ -259,8 +265,20 @@ class _Metric extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(formatCount(value), style: context.text.titleLarge?.copyWith(height: 1.1)),
-              Text(label, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+              // Le chiffre défile jusqu'à sa valeur, comme un compteur.
+              TweenAnimationBuilder<double>(
+                tween: Tween(end: value.toDouble()),
+                duration: Motion.slow,
+                curve: Motion.curve,
+                builder: (context, animated, _) =>
+                    Text(formatCount(animated.round()), style: context.text.titleLarge?.copyWith(height: 1.1)),
+              ),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
+              ),
             ],
           ),
         ],

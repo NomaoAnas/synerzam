@@ -53,11 +53,11 @@ export const LibraryGrid = ({
   return (
     <div className={cn(DOCUMENT_GRID[density], className)}>
       {entries.map((entry) =>
-        entry.kind === 'course' || entry.kind === 'book' ? (
-          <CourseCard key={`${entry.kind}-${entry.id}`} course={entry.doc} stats={stats[entry.id]} />
-        ) : (
+        entry.kind === 'exercise' || entry.kind === 'exam' ? (
           <ExerciseCard key={`${entry.kind}-${entry.id}`} exercise={entry.doc} stats={stats[entry.id]} />
-        ),
+        ) : entry.kind === 'course' || entry.kind === 'book' ? (
+          <CourseCard key={`${entry.kind}-${entry.id}`} course={entry.doc} stats={stats[entry.id]} />
+        ) : null,
       )}
     </div>
   );

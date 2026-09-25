@@ -143,7 +143,8 @@ class AppTheme {
       labelSmall: sans.labelSmall?.copyWith(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: .4),
     ).apply(bodyColor: palette.foreground, displayColor: palette.foreground);
 
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.md));
+    // Même gélule que `AppButton`, pour les rares boutons Material restants.
+    const shape = StadiumBorder();
     OutlineInputBorder field(Color color, [double width = 1]) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.md),
           borderSide: BorderSide(color: color, width: width),

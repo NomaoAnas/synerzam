@@ -33,19 +33,31 @@ class GetCorrection {
   }
 }
 
-/// Documents publics d'un auteur, pour son profil.
+/// Documents publics d'un auteur, pour son profil. Ils font déjà partie du
+/// fonds : on les y prend, et on n'interroge la base que si le fonds manque.
 class GetAuthorDocuments {
   const GetAuthorDocuments(this._documents);
   final DocumentRepository _documents;
 
-  Future<List<LibraryDocument>> call(String authorId) => _documents.getAuthorDocuments(authorId);
+  Future<List<LibraryDocument>> call(String authorId) async {
+    try {
+      final library = await _documents.getLibrary();
+      return [
+        for (final document in library)
+          if (document.author.id == authorId && document.visibility == DocumentVisibility.public) document,
+      ];
+    } catch (_) {
+      return _documents.getAuthorDocuments(authorId);
+    }
+  }
 }
 
 class GetStats {
   const GetStats(this._statistics);
   final StatisticsRepository _statistics;
 
-  Future<Map<String, DocumentStats>> call(List<LibraryDocument> documents) => _statistics.getStats(documents);
+  Future<Map<String, DocumentStats>> call(List<LibraryDocument> documents, {bool forceRefresh = false}) =>
+      _statistics.getStats(documents, forceRefresh: forceRefresh);
 }
 
 class GetDocumentStats {

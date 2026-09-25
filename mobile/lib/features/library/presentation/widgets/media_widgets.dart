@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 
@@ -51,20 +52,26 @@ class MediaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final external = item.source != MediaSource.upload;
-    return InkWell(
+    return Pressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Radii.md),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      scale: .97,
+      builder: (context, pressed) => AnimatedContainer(
+        duration: Motion.quick,
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+        decoration: BoxDecoration(
+          color: pressed ? colors.primarySoft : colors.card,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          border: Border.all(color: pressed ? colors.primary.withValues(alpha: .4) : colors.border),
+        ),
         child: Row(
           children: [
             Container(
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
                 color: colors.surface,
                 borderRadius: BorderRadius.circular(Radii.md),
-                border: Border.all(color: colors.border),
               ),
               child: Icon(item.icon, size: 21, color: colors.foreground),
             ),
@@ -78,7 +85,16 @@ class MediaRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(external ? Icons.open_in_new_rounded : Icons.chevron_right_rounded, size: 20, color: colors.mutedForeground),
+            AnimatedSlide(
+              duration: Motion.quick,
+              curve: Motion.curve,
+              offset: Offset(pressed ? .25 : 0, 0),
+              child: Icon(
+                external ? Icons.open_in_new_rounded : Icons.arrow_forward_rounded,
+                size: 20,
+                color: pressed ? colors.primaryStrong : colors.mutedForeground,
+              ),
+            ),
           ],
         ),
       ),

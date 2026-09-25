@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
@@ -46,11 +47,11 @@ class BookFields extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final value in BookType.values)
-              ChoiceChip(
-                avatar: Icon(value.icon, size: 16),
-                label: Text(value.label),
+              ToggleChip(
+                icon: value.icon,
+                label: value.label,
                 selected: type == value,
-                onSelected: (_) => onTypeChanged(value),
+                onTap: () => onTypeChanged(value),
               ),
           ],
         ),

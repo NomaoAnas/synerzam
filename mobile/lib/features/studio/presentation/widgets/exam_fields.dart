@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
@@ -37,7 +38,7 @@ class ExamFields extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final value in ExamType.values)
-              ChoiceChip(label: Text(value.label), selected: type == value, onSelected: (_) => onTypeChanged(value)),
+              ToggleChip(label: value.label, selected: type == value, onTap: () => onTypeChanged(value)),
           ],
         ),
         const SizedBox(height: 18),

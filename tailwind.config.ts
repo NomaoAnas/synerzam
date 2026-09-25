@@ -105,11 +105,23 @@ export default {
           from: { transform: "translateY(0)" },
           to: { transform: "translateY(-50%)" },
         },
+        // Pages du hero : elles montent et redescendent à peine, très lentement.
+        "float-slow": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
+        },
+        // Soulignement tracé à la main : le trait se dessine une fois.
+        "draw-line": {
+          from: { strokeDasharray: "1", strokeDashoffset: "1" },
+          to: { strokeDasharray: "1", strokeDashoffset: "0" },
+        },
       },
       animation: {
         "page-in": "page-in 0.25s ease-out both",
         // Mur de documents des pages de connexion : défilement lent et continu
         "marquee-up": "marquee-up 50s linear infinite",
+        "float-slow": "float-slow 9s ease-in-out infinite",
+        "draw-line": "draw-line 0.9s 0.35s cubic-bezier(.65,0,.35,1) both",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.35s ease-out both",

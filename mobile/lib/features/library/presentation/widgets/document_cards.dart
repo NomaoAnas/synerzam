@@ -24,9 +24,9 @@ class DocumentCard extends StatelessWidget {
     final tint = document.discipline.colorFor(Theme.of(context).brightness);
     return SizedBox(
       width: width,
-      child: InkWell(
+      child: Pressable(
         onTap: onTap ?? () => context.push(Routes.document(document)),
-        borderRadius: BorderRadius.circular(Radii.md),
+        scale: .95,
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: Column(
@@ -83,8 +83,9 @@ class DocumentTile extends StatelessWidget {
     final colors = context.colors;
     final tint = document.discipline.colorFor(Theme.of(context).brightness);
     final exam = document.exam;
-    return InkWell(
+    return Pressable(
       onTap: onTap ?? () => context.push(Routes.document(document)),
+      scale: .98,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Row(
@@ -139,7 +140,7 @@ class DocumentTile extends StatelessWidget {
                       Tag(label: document.format.label, icon: document.format.icon),
                       if (document.hasCorrection && document.supportsCorrection)
                         Tag(
-                          label: document.isExam ? 'Corrigé' : 'Corrigé',
+                          label: 'Corrigé',
                           icon: Icons.check_rounded,
                           color: colors.success,
                           background: colors.success.withValues(alpha: .1),
@@ -193,10 +194,14 @@ class DocumentShelf extends StatelessWidget {
   final Map<String, DocumentStats> stats;
   final double cardWidth;
 
+  /// Hauteur d'un rayon : la page, puis deux lignes de titre et la matière,
+  /// qui grandissent avec la taille de texte choisie sur le téléphone.
+  static double heightFor(BuildContext context, double cardWidth) =>
+      (cardWidth - 8) / DocumentThumb.aspectRatio + 26 + 68 * MediaQuery.textScalerOf(context).scale(1);
+
   @override
   Widget build(BuildContext context) {
-    // Hauteur : la page, puis deux lignes de titre et la matière.
-    final height = (cardWidth - 8) / DocumentThumb.aspectRatio + 92;
+    final height = heightFor(context, cardWidth);
     return SizedBox(
       height: height,
       child: ListView.separated(
@@ -223,7 +228,7 @@ class DocumentShelfSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final pageHeight = (cardWidth - 8) / DocumentThumb.aspectRatio;
     return SizedBox(
-      height: pageHeight + 92,
+      height: DocumentShelf.heightFor(context, cardWidth),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const NeverScrollableScrollPhysics(),

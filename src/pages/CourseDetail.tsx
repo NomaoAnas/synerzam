@@ -19,6 +19,7 @@ import { viewSyncService } from '@/services/viewSyncService';
 import { openDocument, downloadDocument, shareCurrentPage } from '@/lib/documentActions';
 import { bookLabel, getBookType, isBook } from '@/lib/books';
 import { getDiscipline, getFileType } from '@/lib/content';
+import { libraryPath } from '@/lib/library';
 import type { CourseStatistics } from '@/types';
 
 /**

@@ -9,11 +9,11 @@ import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
-import 'package:synerzam/features/library/presentation/greeting.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
+import 'package:synerzam/features/library/presentation/widgets/home_hero.dart';
 import 'package:synerzam/features/updates/presentation/update_banner.dart';
 
 /// Accueil : un mot selon l'heure, la recherche, les nouveautés, puis les
@@ -42,16 +42,22 @@ class HomeScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: 12),
                   child: user == null
-                      ? TextButton(onPressed: () => context.push(Routes.login), child: const Text('Se connecter'))
-                      : IconButton(
+                      ? AppButton.ghost(
+                          label: 'Se connecter',
+                          size: AppButtonSize.small,
+                          onPressed: () => context.push(Routes.login),
+                        )
+                      : AppIconButton(
+                          icon: Icons.person_rounded,
+                          tooltip: 'Mon compte',
                           onPressed: () => context.go(Routes.account),
-                          icon: InitialsAvatar(initials: user.initials, size: 32, imageUrl: user.avatarUrl),
+                          child: InitialsAvatar(initials: user.initials, size: 34, imageUrl: user.avatarUrl),
                         ),
                 ),
               ],
             ),
             const SliverToBoxAdapter(child: UpdateBanner()),
-            SliverToBoxAdapter(child: _Hero(firstName: user?.firstName, documents: documents)),
+            SliverToBoxAdapter(child: HomeHero(firstName: user?.firstName, documents: documents)),
             if (documents != null) ...[
               if (documents.isNotEmpty)
                 SliverToBoxAdapter(
@@ -181,73 +187,6 @@ class _Shelf extends StatelessWidget {
       );
 }
 
-class _Hero extends StatelessWidget {
-  const _Hero({required this.firstName, required this.documents});
-
-  final String? firstName;
-  final List<LibraryDocument>? documents;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final greeting = greetingFor(DateTime.now(), firstName: firstName);
-    final exams = documents?.where((document) => document.isExam).length ?? 0;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(greeting.salutation, style: context.text.labelLarge?.copyWith(color: colors.mutedForeground)),
-          const SizedBox(height: 6),
-          Text(greeting.message, style: context.text.headlineSmall),
-          const SizedBox(height: 16),
-          Material(
-            color: colors.surface,
-            shape: StadiumBorder(side: BorderSide(color: colors.border)),
-            child: InkWell(
-              customBorder: const StadiumBorder(),
-              onTap: () => context.go(Routes.search),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-                child: Row(
-                  children: [
-                    Icon(Icons.search_rounded, color: colors.mutedForeground),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      // Une seule ligne, quelle que soit la taille de texte du téléphone.
-                      child: Text(
-                        'Rechercher un document…',
-                        maxLines: 1,
-                        softWrap: false,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          AnimatedSwitcher(
-            duration: Motion.slow,
-            child: documents == null
-                ? const SizedBox(height: 18)
-                : Text(
-                    [
-                      plural(documents!.length, 'document partagé', 'documents partagés'),
-                      if (exams > 0) plural(exams, 'sujet', 'sujets'),
-                    ].join(' · '),
-                    key: const ValueKey('compte'),
-                    style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Quatre portes d'entrée, en grille : cours, exercices, sujets, ouvrages.
 class _KindShortcuts extends StatelessWidget {
   const _KindShortcuts({required this.documents});
@@ -263,37 +202,61 @@ class _KindShortcuts extends StatelessWidget {
       final highlighted = kind == DocumentKind.exam;
       final count = documents?.where((document) => document.kind == kind).length;
       return Expanded(
-        child: Material(
-          color: highlighted ? colors.primarySoft : colors.surface,
-          borderRadius: BorderRadius.circular(Radii.lg),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.lg),
-            onTap: () => context.go(Routes.libraryOf(kind)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: highlighted ? colors.card : colors.background,
-                      borderRadius: BorderRadius.circular(Radii.md),
+        child: Pressable(
+          onTap: () => context.go(Routes.libraryOf(kind)),
+          builder: (context, pressed) => AnimatedContainer(
+            duration: Motion.quick,
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
+            decoration: BoxDecoration(
+              color: highlighted ? colors.primarySoft : colors.surface,
+              borderRadius: BorderRadius.circular(Radii.xl),
+              border: Border.all(
+                color: pressed ? colors.primary.withValues(alpha: .5) : (highlighted ? colors.primarySoft : colors.border),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: highlighted ? colors.primary : colors.card,
+                        borderRadius: BorderRadius.circular(14),
+                        border: highlighted ? null : Border.all(color: colors.border),
+                      ),
+                      child: Icon(
+                        kind.icon,
+                        size: 22,
+                        color: highlighted ? Theme.of(context).colorScheme.onPrimary : colors.foreground,
+                      ),
                     ),
-                    child: Icon(kind.icon, size: 24, color: highlighted ? colors.primaryStrong : colors.foreground),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(kind.plural, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
-                  const SizedBox(height: 2),
-                  Text(
+                    const Spacer(),
+                    // La flèche avance d'un cran sous le doigt.
+                    AnimatedSlide(
+                      duration: Motion.quick,
+                      curve: Motion.curve,
+                      offset: Offset(pressed ? .25 : 0, 0),
+                      child: Icon(Icons.arrow_outward_rounded, size: 18, color: colors.mutedForeground),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(kind.plural, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
+                const SizedBox(height: 2),
+                AnimatedSwitcher(
+                  duration: Motion.medium,
+                  child: Text(
                     count == null ? ' ' : plural(count, 'document', 'documents'),
+                    key: ValueKey(count),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -345,14 +308,16 @@ class _Disciplines extends StatelessWidget {
             actionLabel: 'Tout explorer',
             onAction: () => context.push(Routes.explore),
           ),
-          GridView.count(
-            crossAxisCount: 3,
+          GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: .98,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              mainAxisExtent: 66 + 50 * MediaQuery.textScalerOf(context).scale(1),
+            ),
             children: [
               for (final discipline in shown.take(9))
                 DisciplineTile(
@@ -364,13 +329,12 @@ class _Disciplines extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => context.push(Routes.explore),
-                icon: const Icon(Icons.grid_view_rounded, size: 18),
-                label: const Text('Tout explorer'),
-              ),
+            child: AppButton.secondary(
+              label: 'Toutes les matières',
+              icon: Icons.grid_view_rounded,
+              trailingIcon: Icons.arrow_forward_rounded,
+              expand: true,
+              onPressed: () => context.push(Routes.explore),
             ),
           ),
         ],
@@ -403,11 +367,13 @@ class _StudioInvitation extends StatelessWidget {
               style: AppTheme.serif(fontSize: 21, fontWeight: FontWeight.w600, color: colors.inkForeground, height: 1.25),
             ),
             const SizedBox(height: 18),
-            FilledButton.icon(
+            AppButton(
+              label: 'Ouvrir le Studio',
+              variant: AppButtonVariant.inverse,
+              size: AppButtonSize.medium,
+              icon: Icons.edit_document,
+              trailingIcon: Icons.arrow_forward_rounded,
               onPressed: () => context.go(Routes.studio),
-              style: FilledButton.styleFrom(backgroundColor: colors.inkForeground, foregroundColor: colors.ink),
-              icon: const Icon(Icons.edit_document, size: 18),
-              label: const Text('Ouvrir le Studio'),
             ),
           ],
         ),

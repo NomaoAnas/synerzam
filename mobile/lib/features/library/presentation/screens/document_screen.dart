@@ -64,15 +64,15 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          IconButton(
+          AppIconButton(
             tooltip: 'Partager',
-            icon: const Icon(Icons.ios_share_rounded),
+            icon: Icons.ios_share_rounded,
             onPressed: () => _share(document, isAuthor: isAuthor),
           ),
           if (isAuthor)
-            IconButton(
+            AppIconButton(
               tooltip: 'Modifier',
-              icon: const Icon(Icons.edit_outlined),
+              icon: Icons.edit_outlined,
               onPressed: () => context.push(Routes.edit(document)),
             )
           else
@@ -119,46 +119,22 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
           padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
           child: Row(
             children: [
-              IconButton(
-                tooltip: liked ? 'Je n’aime plus' : 'J’aime',
-                onPressed: () => _toggleLike(document),
-                icon: AnimatedSwitcher(
-                  duration: Motion.quick,
-                  transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
-                  child: Icon(
-                    liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                    key: ValueKey(liked),
-                    color: liked ? colors.destructive : colors.foreground,
-                  ),
-                ),
-              ),
+              LikeButton(liked: liked, onPressed: () => _toggleLike(document)),
               if (document.isDownloadable && files.isNotEmpty) ...[
-                const SizedBox(width: 4),
-                SizedBox(
-                  width: 52,
-                  height: 50,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
-                    onPressed: _downloadProgress != null ? null : () => _chooseDownload(document, files),
-                    child: _downloadProgress == null
-                        ? const Icon(Icons.download_rounded)
-                        : SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.4,
-                              value: _downloadProgress == 0 ? null : _downloadProgress,
-                            ),
-                          ),
-                  ),
+                const SizedBox(width: 6),
+                _DownloadButton(
+                  progress: _downloadProgress,
+                  onPressed: _downloadProgress != null ? null : () => _chooseDownload(document, files),
                 ),
               ],
               const SizedBox(width: 10),
               Expanded(
-                child: FilledButton.icon(
+                child: AppButton(
+                  label: primary?.actionLabel ?? 'Aucun fichier',
+                  icon: primary?.actionIcon ?? Icons.block_rounded,
+                  trailingIcon: primary == null ? null : Icons.arrow_forward_rounded,
+                  expand: true,
                   onPressed: primary == null ? null : () => _open(document, document.media, 0),
-                  icon: Icon(primary?.actionIcon ?? Icons.block_rounded, size: 20),
-                  label: Text(primary?.actionLabel ?? 'Aucun fichier'),
                 ),
               ),
             ],
@@ -191,13 +167,14 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text('Télécharger', style: context.text.titleLarge),
             ),
-            for (final file in files)
-              ListTile(
-                leading: Icon(file.icon),
-                title: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text(file.kindLabel),
-                onTap: () => Navigator.pop(context, file),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                children: [
+                  for (final file in files) MediaRow(item: file, onTap: () => Navigator.pop(context, file)),
+                ],
               ),
+            ),
             const SizedBox(height: 8),
           ],
         ),
@@ -291,6 +268,92 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
         content: Text(message),
         action: SnackBarAction(label: 'Se connecter', onPressed: () => context.push(Routes.login)),
       ));
+  }
+}
+
+/// Télécharger : une gélule dont le contour se remplit à mesure que le
+/// fichier arrive, puis une coche qui se pose.
+class _DownloadButton extends StatefulWidget {
+  const _DownloadButton({required this.progress, required this.onPressed});
+
+  /// `null` au repos, 0 au démarrage (durée inconnue), puis de 0 à 1.
+  final double? progress;
+  final VoidCallback? onPressed;
+
+  @override
+  State<_DownloadButton> createState() => _DownloadButtonState();
+}
+
+class _DownloadButtonState extends State<_DownloadButton> {
+  bool _done = false;
+
+  @override
+  void didUpdateWidget(_DownloadButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Fin du téléchargement : la coche reste un instant.
+    if (oldWidget.progress != null && widget.progress == null) {
+      setState(() => _done = true);
+      Future.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted) setState(() => _done = false);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final progress = widget.progress;
+    return Tooltip(
+      message: 'Télécharger',
+      child: Pressable(
+        onTap: widget.onPressed,
+        scale: .9,
+        semanticLabel: 'Télécharger',
+        builder: (context, pressed) => AnimatedContainer(
+          duration: Motion.quick,
+          width: 54,
+          height: 54,
+          decoration: BoxDecoration(
+            color: pressed ? colors.primarySoft : colors.card,
+            shape: BoxShape.circle,
+            border: Border.all(color: colors.input, width: 1.2),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              if (progress != null)
+                SizedBox.expand(
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(end: progress),
+                    duration: Motion.quick,
+                    builder: (context, value, _) => CircularProgressIndicator(
+                      strokeWidth: 3,
+                      value: progress == 0 ? null : value,
+                      strokeCap: StrokeCap.round,
+                    ),
+                  ),
+                ),
+              AnimatedSwitcher(
+                duration: Motion.medium,
+                transitionBuilder: (child, animation) => ScaleTransition(
+                  scale: CurvedAnimation(parent: animation, curve: Curves.elasticOut),
+                  child: child,
+                ),
+                child: _done
+                    ? Icon(Icons.check_rounded, key: const ValueKey('fini'), color: colors.success)
+                    : progress != null
+                        ? Text(
+                            progress == 0 ? '' : '${(progress * 100).round()}',
+                            key: const ValueKey('avance'),
+                            style: context.text.labelSmall?.copyWith(letterSpacing: 0),
+                          )
+                        : Icon(Icons.download_rounded, key: const ValueKey('repos'), color: colors.foreground),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -445,8 +508,9 @@ class _AuthorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final author = document.author;
-    return InkWell(
+    return Pressable(
       onTap: author.id.isEmpty ? null : () => context.push(Routes.author(author.id)),
+      scale: .98,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         child: Row(
@@ -495,13 +559,17 @@ class _StatsRow extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 14, color: colors.mutedForeground),
-                  const SizedBox(width: 4),
-                  Text(label, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
-                ],
+              // « téléchargements » est long : la ligne se réduit plutôt que de déborder.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 14, color: colors.mutedForeground),
+                    const SizedBox(width: 4),
+                    Text(label, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+                  ],
+                ),
               ),
             ],
           ),
@@ -675,7 +743,13 @@ class _PrivateGateState extends ConsumerState<_PrivateGate> {
           decoration: InputDecoration(hintText: 'CODE', counterText: '', errorText: _error),
         ),
         const SizedBox(height: 14),
-        FilledButton(onPressed: _submit, child: const Text('Ouvrir le document')),
+        AppButton(
+          label: 'Ouvrir le document',
+          icon: Icons.lock_open_rounded,
+          trailingIcon: Icons.arrow_forward_rounded,
+          expand: true,
+          onPressed: _submit,
+        ),
       ],
     );
   }

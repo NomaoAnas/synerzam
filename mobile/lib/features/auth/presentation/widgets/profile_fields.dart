@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/common.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/presentation/labels.dart';
@@ -14,31 +15,15 @@ class RolePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
         children: [
-          for (final role in UserRole.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: SelectableCard(
+          for (final (index, role) in UserRole.values.indexed)
+            FadeSlideIn(
+              index: index,
+              child: SelectableRow(
+                icon: role.icon,
+                title: role.label,
+                detail: compact ? null : role.description,
                 selected: value == role,
                 onTap: () => onChanged(role),
-                child: Row(
-                  children: [
-                    Icon(role.icon, color: value == role ? context.colors.primaryStrong : context.colors.foreground),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(role.label, style: context.text.titleSmall),
-                          if (!compact)
-                            Text(
-                              role.description,
-                              style: context.text.bodySmall?.copyWith(color: context.colors.mutedForeground),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
               ),
             ),
         ],
@@ -66,7 +51,7 @@ class LevelPicker extends StatelessWidget {
           runSpacing: 8,
           children: [
             for (final (key, label) in role.levels)
-              ChoiceChip(label: Text(label), selected: value == key, onSelected: (_) => onChanged(key)),
+              ToggleChip(label: label, selected: value == key, onTap: () => onChanged(key)),
           ],
         ),
       ],
@@ -97,7 +82,8 @@ class GenderPicker extends StatelessWidget {
       );
 }
 
-/// Carte à sélectionner : bord et fond à l'accent quand elle est choisie.
+/// Carte à sélectionner : elle s'enfonce sous le doigt, et son bord et son
+/// fond passent à l'accent quand elle est choisie.
 class SelectableCard extends StatelessWidget {
   const SelectableCard({super.key, required this.selected, required this.onTap, required this.child});
 
@@ -108,21 +94,19 @@ class SelectableCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return AnimatedContainer(
-      duration: Motion.medium,
-      curve: Motion.curve,
-      decoration: BoxDecoration(
-        color: selected ? colors.primarySoft : colors.card,
-        borderRadius: BorderRadius.circular(Radii.lg),
-        border: Border.all(color: selected ? colors.primary : colors.border, width: selected ? 1.5 : 1),
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
+    return Pressable(
+      onTap: onTap,
+      scale: .95,
+      child: AnimatedContainer(
+        duration: Motion.medium,
+        curve: Motion.curve,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        decoration: BoxDecoration(
+          color: selected ? colors.primarySoft : colors.card,
           borderRadius: BorderRadius.circular(Radii.lg),
-          onTap: onTap,
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15), child: child),
+          border: Border.all(color: selected ? colors.primary : colors.border, width: selected ? 1.5 : 1),
         ),
+        child: child,
       ),
     );
   }

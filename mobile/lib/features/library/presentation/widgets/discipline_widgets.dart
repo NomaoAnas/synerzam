@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
@@ -19,15 +20,16 @@ class DisciplineTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final tint = discipline.colorFor(Theme.of(context).brightness);
-    return Material(
-      color: colors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.lg),
-        side: BorderSide(color: colors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
+    return Pressable(
+      onTap: onTap,
+      builder: (context, pressed) => AnimatedContainer(
+        duration: Motion.quick,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: pressed ? tint.withValues(alpha: .06) : colors.card,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          border: Border.all(color: pressed ? tint.withValues(alpha: .5) : colors.border),
+        ),
         child: Stack(
           children: [
             // Filet de couleur, discret, à gauche.

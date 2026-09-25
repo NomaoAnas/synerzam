@@ -13,6 +13,7 @@ import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:synerzam/app/config/app_config.dart';
+import 'package:synerzam/core/data/sync_stamps.dart';
 import 'package:synerzam/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:synerzam/features/auth/data/datasources/firebase_auth_data_source.dart';
 import 'package:synerzam/features/auth/data/repositories/auth_repository_impl.dart';
@@ -47,7 +48,12 @@ import 'package:shared_preferences/shared_preferences.dart';
    Outils externes
    ------------------------------------------------------------------ */
 
-final firestoreProvider = Provider<FirebaseFirestore>((ref) => FirebaseFirestore.instance);
+/// Copie locale activée : les listes déjà lues se rouvrent sans réseau et sans
+/// lecture facturée (voir `DocumentRepositoryImpl`).
+final firestoreProvider = Provider<FirebaseFirestore>(
+  (ref) => FirebaseFirestore.instance
+    ..settings = const Settings(persistenceEnabled: true, cacheSizeBytes: 100 * 1024 * 1024),
+);
 
 final firebaseAuthProvider = Provider<FirebaseAuth>((ref) => FirebaseAuth.instance);
 
@@ -88,14 +94,17 @@ final publicationRemoteDataSourceProvider = Provider<PublicationRemoteDataSource
    Dépôts et services, exposés par leur contrat
    ------------------------------------------------------------------ */
 
+/// Dernières lectures complètes sur le serveur, gardées entre deux lancements.
+final syncStampsProvider = Provider<SyncStamps>((ref) => SharedPreferencesSyncStamps(ref.watch(sharedPreferencesProvider)));
+
 final _documentRepositoryImplProvider = Provider<DocumentRepositoryImpl>(
-  (ref) => DocumentRepositoryImpl(ref.watch(documentRemoteDataSourceProvider)),
+  (ref) => DocumentRepositoryImpl(ref.watch(documentRemoteDataSourceProvider), stamps: ref.watch(syncStampsProvider)),
 );
 
 final documentRepositoryProvider = Provider<DocumentRepository>((ref) => ref.watch(_documentRepositoryImplProvider));
 
 final statisticsRepositoryProvider = Provider<StatisticsRepository>(
-  (ref) => StatisticsRepositoryImpl(ref.watch(statisticsRemoteDataSourceProvider)),
+  (ref) => StatisticsRepositoryImpl(ref.watch(statisticsRemoteDataSourceProvider), stamps: ref.watch(syncStampsProvider)),
 );
 
 final _authRepositoryImplProvider = Provider<AuthRepositoryImpl>(

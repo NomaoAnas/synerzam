@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 
@@ -45,15 +46,9 @@ class _ReportSheetState extends State<_ReportSheet> {
             ),
             const SizedBox(height: 16),
             for (final reason in reportReasons)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(reason),
-                trailing: AnimatedSwitcher(
-                  duration: Motion.quick,
-                  child: _reason == reason
-                      ? Icon(Icons.check_circle_rounded, color: colors.primary, key: const ValueKey(true))
-                      : Icon(Icons.circle_outlined, color: colors.input, key: const ValueKey(false)),
-                ),
+              SelectableRow(
+                title: reason,
+                selected: _reason == reason,
                 onTap: () => setState(() => _reason = reason),
               ),
             const SizedBox(height: 8),
@@ -65,17 +60,16 @@ class _ReportSheetState extends State<_ReportSheet> {
               decoration: const InputDecoration(hintText: 'Précisions (facultatif)'),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _reason == null
-                    ? null
-                    : () {
-                        final details = _details.text.trim();
-                        Navigator.pop(context, details.isEmpty ? _reason : '$_reason : $details');
-                      },
-                child: const Text('Envoyer le signalement'),
-              ),
+            AppButton(
+              label: 'Envoyer le signalement',
+              icon: Icons.flag_rounded,
+              expand: true,
+              onPressed: _reason == null
+                  ? null
+                  : () {
+                      final details = _details.text.trim();
+                      Navigator.pop(context, details.isEmpty ? _reason : '$_reason : $details');
+                    },
             ),
           ],
         ),

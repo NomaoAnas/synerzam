@@ -39,29 +39,83 @@ Future<DocumentKind?> pickDocumentKind(BuildContext context, {required String su
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(subtitle, style: context.text.bodySmall?.copyWith(color: context.colors.mutedForeground)),
             ),
-            for (final kind in DocumentKind.values)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                leading: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: context.colors.primarySoft, borderRadius: BorderRadius.circular(Radii.md)),
-                  child: Icon(kind.icon, color: context.colors.primaryStrong),
+            const SizedBox(height: 8),
+            for (final (index, kind) in DocumentKind.values.indexed)
+              FadeSlideIn(
+                index: index,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _KindChoice(kind: kind, onTap: () => Navigator.pop(context, kind)),
                 ),
-                title: Text(switch (kind) {
-                  DocumentKind.course => 'Un cours',
-                  DocumentKind.exercise => 'Un exercice',
-                  DocumentKind.exam => 'Un sujet',
-                  DocumentKind.book => 'Un ouvrage',
-                }),
-                subtitle: Text(kind.tagline),
-                onTap: () => Navigator.pop(context, kind),
               ),
             const SizedBox(height: 12),
           ],
         ),
       ),
     );
+
+/// Une famille de document à ajouter : pastille, nom, et une flèche qui avance.
+class _KindChoice extends StatelessWidget {
+  const _KindChoice({required this.kind, required this.onTap});
+
+  final DocumentKind kind;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Pressable(
+        onTap: onTap,
+        scale: .97,
+        builder: (context, pressed) => AnimatedContainer(
+          duration: Motion.quick,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: pressed ? colors.primarySoft : colors.card,
+            borderRadius: BorderRadius.circular(Radii.lg),
+            border: Border.all(color: pressed ? colors.primary.withValues(alpha: .5) : colors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(color: colors.primarySoft, borderRadius: BorderRadius.circular(14)),
+                child: Icon(kind.icon, color: colors.primaryStrong),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      switch (kind) {
+                        DocumentKind.course => 'Un cours',
+                        DocumentKind.exercise => 'Un exercice',
+                        DocumentKind.exam => 'Un sujet',
+                        DocumentKind.book => 'Un ouvrage',
+                      },
+                      style: context.text.titleSmall,
+                    ),
+                    Text(kind.tagline, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+                  ],
+                ),
+              ),
+              AnimatedSlide(
+                duration: Motion.quick,
+                curve: Motion.curve,
+                offset: Offset(pressed ? .3 : 0, 0),
+                child: Icon(Icons.arrow_forward_rounded, color: pressed ? colors.primaryStrong : colors.mutedForeground),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 enum _CardAction { open, edit, copyCode, delete }
 
@@ -111,10 +165,17 @@ class StudioDocumentCard extends ConsumerWidget {
       }
     }
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => context.push(Routes.document(document)),
+    return Pressable(
+      onTap: () => context.push(Routes.document(document)),
+      scale: .97,
+      // Le menu d'actions doit rester un bouton à part pour les lecteurs d'écran.
+      mergeSemantics: false,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          border: Border.all(color: colors.border),
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 10, 4, 6),
           child: Column(
@@ -153,14 +214,24 @@ class StudioDocumentCard extends ConsumerWidget {
               const Spacer(),
               Row(
                 children: [
-                  Icon(Icons.visibility_outlined, size: 14, color: colors.mutedForeground),
-                  const SizedBox(width: 3),
-                  Text(formatCount(stats?.views ?? 0), style: muted),
-                  const SizedBox(width: 10),
-                  Icon(Icons.download_outlined, size: 14, color: colors.mutedForeground),
-                  const SizedBox(width: 3),
-                  Text(formatCount(stats?.downloads ?? 0), style: muted),
-                  const Spacer(),
+                  // Les compteurs se réduisent si la carte est étroite, le menu reste entier.
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        children: [
+                          Icon(Icons.visibility_outlined, size: 14, color: colors.mutedForeground),
+                          const SizedBox(width: 3),
+                          Text(formatCount(stats?.views ?? 0), style: muted),
+                          const SizedBox(width: 10),
+                          Icon(Icons.download_outlined, size: 14, color: colors.mutedForeground),
+                          const SizedBox(width: 3),
+                          Text(formatCount(stats?.downloads ?? 0), style: muted),
+                        ],
+                      ),
+                    ),
+                  ),
                   PopupMenuButton<_CardAction>(
                     tooltip: 'Actions',
                     icon: Icon(Icons.more_horiz_rounded, color: colors.mutedForeground),

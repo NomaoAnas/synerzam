@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synerzam/app/di.dart';
 import 'package:synerzam/app/routes.dart';
 import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/presentation/widgets/profile_fields.dart';
@@ -90,7 +91,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
           ));
       if (!mounted) return;
-      context.canPop() ? context.pop() : context.go(Routes.home);
+      // Après l'image en cours : le routeur, rafraîchi par la nouvelle session,
+      // rejouerait sinon l'adresse de cet écran (voir LoginScreen._leave).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.canPop() ? context.pop() : context.go(Routes.home);
+      });
     } catch (error) {
       if (mounted) setState(() => _error = describeError(error));
     } finally {
@@ -110,12 +115,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          leading: IconButton(
-            tooltip: _step == 0 ? 'Fermer' : 'Retour',
-            icon: Icon(_step == 0 ? Icons.close_rounded : Icons.arrow_back_rounded),
-            onPressed: () => _step == 0
-                ? (context.canPop() ? context.pop() : context.go(Routes.home))
-                : _go(_step - 1),
+          leading: Center(
+            child: AppIconButton(
+              tooltip: _step == 0 ? 'Fermer' : 'Retour',
+              icon: _step == 0 ? Icons.close_rounded : Icons.arrow_back_rounded,
+              onPressed: () => _step == 0
+                  ? (context.canPop() ? context.pop() : context.go(Routes.home))
+                  : _go(_step - 1),
+            ),
           ),
           title: Text('Étape ${_step + 1} sur ${_steps.length}', style: context.text.titleSmall),
         ),
@@ -192,19 +199,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                               ),
                             ),
                     ),
-                    FilledButton(
-                      onPressed: _busy ? null : _next,
-                      child: _busy
-                          ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                          : Text(_step == _steps.length - 1 ? 'Créer mon compte' : 'Continuer'),
+                    AppButton(
+                      label: _step == _steps.length - 1 ? 'Créer mon compte' : 'Continuer',
+                      trailingIcon: _step == _steps.length - 1 ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                      expand: true,
+                      loading: _busy,
+                      onPressed: _next,
                     ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    const SizedBox(height: 6),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text('Déjà un compte ?', style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
-                        TextButton(
+                        AppButton.ghost(
+                          label: 'Se connecter',
+                          size: AppButtonSize.small,
                           onPressed: () => context.pushReplacement(Routes.login),
-                          child: const Text('Se connecter'),
                         ),
                       ],
                     ),

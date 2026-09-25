@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/presentation/widgets/brand_loader.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfx/pdfx.dart';
@@ -390,12 +391,11 @@ class _ExternalFileState extends ConsumerState<_ExternalFile> {
             ),
             if (widget.document.isDownloadable) ...[
               const SizedBox(height: 22),
-              FilledButton.icon(
-                onPressed: _busy ? null : _openWithDevice,
-                icon: _busy
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.open_in_new_rounded, size: 18),
-                label: const Text('Télécharger et ouvrir'),
+              AppButton(
+                label: 'Télécharger et ouvrir',
+                icon: Icons.open_in_new_rounded,
+                loading: _busy,
+                onPressed: _openWithDevice,
               ),
             ],
           ],

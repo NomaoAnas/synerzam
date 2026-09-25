@@ -225,7 +225,18 @@ class _Badges extends StatelessWidget {
       child: Row(
         children: [
           if (showCorrection)
-            _Pill(icon: Icons.check_rounded, label: small ? null : (document.isExam ? 'Corrigé' : 'Correction'), color: context.colors.success),
+            // La pastille se réduit plutôt que de déborder d'une vignette étroite.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: _Pill(
+                  icon: Icons.check_rounded,
+                  label: small ? null : (document.isExam ? 'Corrigé' : 'Correction'),
+                  color: context.colors.success,
+                ),
+              ),
+            ),
           const Spacer(),
           if (document.isPrivate) _Pill(icon: Icons.lock_rounded, color: context.colors.ink),
         ],

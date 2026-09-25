@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/presentation/widgets/state_views.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/core/utils/formatters.dart';
@@ -89,12 +90,7 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
 
     Widget chip({required String label, IconData? icon, required bool selected, required VoidCallback onTap}) => Padding(
           padding: const EdgeInsets.only(right: 8),
-          child: FilterChip(
-            avatar: icon == null ? null : Icon(icon, size: 16),
-            label: Text(label),
-            selected: selected,
-            onSelected: (_) => onTap(),
-          ),
+          child: ToggleChip(label: label, icon: icon, selected: selected, onTap: onTap),
         );
 
     if (kinds.length > 1) {
@@ -160,24 +156,28 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
 
     return [
       SliverToBoxAdapter(
-        child: SizedBox(
-          height: 56,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+        // Une dizaine de puces au plus : toutes construites d'un coup, pour
+        // qu'une puce cochée hors de l'écran garde son état visible au retour.
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+          child: Row(
             children: [
-              ActionChip(
-                avatar: Icon(Icons.tune_rounded, size: 17, color: colors.foreground),
-                label: Text(_query.activeFilterCount > 0 ? 'Filtres · ${_query.activeFilterCount}' : 'Filtres'),
-                onPressed: openFilters,
-              ),
+              _FilterButton(count: _query.activeFilterCount, onTap: openFilters),
               const SizedBox(width: 8),
-              ActionChip(
-                avatar: Icon(Icons.swap_vert_rounded, size: 17, color: colors.foreground),
-                label: Text(_query.sort.label),
-                onPressed: openFilters,
+              ToggleChip(
+                label: _query.sort.label,
+                icon: Icons.swap_vert_rounded,
+                iconColor: colors.foreground,
+                selected: false,
+                onTap: openFilters,
               ),
-              const SizedBox(width: 12),
+              Container(
+                width: 1,
+                height: 22,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                color: colors.border,
+              ),
               ..._shortcuts(documents),
             ],
           ),
@@ -198,8 +198,18 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
                   ),
                 ),
               ),
-              if (_query.hasFilters)
-                TextButton(onPressed: () => setState(() => _query = _query.cleared()), child: const Text('Effacer les filtres')),
+              AnimatedSwitcher(
+                duration: Motion.quick,
+                transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+                child: _query.hasFilters
+                    ? AppButton.ghost(
+                        label: 'Effacer les filtres',
+                        size: AppButtonSize.small,
+                        icon: Icons.close_rounded,
+                        onPressed: () => setState(() => _query = _query.cleared()),
+                      )
+                    : const SizedBox(height: 38),
+              ),
             ],
           ),
         ),
@@ -225,5 +235,65 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
         ),
       const SliverToBoxAdapter(child: SizedBox(height: 24)),
     ];
+  }
+}
+
+/// Bouton « Filtres » : sombre dès qu'un filtre est actif, avec leur nombre
+/// dans une pastille qui rebondit à chaque changement.
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final active = count > 0;
+    final foreground = active ? colors.inkForeground : colors.foreground;
+    return Pressable(
+      onTap: onTap,
+      scale: .93,
+      semanticLabel: active ? 'Filtres, $count actifs' : 'Filtres',
+      child: AnimatedContainer(
+        duration: Motion.quick,
+        height: 38,
+        padding: EdgeInsets.only(left: 13, right: active ? 5 : 14),
+        decoration: BoxDecoration(
+          color: active ? colors.ink : colors.card,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: active ? colors.ink : colors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.tune_rounded, size: 17, color: foreground),
+            const SizedBox(width: 6),
+            Text('Filtres', style: context.text.labelMedium?.copyWith(color: foreground, fontWeight: FontWeight.w700)),
+            if (active) ...[
+              const SizedBox(width: 7),
+              TweenAnimationBuilder<double>(
+                key: ValueKey(count),
+                tween: Tween(begin: .4, end: 1),
+                duration: Motion.medium,
+                curve: Curves.elasticOut,
+                builder: (context, value, child) => Transform.scale(scale: value, child: child),
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 26),
+                  height: 26,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 7),
+                  decoration: BoxDecoration(color: colors.primary, borderRadius: BorderRadius.circular(999)),
+                  child: Text(
+                    '$count',
+                    style: context.text.labelSmall?.copyWith(color: Colors.white, letterSpacing: 0),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }

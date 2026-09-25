@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:synerzam/core/error/failure.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 
 /// Message bref en bas de l'écran.
@@ -33,24 +34,43 @@ Future<bool> confirmAction(
   bool destructive = false,
 }) async {
   final colors = context.colors;
+  // Les deux boutons se partagent la largeur : ils vivent dans le contenu, la
+  // zone d'actions de Material laissant à ses enfants une largeur libre.
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text(title),
-      content: Text(message, style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          style: TextButton.styleFrom(foregroundColor: colors.foreground),
-          child: const Text('Annuler'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          style: destructive ? FilledButton.styleFrom(backgroundColor: colors.destructive, foregroundColor: Colors.white) : null,
-          child: Text(confirmLabel),
-        ),
-      ],
+      contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(message, style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: AppButton.secondary(
+                  label: 'Annuler',
+                  size: AppButtonSize.medium,
+                  expand: true,
+                  onPressed: () => Navigator.pop(context, false),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppButton(
+                  label: confirmLabel,
+                  size: AppButtonSize.medium,
+                  expand: true,
+                  variant: destructive ? AppButtonVariant.danger : AppButtonVariant.primary,
+                  onPressed: () => Navigator.pop(context, true),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     ),
   );
   return confirmed ?? false;
