@@ -118,7 +118,6 @@ const Index = () => {
       <HeroSection
         courses={[...publicCourses, ...publicBooks]}
         exercises={publicAll}
-        loading={coursesLoading && courses.length === 0}
       />
 
       <div className="page-container space-y-14 py-12 md:py-14">
