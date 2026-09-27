@@ -114,13 +114,7 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
   const showSamples = !showSkeleton && pages.length === 0;
   return (
     <section className="relative isolate overflow-hidden border-b border-border">
-      {/* Papier ligné, qui s'efface vers le bas : on écrit sur une page. */}
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 [background-image:repeating-linear-gradient(to_bottom,transparent_0,transparent_31px,hsl(var(--paper-line)/0.7)_31px,hsl(var(--paper-line)/0.7)_32px)] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
-      />
-      {/* Marge rouge du cahier, et un halo bordeaux très léger derrière les pages. */}
-      <div aria-hidden className="absolute inset-y-0 left-[max(1rem,calc(50%-640px))] -z-10 hidden w-px bg-primary/15 xl:block" />
+      {/* Halo bordeaux très léger derrière les pages. */}
       <div
         aria-hidden
         className="absolute -right-40 top-10 -z-10 h-[34rem] w-[34rem] rounded-full bg-primary/[0.07] blur-3xl"
