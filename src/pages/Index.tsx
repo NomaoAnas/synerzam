@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { collection, getCountFromServer, query, where, type Query } from 'firebase/firestore';
 import { ArrowRight, BookOpen, Compass, Smartphone, Upload } from 'lucide-react';
-import { db } from '@/services/firebase';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useContentStats } from '@/hooks/useContentStats';
-import { HeroSection, type HeroStats } from '@/components/home/HeroSection';
+import { HeroSection } from '@/components/home/HeroSection';
 import { DisciplineShelf } from '@/components/home/DisciplineShelf';
 import { Shelf, ShelfItem } from '@/components/documents/Shelf';
 import { CourseCard } from '@/components/cards/CourseCard';
@@ -31,36 +29,11 @@ const HOME_DISCIPLINES = 9;
 const Index = () => {
   const { courses, books, fetchPublicCourses, loading: coursesLoading } = useCourseStore();
   const { exercises, fetchPublicExercises, loading: exercisesLoading } = useExerciseStore();
-  const [stats, setStats] = useState<HeroStats>();
 
   useEffect(() => {
     fetchPublicCourses();
     fetchPublicExercises();
   }, [fetchPublicCourses, fetchPublicExercises]);
-
-  useEffect(() => {
-    // Chaque chiffre est lu à part : un compteur refusé (les membres, pour un
-    // visiteur non connecté) ne doit pas faire disparaître les autres. Les
-    // documents comptés sont ceux que tout le monde peut voir, comme l'exigent
-    // les règles de la base.
-    const count = async (target: Query) => {
-      try {
-        return (await getCountFromServer(target)).data().count;
-      } catch {
-        return 0;
-      }
-    };
-    const loadCounts = async () => {
-      const isPublic = where('visibility', '==', 'public');
-      const [coursesCount, exercisesCount, usersCount] = await Promise.all([
-        count(query(collection(db, 'courses'), isPublic)),
-        count(query(collection(db, 'exercises'), isPublic)),
-        count(collection(db, 'users')),
-      ]);
-      setStats({ documents: coursesCount + exercisesCount, contributors: usersCount });
-    };
-    loadCounts();
-  }, []);
 
   // La vitrine ne montre que ce que tout le monde peut ouvrir.
   const publicCourses = useMemo(() => courses.filter((c) => c.visibility !== 'private'), [courses]);
@@ -143,7 +116,6 @@ const Index = () => {
   return (
     <>
       <HeroSection
-        stats={stats}
         courses={[...publicCourses, ...publicBooks]}
         exercises={publicAll}
         loading={coursesLoading && courses.length === 0}

@@ -3,19 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Search, Smartphone, Upload } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { DocumentThumb, DocumentThumbSkeleton } from '@/components/documents/DocumentThumb';
-import { DISCIPLINES, formatCount } from '@/lib/content';
+import { DISCIPLINES } from '@/lib/content';
 import { libraryPath } from '@/lib/library';
 import { resolveThumbnail } from '@/lib/thumbnails';
 import type { Course } from '@/types';
 import { cn } from '@/lib/utils';
 
-export interface HeroStats {
-  documents: number;
-  contributors: number;
-}
-
 interface HeroSectionProps {
-  stats?: HeroStats;
   /** Cours publics : alimentent le montage de pages et le décompte par matière. */
   courses?: Course[];
   /** Exercices et sujets publics : comptent dans les matières. */
@@ -77,7 +71,7 @@ const HandUnderline = () => (
   </svg>
 );
 
-export const HeroSection = ({ stats, courses = [], exercises = [], loading = false }: HeroSectionProps) => {
+export const HeroSection = ({ courses = [], exercises = [], loading = false }: HeroSectionProps) => {
   const [term, setTerm] = useState('');
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('');
   const { isAuthenticated } = useAuthStore();
@@ -111,12 +105,6 @@ export const HeroSection = ({ stats, courses = [], exercises = [], loading = fal
       .slice(0, 4);
   }, [courses, exercises]);
 
-  // Matières réellement couvertes par le fonds, cours et exercices compris.
-  const disciplineCount = useMemo(
-    () => new Set([...courses, ...exercises].map(({ discipline }) => discipline).filter(Boolean)).size,
-    [courses, exercises],
-  );
-
   // Documents publics en priorité pour la vitrine ; avec une seule ou deux
   // pages, on garde celle du centre.
   const pages = courses.filter((course) => course.visibility !== 'private').slice(0, 3);
@@ -124,20 +112,6 @@ export const HeroSection = ({ stats, courses = [], exercises = [], loading = fal
   const showSkeleton = loading && pages.length === 0;
   // Fonds vide ou illisible : des pages d'illustration gardent le bureau garni.
   const showSamples = !showSkeleton && pages.length === 0;
-  const plural = (count: number, one: string, many: string) => (count > 1 ? many : one);
-  const figures = [
-    stats && stats.documents > 0 && {
-      value: formatCount(stats.documents),
-      label: plural(stats.documents, 'document', 'documents'),
-    },
-    // Le nombre de membres ne s'affiche qu'à partir de dix : « 1 membre » desservirait le site.
-    stats && stats.contributors >= 10 && {
-      value: formatCount(stats.contributors),
-      label: plural(stats.contributors, 'membre', 'membres'),
-    },
-    disciplineCount > 0 && { value: String(disciplineCount), label: plural(disciplineCount, 'matière', 'matières') },
-  ].filter(Boolean) as { value: string; label: string }[];
-
   return (
     <section className="relative isolate overflow-hidden border-b border-border">
       {/* Papier ligné, qui s'efface vers le bas : on écrit sur une page. */}
@@ -154,25 +128,17 @@ export const HeroSection = ({ stats, courses = [], exercises = [], loading = fal
 
       <div className="page-container grid items-center gap-12 py-12 md:py-20 lg:grid-cols-12">
         <div className="animate-fade-in lg:col-span-6">
-          {/* La phrase de marque répond à Amadou Hampâté Bâ : ici, le savoir reste. */}
+          {/* La promesse de SynerZam : la synergie, et l'examen réussi au bout. */}
           <h1 className="max-w-xl text-[2.6rem] font-bold leading-[1.02] tracking-tight md:text-[4.1rem] md:leading-[0.98]">
-            Ici, le savoir{' '}
+            La réussite se construit{' '}
             <span className="relative inline-block whitespace-nowrap text-primary">
-              ne brûle plus.
+              ensemble.
               <HandUnderline />
             </span>
           </h1>
 
-          <figure className="mt-7 max-w-lg border-l-2 border-primary/60 pl-4">
-            <blockquote className="font-serif text-lg italic leading-snug text-foreground/85 md:text-xl">
-              « En Afrique, quand un vieillard meurt, c’est une bibliothèque qui brûle. »
-            </blockquote>
-            <figcaption className="mt-1.5 text-sm font-semibold text-muted-foreground">Amadou Hampâté Bâ</figcaption>
-          </figure>
-
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
-            Sur SynerZam, chaque cours, chaque sujet, chaque corrigé déposé reste — pour tous ceux qui viendront
-            après.
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground md:text-xl">
+            Le cours qui vous a sauvé la veille d’un examen, quelqu’un l’a partagé. À votre tour.
           </p>
           {/* Recherche : une famille à choisir, puis les mots. */}
           <form onSubmit={submit} className="mt-8 max-w-xl" role="search">
@@ -236,13 +202,16 @@ export const HeroSection = ({ stats, courses = [], exercises = [], loading = fal
           </form>
 
           {/* Matières populaires : pastille à la couleur de la matière et nombre de cours */}
-          <nav className="mt-5 flex max-w-xl flex-wrap items-center gap-2" aria-label="Matières populaires">
-            <span className="mr-1 text-sm text-muted-foreground">Populaires :</span>
-            {disciplines.map(({ value, label, icon: Icon, solid, count }) => (
+          <nav
+            className="mt-5 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            aria-label="Matières populaires"
+          >
+            <span className="mr-1 shrink-0 text-sm text-muted-foreground">Populaires :</span>
+            {disciplines.map(({ value, label, icon: Icon, solid }) => (
               <Link
                 key={value}
                 to={libraryPath({ disciplines: [value] })}
-                className="group inline-flex items-center gap-2 rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm font-medium transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-warm-md active:scale-95"
+                className="group inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-card py-1 pl-1 pr-3 text-sm font-medium transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-warm-md active:scale-95"
               >
                 <span
                   aria-hidden
@@ -254,28 +223,9 @@ export const HeroSection = ({ stats, courses = [], exercises = [], loading = fal
                   <Icon className="h-3 w-3" />
                 </span>
                 {label}
-                {count > 0 && (
-                  <span className="font-numeric text-xs text-muted-foreground">
-                    {count}
-                    <span className="sr-only"> cours</span>
-                  </span>
-                )}
               </Link>
             ))}
           </nav>
-
-          {/* Chiffres réels du fonds */}
-          {figures.length > 0 && (
-            <dl className="mt-9 flex max-w-xl divide-x divide-border">
-              {figures.map((figure) => (
-                <div key={figure.label} className="px-5 first:pl-0">
-                  <dt className="sr-only">{figure.label}</dt>
-                  <dd className="font-numeric text-2xl font-bold tracking-tight md:text-3xl">{figure.value}</dd>
-                  <dd className="text-sm text-muted-foreground">{figure.label}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
