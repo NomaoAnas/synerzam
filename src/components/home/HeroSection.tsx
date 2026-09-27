@@ -154,23 +154,26 @@ export const HeroSection = ({ stats, courses = [], exercises = [], loading = fal
 
       <div className="page-container grid items-center gap-12 py-12 md:py-20 lg:grid-cols-12">
         <div className="animate-fade-in lg:col-span-6">
-          {/* Trois temps, le dernier souligné : la promesse de SynerZam. */}
-          <h1 className="max-w-xl text-[2.6rem] font-bold leading-[1.02] tracking-tight md:text-[4rem] md:leading-[0.98]">
-            Partagez.
-            <br />
-            Révisez.
-            <br />
+          {/* La phrase de marque répond à Amadou Hampâté Bâ : ici, le savoir reste. */}
+          <h1 className="max-w-xl text-[2.6rem] font-bold leading-[1.02] tracking-tight md:text-[4.1rem] md:leading-[0.98]">
+            Ici, le savoir{' '}
             <span className="relative inline-block whitespace-nowrap text-primary">
-              Réussissez.
+              ne brûle plus.
               <HandUnderline />
             </span>
           </h1>
 
-          <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
-            Sur SynerZam, élèves et enseignants mettent en commun leurs cours, leurs exercices corrigés et leurs
-            sujets d’examen. Seul, on révise ; ensemble, on réussit.
-          </p>
+          <figure className="mt-7 max-w-lg border-l-2 border-primary/60 pl-4">
+            <blockquote className="font-serif text-lg italic leading-snug text-foreground/85 md:text-xl">
+              « En Afrique, quand un vieillard meurt, c’est une bibliothèque qui brûle. »
+            </blockquote>
+            <figcaption className="mt-1.5 text-sm font-semibold text-muted-foreground">Amadou Hampâté Bâ</figcaption>
+          </figure>
 
+          <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
+            Sur SynerZam, chaque cours, chaque sujet, chaque corrigé déposé reste — pour tous ceux qui viendront
+            après.
+          </p>
           {/* Recherche : une famille à choisir, puis les mots. */}
           <form onSubmit={submit} className="mt-8 max-w-xl" role="search">
             <div
