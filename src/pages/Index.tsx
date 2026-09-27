@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { collection, getCountFromServer } from 'firebase/firestore';
+import { collection, getCountFromServer, query, where, type Query } from 'firebase/firestore';
 import { ArrowRight, BookOpen, Compass, Smartphone, Upload } from 'lucide-react';
 import { db } from '@/services/firebase';
 import { useCourseStore } from '@/store/courseStore';
@@ -39,21 +39,25 @@ const Index = () => {
   }, [fetchPublicCourses, fetchPublicExercises]);
 
   useEffect(() => {
-    const loadCounts = async () => {
+    // Chaque chiffre est lu à part : un compteur refusé (les membres, pour un
+    // visiteur non connecté) ne doit pas faire disparaître les autres. Les
+    // documents comptés sont ceux que tout le monde peut voir, comme l'exigent
+    // les règles de la base.
+    const count = async (target: Query) => {
       try {
-        const [coursesCount, exercisesCount, usersCount] = await Promise.all([
-          getCountFromServer(collection(db, 'courses')),
-          getCountFromServer(collection(db, 'exercises')),
-          getCountFromServer(collection(db, 'users')),
-        ]);
-        setStats({
-          documents: coursesCount.data().count + exercisesCount.data().count,
-          contributors: usersCount.data().count,
-        });
-      } catch (error) {
-        // Les chiffres sont facultatifs : on les masque plutôt que d'échouer.
-        console.error('Chargement des compteurs impossible', error);
+        return (await getCountFromServer(target)).data().count;
+      } catch {
+        return 0;
       }
+    };
+    const loadCounts = async () => {
+      const isPublic = where('visibility', '==', 'public');
+      const [coursesCount, exercisesCount, usersCount] = await Promise.all([
+        count(query(collection(db, 'courses'), isPublic)),
+        count(query(collection(db, 'exercises'), isPublic)),
+        count(collection(db, 'users')),
+      ]);
+      setStats({ documents: coursesCount + exercisesCount, contributors: usersCount });
     };
     loadCounts();
   }, []);
@@ -138,7 +142,12 @@ const Index = () => {
 
   return (
     <>
-      <HeroSection stats={stats} courses={courses} loading={coursesLoading && courses.length === 0} />
+      <HeroSection
+        stats={stats}
+        courses={[...publicCourses, ...publicBooks]}
+        exercises={publicAll}
+        loading={coursesLoading && courses.length === 0}
+      />
 
       <div className="page-container space-y-14 py-12 md:py-14">
         {loading && (

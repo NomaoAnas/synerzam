@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, Download, Search, Smartphone, Upload } from 'lucide-react';
+import { ArrowRight, Search, Smartphone, Upload } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { DocumentThumb, DocumentThumbSkeleton } from '@/components/documents/DocumentThumb';
 import { DISCIPLINES, formatCount } from '@/lib/content';
@@ -18,6 +18,8 @@ interface HeroSectionProps {
   stats?: HeroStats;
   /** Cours publics : alimentent le montage de pages et le décompte par matière. */
   courses?: Course[];
+  /** Exercices et sujets publics : comptent dans les matières. */
+  exercises?: { discipline: string }[];
   /** Vrai tant que les cours n'ont pas encore été chargés. */
   loading?: boolean;
 }
@@ -75,7 +77,7 @@ const HandUnderline = () => (
   </svg>
 );
 
-export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectionProps) => {
+export const HeroSection = ({ stats, courses = [], exercises = [], loading = false }: HeroSectionProps) => {
   const [term, setTerm] = useState('');
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('');
   const { isAuthenticated } = useAuthStore();
@@ -102,16 +104,17 @@ export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectio
   // Les matières les mieux fournies passent en tête, avec leur nombre de cours.
   const disciplines = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const course of courses) counts.set(course.discipline, (counts.get(course.discipline) ?? 0) + 1);
+    for (const { discipline } of [...courses, ...exercises]) counts.set(discipline, (counts.get(discipline) ?? 0) + 1);
     return DISCIPLINES.filter((d) => d.value !== 'autre')
       .map((d) => ({ ...d, count: counts.get(d.value) ?? 0 }))
       .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-  }, [courses]);
+      .slice(0, 4);
+  }, [courses, exercises]);
 
+  // Matières réellement couvertes par le fonds, cours et exercices compris.
   const disciplineCount = useMemo(
-    () => new Set(courses.map((course) => course.discipline).filter((d) => d && d !== 'autre')).size,
-    [courses],
+    () => new Set([...courses, ...exercises].map(({ discipline }) => discipline).filter(Boolean)).size,
+    [courses, exercises],
   );
 
   // Documents publics en priorité pour la vitrine ; avec une seule ou deux
@@ -121,13 +124,18 @@ export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectio
   const showSkeleton = loading && pages.length === 0;
   // Fonds vide ou illisible : des pages d'illustration gardent le bureau garni.
   const showSamples = !showSkeleton && pages.length === 0;
-  const featured = pages.length === 1 ? pages[0] : pages[1];
-  const featuredDiscipline = DISCIPLINES.find((d) => d.value === featured?.discipline);
-
+  const plural = (count: number, one: string, many: string) => (count > 1 ? many : one);
   const figures = [
-    stats && stats.documents > 0 && { value: formatCount(stats.documents), label: 'documents' },
-    stats && stats.contributors > 0 && { value: formatCount(stats.contributors), label: 'membres' },
-    disciplineCount > 0 && { value: String(disciplineCount), label: 'matières' },
+    stats && stats.documents > 0 && {
+      value: formatCount(stats.documents),
+      label: plural(stats.documents, 'document', 'documents'),
+    },
+    // Le nombre de membres ne s'affiche qu'à partir de dix : « 1 membre » desservirait le site.
+    stats && stats.contributors >= 10 && {
+      value: formatCount(stats.contributors),
+      label: plural(stats.contributors, 'membre', 'membres'),
+    },
+    disciplineCount > 0 && { value: String(disciplineCount), label: plural(disciplineCount, 'matière', 'matières') },
   ].filter(Boolean) as { value: string; label: string }[];
 
   return (
@@ -146,24 +154,21 @@ export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectio
 
       <div className="page-container grid items-center gap-12 py-12 md:py-20 lg:grid-cols-12">
         <div className="animate-fade-in lg:col-span-6">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card/80 py-1 pl-1 pr-3 text-sm font-medium text-muted-foreground shadow-warm backdrop-blur">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground">
-              <BookOpen className="h-3.5 w-3.5" aria-hidden />
-            </span>
-            Bibliothèque partagée, gratuite
-          </p>
-
-          <h1 className="mt-5 max-w-xl text-[2.25rem] font-bold leading-[1.06] tracking-tight md:text-[3.4rem] md:leading-[1.02]">
-            Révisez avec les cours, exercices et{' '}
+          {/* Trois temps, le dernier souligné : la promesse de SynerZam. */}
+          <h1 className="max-w-xl text-[2.6rem] font-bold leading-[1.02] tracking-tight md:text-[4rem] md:leading-[0.98]">
+            Partagez.
+            <br />
+            Révisez.
+            <br />
             <span className="relative inline-block whitespace-nowrap text-primary">
-              sujets
+              Réussissez.
               <HandUnderline />
-            </span>{' '}
-            de toute une communauté.
+            </span>
           </h1>
 
-          <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
-            Cherchez un chapitre, lisez-le sur place, téléchargez-le. Et partagez les vôtres en quelques minutes.
+          <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
+            Sur SynerZam, élèves et enseignants mettent en commun leurs cours, leurs exercices corrigés et leurs
+            sujets d’examen. Seul, on révise ; ensemble, on réussit.
           </p>
 
           {/* Recherche : une famille à choisir, puis les mots. */}
@@ -202,7 +207,7 @@ export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectio
               })}
             </div>
 
-            <div className="group/search flex items-center rounded-full border-2 border-border bg-card p-1.5 shadow-warm-md transition-[border-color,box-shadow] duration-300 focus-within:border-primary focus-within:shadow-[0_0_0_6px_hsl(var(--primary)/0.1)]">
+            <div className="group/search flex items-center rounded-full border-2 border-border bg-card p-1.5 shadow-warm-md transition-colors duration-300 focus-within:border-primary">
               <Search
                 className="ml-3 h-5 w-5 shrink-0 text-muted-foreground transition-colors group-focus-within/search:text-primary"
                 aria-hidden
@@ -369,36 +374,6 @@ export const HeroSection = ({ stats, courses = [], loading = false }: HeroSectio
               })
             )}
 
-            {/* Fiche du document du milieu : ce qu'on trouve en ouvrant une page. */}
-            {featured && (
-              <Link
-                to={`/courses/${featured.id}`}
-                className="group absolute bottom-[7%] left-[16%] z-20 flex max-w-[68%] items-center gap-3 rounded-2xl border border-border bg-card/95 p-2.5 pr-4 shadow-warm-lg backdrop-blur transition-transform duration-300 hover:-translate-y-1 motion-safe:animate-fade-in"
-                style={{ animationDelay: '0.4s' }}
-              >
-                <span
-                  className={cn(
-                    'grid h-10 w-10 shrink-0 place-items-center rounded-xl text-primary-foreground',
-                    featuredDiscipline?.solid ?? 'bg-primary',
-                  )}
-                >
-                  {featuredDiscipline ? (
-                    <featuredDiscipline.icon className="h-5 w-5" aria-hidden />
-                  ) : (
-                    <BookOpen className="h-5 w-5" aria-hidden />
-                  )}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Nouveau · {featuredDiscipline?.label ?? 'Cours'}
-                  </span>
-                  <span className="block truncate text-sm font-semibold">{featured.title}</span>
-                </span>
-                <span className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary transition-transform duration-300 group-hover:translate-x-0.5">
-                  <Download className="h-4 w-4" aria-hidden />
-                </span>
-              </Link>
-            )}
           </div>
         )}
       </div>
