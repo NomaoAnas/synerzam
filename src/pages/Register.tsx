@@ -1,4 +1,4 @@
-import { FormEvent, ReactNode, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { authErrorCode, authErrorMessage, isAuthCancellation } from '@/lib/authErrors';
 import { AuthDivider, GoogleButton } from '@/components/auth/AuthControls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,11 +76,9 @@ interface FormState {
 
 type Errors = Partial<Record<keyof FormState, string>>;
 
-const messageOf = (error: unknown, fallback: string) => (error instanceof Error && error.message) || fallback;
-const codeOf = (error: unknown) => (error as { code?: string })?.code;
 
 export default function Register() {
-  const { register, loginWithGoogle, completeGoogleProfile } = useAuthStore();
+  const { register, loginWithGoogle, completeGoogleProfile, cancelProfile, profileRequired, firebaseUser } = useAuthStore();
   const navigate = useNavigate();
 
   const [step, setStep] = useState(0);
@@ -97,6 +96,20 @@ export default function Register() {
     password: '',
     confirmPassword: '',
   });
+
+  // Compte Google relié (depuis la connexion ou une visite précédente), ou
+  // inscription interrompue : on reprend là où il en était, sans mot de passe.
+  useEffect(() => {
+    if (!profileRequired || !firebaseUser) return;
+    setIsGoogleAuth(true);
+    const [first = '', ...rest] = (firebaseUser.displayName ?? '').split(' ');
+    setForm((current) => ({
+      ...current,
+      firstName: current.firstName || first,
+      lastName: current.lastName || rest.join(' '),
+      email: firebaseUser.email ?? current.email,
+    }));
+  }, [profileRequired, firebaseUser]);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     // Changer de profil change la liste des niveaux : l'ancien choix ne vaut plus.
@@ -150,7 +163,13 @@ export default function Register() {
       }
       navigate('/');
     } catch (error) {
-      toast.error(messageOf(error, 'La création du compte a échoué'));
+      if (authErrorCode(error) === 'auth/email-already-in-use' || authErrorCode(error) === 'auth/invalid-email') {
+        // L'erreur porte sur l'email : on revient à son étape, le champ en rouge.
+        setStep(1);
+        setErrors({ email: authErrorMessage(error, '') });
+      } else {
+        toast.error(authErrorMessage(error, 'La création du compte a échoué. Réessayez.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -166,6 +185,14 @@ export default function Register() {
   const goBack = () => {
     setErrors({});
     setStep((current) => Math.max(0, current - 1));
+  };
+
+  const useAnotherAccount = async () => {
+    await cancelProfile();
+    setIsGoogleAuth(false);
+    setStep(0);
+    setErrors({});
+    setForm((current) => ({ ...current, firstName: '', lastName: '', email: '' }));
   };
 
   const handleGoogle = async () => {
@@ -188,10 +215,8 @@ export default function Register() {
         navigate('/');
       }
     } catch (error) {
-      const code = codeOf(error);
-      if (code === 'auth/popup-closed-by-user') toast.error('Inscription annulée');
-      else if (code === 'auth/popup-blocked') toast.error('Fenêtre bloquée : autorisez les pop-ups pour ce site');
-      else toast.error(messageOf(error, 'Inscription avec Google impossible'));
+      // Fenêtre Google fermée par l'utilisateur : ce n'est pas une erreur.
+      if (!isAuthCancellation(error)) toast.error(authErrorMessage(error, 'Inscription avec Google impossible. Réessayez.'));
     } finally {
       setLoading(false);
     }
@@ -322,6 +347,15 @@ export default function Register() {
                     className={cn('h-11', errors.email && 'border-destructive')}
                   />
                 </Field>
+                {errors.email?.startsWith('Un compte existe') && (
+                  <p className="-mt-2 text-sm text-muted-foreground">
+                    C’est le vôtre ?{' '}
+                    <Link to="/login" className="font-semibold text-primary hover:underline">
+                      Connectez-vous
+                    </Link>{' '}
+                    ou choisissez une autre adresse.
+                  </p>
+                )}
               </>
             )}
 
@@ -402,10 +436,21 @@ export default function Register() {
         </div>
 
         <p className="mt-10 border-t border-border pt-6 text-center text-sm text-muted-foreground">
-          Déjà un compte ?{' '}
-          <Link to="/login" className="font-semibold text-primary hover:underline">
-            Se connecter
-          </Link>
+          {isGoogleAuth ? (
+            <>
+              Ce n’est pas le bon compte Google ?{' '}
+              <button type="button" onClick={useAnotherAccount} className="font-semibold text-primary hover:underline">
+                Utiliser un autre compte
+              </button>
+            </>
+          ) : (
+            <>
+              Déjà un compte ?{' '}
+              <Link to="/login" className="font-semibold text-primary hover:underline">
+                Se connecter
+              </Link>
+            </>
+          )}
         </p>
       </div>
     </div>

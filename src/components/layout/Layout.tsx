@@ -1,5 +1,6 @@
 import { ReactNode, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/store/authStore';
 import { Navbar } from './Navbar';
 import { CategoryBar } from './CategoryBar';
 import { Footer } from './Footer';
@@ -21,6 +22,15 @@ export const Layout = ({ children }: LayoutProps) => {
   const isStudio = STUDIO_PATHS.some((path) => location.pathname.startsWith(path));
   const isAuth = AUTH_PAGES.includes(location.pathname);
   const isStandalone = STANDALONE_PATHS.includes(location.pathname);
+
+  const navigate = useNavigate();
+  const profileRequired = useAuthStore((state) => state.profileRequired);
+
+  // Profil SynerZam à compléter (compte Google tout juste relié, inscription
+  // interrompue) : on y revient, où que l'on aille, jusqu'à ce qu'il le soit.
+  useEffect(() => {
+    if (profileRequired && location.pathname !== '/register') navigate('/register', { replace: true });
+  }, [profileRequired, location.pathname, navigate]);
 
   // Remonter en haut à chaque page, sans défilement animé qui ferait traîner
   // la navigation.
