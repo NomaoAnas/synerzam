@@ -90,8 +90,9 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
         className="absolute -right-40 top-10 -z-10 h-[34rem] w-[34rem] rounded-full bg-primary/[0.07] blur-3xl"
       />
 
-      <div className="page-container grid items-center gap-12 py-12 md:py-20 lg:grid-cols-12">
-        <div className="animate-fade-in lg:col-span-6">
+      <div className="page-container grid grid-cols-1 items-center gap-12 py-12 md:py-20 lg:grid-cols-12">
+        {/* min-w-0 : la rangée de matières défile dans la colonne au lieu de l'élargir. */}
+        <div className="min-w-0 animate-fade-in lg:col-span-6">
           {/* La promesse de SynerZam : la synergie, et l'examen réussi au bout. */}
           <h1 className="max-w-xl text-[2.6rem] font-bold leading-[1.02] tracking-tight md:text-[4.1rem] md:leading-[0.98]">
             La réussite se construit{' '}
@@ -115,7 +116,7 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
                 type="search"
                 value={term}
                 onChange={(event) => setTerm(event.target.value)}
-                placeholder="Suites numériques, cinématique, conjugaison…"
+                placeholder="Un chapitre, un sujet, une matière…"
                 aria-label="Chercher un document"
                 className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground"
               />

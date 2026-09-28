@@ -75,7 +75,7 @@ export const Shelf = ({ title, description, linkTo, linkLabel, children, classNa
 
       <div
         ref={track}
-        className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth px-4 pb-4 pt-2 scrollbar-none sm:-mx-6 sm:px-6 lg:-mx-2 lg:px-2"
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto scroll-smooth px-4 pb-4 pt-2 scrollbar-none sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-2 lg:scroll-px-2 lg:px-2"
       >
         {children}
       </div>

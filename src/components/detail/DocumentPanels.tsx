@@ -46,17 +46,17 @@ export const DocumentActions = ({
 }: DocumentActionsProps) => (
   <>
     {!canAccess && isPrivate ? (
-      <Button onClick={onUnlock} className="h-11 rounded-full px-6">
+      <Button onClick={onUnlock} className="h-11 w-full rounded-full px-6 sm:w-auto">
         <Lock className="h-4 w-4" aria-hidden />
         Saisir le code d'accès
       </Button>
     ) : isDownloadable ? (
-      <Button onClick={onDownload} className="h-11 rounded-full px-6">
+      <Button onClick={onDownload} className="h-11 w-full rounded-full px-6 sm:w-auto">
         <Download className="h-4 w-4" aria-hidden />
         Télécharger
       </Button>
     ) : (
-      <span className="inline-flex h-11 items-center rounded-full bg-muted px-4 text-sm text-muted-foreground">
+      <span className="inline-flex h-11 w-full items-center justify-center rounded-full bg-muted px-4 text-sm text-muted-foreground sm:w-auto">
         Lecture en ligne seulement
       </span>
     )}
