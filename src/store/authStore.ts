@@ -11,6 +11,7 @@ import {
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/services/firebase';
 import { User } from '@/types';
+import { authErrorMessage } from '@/lib/authErrors';
 
 interface AuthState {
   user: User | null;
@@ -19,6 +20,12 @@ interface AuthState {
   loading: boolean;
   initialized: boolean;
   error: string | null;
+  /**
+   * Compte d'authentification sans profil SynerZam (connexion Google toute
+   * neuve, ou inscription interrompue) : le profil reste à compléter avant
+   * d'être considéré comme connecté.
+   */
+  profileRequired: boolean;
   
   // Actions
   loginWithEmail: (email: string, password: string) => Promise<void>;
@@ -26,75 +33,81 @@ interface AuthState {
   completeGoogleProfile: (userData: Partial<User>) => Promise<void>;
   register: (email: string, password: string, userData: Partial<User>) => Promise<void>;
   logout: () => Promise<void>;
+  /** Abandonne un profil à compléter : déconnecte le compte Google relié. */
+  cancelProfile: () => Promise<void>;
   setUser: (user: User | null) => void;
   initAuth: () => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   firebaseUser: null,
   isAuthenticated: false,
   loading: true,
   initialized: false,
   error: null,
+  profileRequired: false,
 
   // Initialiser l'écoute de l'authentification
   initAuth: () => {
     onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
+      if (!firebaseUser) {
+        set({
+          firebaseUser: null,
+          user: null,
+          isAuthenticated: false,
+          profileRequired: false,
+          loading: false,
+          initialized: true,
+        });
+        return;
+      }
+
+      try {
         // Récupérer les données utilisateur depuis Firestore
         const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-        
+
         if (userDoc.exists()) {
           const userData = userDoc.data() as User;
-          
-          // Mettre à jour le statut en ligne
-          await setDoc(doc(db, 'users', firebaseUser.uid), {
-            isOnline: true,
-            lastSeen: new Date().toISOString()
-          }, { merge: true });
-          
-          set({ 
-            firebaseUser, 
-            user: { ...userData, isOnline: true }, 
-            isAuthenticated: true, 
+
+          // Mettre à jour le statut en ligne ; un échec n'empêche pas la connexion.
+          setDoc(doc(db, 'users', firebaseUser.uid), { isOnline: true, lastSeen: new Date().toISOString() }, { merge: true }).catch(
+            () => undefined,
+          );
+
+          set({
+            firebaseUser,
+            user: { ...userData, isOnline: true },
+            isAuthenticated: true,
+            profileRequired: false,
             loading: false,
-            initialized: true
+            initialized: true,
           });
-        } else {
-          // Si pas de document Firestore, créer un utilisateur basique
-          const user: User = {
-            id: firebaseUser.uid,
-            email: firebaseUser.email || '',
-            firstName: firebaseUser.displayName?.split(' ')[0] || '',
-            lastName: firebaseUser.displayName?.split(' ')[1] || '',
-            gender: '',
-            dateOfBirth: '',
-            studyLevel: '',
-            role: 'student',
-            createdAt: firebaseUser.metadata.creationTime || new Date().toISOString(),
-          };
-          
-          set({ 
-            firebaseUser, 
-            user, 
-            isAuthenticated: true, 
+        } else if (get().user?.id !== firebaseUser.uid) {
+          // Pas de profil SynerZam : il reste à compléter. (Sauf si une
+          // inscription vient de l'écrire pendant cette lecture.)
+          set({
+            firebaseUser,
+            user: null,
+            isAuthenticated: false,
+            profileRequired: true,
             loading: false,
-            initialized: true
+            initialized: true,
           });
         }
-      } else {
-        set({ 
-          firebaseUser: null, 
-          user: null, 
-          isAuthenticated: false, 
+      } catch {
+        // Base injoignable : la session reste ouverte avec ce que l'on sait.
+        set({
+          firebaseUser,
+          user: basicUser(firebaseUser),
+          isAuthenticated: true,
+          profileRequired: false,
           loading: false,
-          initialized: true
+          initialized: true,
         });
       }
     });
   },
-
   // Connexion avec email
   loginWithEmail: async (email: string, password: string) => {
     try {
@@ -104,31 +117,21 @@ export const useAuthStore = create<AuthState>((set) => ({
       // Récupérer les données depuis Firestore
       const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
       
-      let user: User;
-      if (userDoc.exists()) {
-        user = userDoc.data() as User;
-      } else {
-        user = {
-          id: userCredential.user.uid,
-          email: userCredential.user.email || '',
-          firstName: userCredential.user.displayName?.split(' ')[0] || '',
-          lastName: userCredential.user.displayName?.split(' ')[1] || '',
-          gender: '',
-          dateOfBirth: '',
-          studyLevel: '',
-          role: 'student',
-          createdAt: userCredential.user.metadata.creationTime || new Date().toISOString(),
-        };
+      if (!userDoc.exists()) {
+        // Inscription interrompue avant l'enregistrement du profil : on le complète.
+        set({ firebaseUser: userCredential.user, user: null, isAuthenticated: false, profileRequired: true, loading: false });
+        return;
       }
-      
-      set({ 
-        firebaseUser: userCredential.user, 
-        user, 
-        isAuthenticated: true, 
-        loading: false 
+
+      set({
+        firebaseUser: userCredential.user,
+        user: userDoc.data() as User,
+        isAuthenticated: true,
+        profileRequired: false,
+        loading: false,
       });
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error) {
+      set({ error: authErrorMessage(error, 'Une erreur est survenue. Réessayez.'), loading: false });
       throw error;
     }
   },
@@ -152,25 +155,27 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (userDoc.exists()) {
         // Utilisateur existant - se connecter normalement
         const user = userDoc.data() as User;
-        set({ 
-          firebaseUser: result.user, 
-          user, 
-          isAuthenticated: true, 
-          loading: false 
+        set({
+          firebaseUser: result.user,
+          user,
+          isAuthenticated: true,
+          profileRequired: false,
+          loading: false,
         });
         return { user: result.user, isNewUser: false };
       } else {
         // Nouvel utilisateur - ne pas enregistrer encore, retourner les infos
-        set({ 
+        set({
           firebaseUser: result.user,
           user: null,
           isAuthenticated: false,
-          loading: false 
+          profileRequired: true,
+          loading: false,
         });
         return { user: result.user, isNewUser: true };
       }
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error) {
+      set({ error: authErrorMessage(error, 'Une erreur est survenue. Réessayez.'), loading: false });
       throw error;
     }
   },
@@ -200,14 +205,15 @@ export const useAuthStore = create<AuthState>((set) => ({
       // Enregistrer dans Firestore
       await setDoc(doc(db, 'users', currentUser.uid), user);
       
-      set({ 
-        firebaseUser: currentUser, 
-        user, 
-        isAuthenticated: true, 
-        loading: false 
+      set({
+        firebaseUser: currentUser,
+        user,
+        isAuthenticated: true,
+        profileRequired: false,
+        loading: false,
       });
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error) {
+      set({ error: authErrorMessage(error, 'Une erreur est survenue. Réessayez.'), loading: false });
       throw error;
     }
   },
@@ -230,17 +236,25 @@ export const useAuthStore = create<AuthState>((set) => ({
         createdAt: new Date().toISOString(),
       };
       
-      // Enregistrer dans Firestore
-      await setDoc(doc(db, 'users', userCredential.user.uid), user);
-      
-      set({ 
-        firebaseUser: userCredential.user, 
-        user, 
-        isAuthenticated: true, 
-        loading: false 
+      // Le compte existe déjà : si le profil ne s'enregistre pas, il restera à
+      // compléter à la prochaine visite plutôt que d'être perdu.
+      set({ user });
+      try {
+        await setDoc(doc(db, 'users', userCredential.user.uid), user);
+      } catch (error) {
+        set({ user: null, firebaseUser: userCredential.user, profileRequired: true });
+        throw error;
+      }
+
+      set({
+        firebaseUser: userCredential.user,
+        user,
+        isAuthenticated: true,
+        profileRequired: false,
+        loading: false,
       });
-    } catch (error: any) {
-      set({ error: error.message, loading: false });
+    } catch (error) {
+      set({ error: authErrorMessage(error, 'Une erreur est survenue. Réessayez.'), loading: false });
       throw error;
     }
   },
@@ -261,16 +275,22 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
       
       await signOut(auth);
-      set({ 
-        firebaseUser: null, 
-        user: null, 
-        isAuthenticated: false, 
-        loading: false 
+      set({
+        firebaseUser: null,
+        user: null,
+        isAuthenticated: false,
+        profileRequired: false,
+        loading: false,
       });
-    } catch (error: any) {
-      set({ error: error.message });
+    } catch (error) {
+      set({ error: authErrorMessage(error, 'Une erreur est survenue. Réessayez.') });
       throw error;
     }
+  },
+
+  cancelProfile: async () => {
+    await signOut(auth);
+    set({ firebaseUser: null, user: null, isAuthenticated: false, profileRequired: false, loading: false });
   },
 
   // Définir l'utilisateur manuellement
@@ -278,3 +298,16 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ user, isAuthenticated: !!user });
   },
 }));
+
+/** Profil minimal tiré du compte d'authentification, quand la base ne répond pas. */
+const basicUser = (firebaseUser: FirebaseUser): User => ({
+  id: firebaseUser.uid,
+  email: firebaseUser.email || '',
+  firstName: firebaseUser.displayName?.split(' ')[0] || '',
+  lastName: firebaseUser.displayName?.split(' ').slice(1).join(' ') || '',
+  gender: '',
+  dateOfBirth: '',
+  studyLevel: '',
+  role: 'student',
+  createdAt: firebaseUser.metadata.creationTime || new Date().toISOString(),
+});

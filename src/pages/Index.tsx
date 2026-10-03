@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { collection, getCountFromServer } from 'firebase/firestore';
 import { ArrowRight, BookOpen, Compass, Smartphone, Upload } from 'lucide-react';
-import { db } from '@/services/firebase';
 import { useCourseStore } from '@/store/courseStore';
 import { useExerciseStore } from '@/store/exerciseStore';
 import { useContentStats } from '@/hooks/useContentStats';
-import { HeroSection, type HeroStats } from '@/components/home/HeroSection';
+import { HeroSection } from '@/components/home/HeroSection';
 import { DisciplineShelf } from '@/components/home/DisciplineShelf';
 import { Shelf, ShelfItem } from '@/components/documents/Shelf';
 import { CourseCard } from '@/components/cards/CourseCard';
@@ -31,32 +29,11 @@ const HOME_DISCIPLINES = 9;
 const Index = () => {
   const { courses, books, fetchPublicCourses, loading: coursesLoading } = useCourseStore();
   const { exercises, fetchPublicExercises, loading: exercisesLoading } = useExerciseStore();
-  const [stats, setStats] = useState<HeroStats>();
 
   useEffect(() => {
     fetchPublicCourses();
     fetchPublicExercises();
   }, [fetchPublicCourses, fetchPublicExercises]);
-
-  useEffect(() => {
-    const loadCounts = async () => {
-      try {
-        const [coursesCount, exercisesCount, usersCount] = await Promise.all([
-          getCountFromServer(collection(db, 'courses')),
-          getCountFromServer(collection(db, 'exercises')),
-          getCountFromServer(collection(db, 'users')),
-        ]);
-        setStats({
-          documents: coursesCount.data().count + exercisesCount.data().count,
-          contributors: usersCount.data().count,
-        });
-      } catch (error) {
-        // Les chiffres sont facultatifs : on les masque plutôt que d'échouer.
-        console.error('Chargement des compteurs impossible', error);
-      }
-    };
-    loadCounts();
-  }, []);
 
   // La vitrine ne montre que ce que tout le monde peut ouvrir.
   const publicCourses = useMemo(() => courses.filter((c) => c.visibility !== 'private'), [courses]);
@@ -138,7 +115,11 @@ const Index = () => {
 
   return (
     <>
-      <HeroSection stats={stats} courses={courses} loading={coursesLoading && courses.length === 0} />
+      <HeroSection
+        courses={[...publicCourses, ...publicBooks]}
+        exercises={publicAll}
+        loading={coursesLoading && courses.length === 0}
+      />
 
       <div className="page-container space-y-14 py-12 md:py-14">
         {loading && (

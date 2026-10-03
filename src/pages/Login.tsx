@@ -4,6 +4,7 @@ import { sendPasswordResetEmail } from 'firebase/auth';
 import { toast } from 'sonner';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
+import { authErrorMessage, isAuthCancellation } from '@/lib/authErrors';
 import { auth } from '@/services/firebase';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { AuthDivider, GoogleButton } from '@/components/auth/AuthControls';
@@ -19,22 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-/** Messages Firebase traduits : un code brut n'aide personne. */
-const AUTH_ERRORS: Record<string, string> = {
-  'auth/invalid-credential': 'Email ou mot de passe incorrect',
-  'auth/wrong-password': 'Email ou mot de passe incorrect',
-  'auth/user-not-found': 'Aucun compte ne correspond à cet email',
-  'auth/invalid-email': 'Adresse email invalide',
-  'auth/user-disabled': 'Ce compte a été désactivé',
-  'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes',
-  'auth/popup-closed-by-user': 'Connexion annulée',
-  'auth/popup-blocked': 'Fenêtre bloquée : autorisez les pop-ups pour ce site',
-};
-
-const messageFor = (error: unknown, fallback: string) => {
-  const code = (error as { code?: string })?.code;
-  return (code && AUTH_ERRORS[code]) || fallback;
-};
+const messageFor = authErrorMessage;
 
 export default function Login() {
   const { loginWithEmail, loginWithGoogle } = useAuthStore();
@@ -52,10 +38,16 @@ export default function Login() {
     setLoading(true);
     try {
       await loginWithEmail(form.email, form.password);
+      if (useAuthStore.getState().profileRequired) {
+        // Inscription restée inachevée : on termine le profil.
+        toast.info('Il manque quelques informations à votre profil.');
+        navigate('/register');
+        return;
+      }
       toast.success('Connexion réussie');
       navigate('/');
     } catch (error) {
-      toast.error(messageFor(error, 'Connexion impossible. Réessayez'));
+      toast.error(messageFor(error, 'Connexion impossible. Réessayez.'));
     } finally {
       setLoading(false);
     }
@@ -73,7 +65,8 @@ export default function Login() {
         navigate('/');
       }
     } catch (error) {
-      toast.error(messageFor(error, 'Connexion avec Google impossible'));
+      // Fenêtre Google fermée par l'utilisateur : ce n'est pas une erreur.
+      if (!isAuthCancellation(error)) toast.error(messageFor(error, 'Connexion avec Google impossible. Réessayez.'));
     } finally {
       setLoading(false);
     }
