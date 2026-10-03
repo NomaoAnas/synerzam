@@ -12,8 +12,7 @@ import 'package:synerzam/features/library/presentation/greeting.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
 
-/// Haut de l'accueil, comme celui du site : une page de cahier (lignes et
-/// marge), le mot du moment, un bureau où trois vraies pages du fonds flottent
+/// Haut de l'accueil, comme celui du site : le mot du moment, un bureau où trois vraies pages du fonds flottent
 /// en éventail, la recherche, puis les chiffres du fonds qui défilent.
 class HomeHero extends StatelessWidget {
   const HomeHero({super.key, required this.firstName, required this.documents, this.now});
@@ -35,21 +34,6 @@ class HomeHero extends StatelessWidget {
 
     return Stack(
       children: [
-        // Page de cahier, qui s'efface vers le bas.
-        Positioned.fill(
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (bounds) => const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.black, Colors.transparent],
-              stops: [.35, 1],
-            ).createShader(bounds),
-            child: CustomPaint(
-              painter: _RuledPaper(line: colors.paperLine.withValues(alpha: context.isDark ? .25 : .8), margin: colors.primary),
-            ),
-          ),
-        ),
         // Halo bordeaux, très léger, derrière le bureau.
         Positioned(
           right: -120,
@@ -95,36 +79,6 @@ class HomeHero extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Lignes de cahier et marge rouge.
-class _RuledPaper extends CustomPainter {
-  const _RuledPaper({required this.line, required this.margin});
-
-  final Color line;
-  final Color margin;
-
-  static const _step = 30.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = line
-      ..strokeWidth = 1;
-    for (var y = _step; y < size.height; y += _step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-    canvas.drawLine(
-      const Offset(10, 0),
-      Offset(10, size.height),
-      Paint()
-        ..color = margin.withValues(alpha: .18)
-        ..strokeWidth = 1.2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RuledPaper oldDelegate) => oldDelegate.line != line || oldDelegate.margin != margin;
 }
 
 class _GreetingChip extends StatelessWidget {
