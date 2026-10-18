@@ -23,8 +23,14 @@ import 'package:synerzam/features/library/data/datasources/firestore_library_dat
 import 'package:synerzam/features/library/data/datasources/library_remote_data_sources.dart';
 import 'package:synerzam/features/library/data/repositories/library_repositories_impl.dart';
 import 'package:synerzam/features/library/data/services/dio_download_service.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:synerzam/features/library/data/services/file_offline_library.dart';
+import 'package:synerzam/features/library/data/services/shared_preferences_history.dart';
 import 'package:synerzam/features/library/data/services/shared_preferences_view_ledger.dart';
 import 'package:synerzam/features/library/domain/repositories/download_service.dart';
+import 'package:synerzam/features/library/domain/repositories/history.dart';
+import 'package:synerzam/features/library/domain/repositories/offline_library.dart';
+import 'package:synerzam/features/library/domain/usecases/save_for_offline.dart';
 import 'package:synerzam/features/library/domain/repositories/library_repositories.dart';
 import 'package:synerzam/features/library/domain/usecases/download_document.dart';
 import 'package:synerzam/features/library/domain/usecases/library_usecases.dart';
@@ -145,6 +151,20 @@ final viewLedgerProvider = Provider<ViewLedger>(
   (ref) => SharedPreferencesViewLedger(ref.watch(sharedPreferencesProvider)),
 );
 
+/// Documents gardés sur l'appareil pour la lecture hors ligne.
+final offlineLibraryRepositoryProvider = Provider<OfflineLibrary>(
+  (ref) => FileOfflineLibrary(ref.watch(dioProvider), ref.watch(sharedPreferencesProvider), getApplicationDocumentsDirectory),
+);
+
+/// Lectures et recherches récentes, gardées sur l'appareil.
+final readingHistoryRepositoryProvider = Provider<ReadingHistory>(
+  (ref) => SharedPreferencesReadingHistory(ref.watch(sharedPreferencesProvider)),
+);
+
+final searchHistoryRepositoryProvider = Provider<SearchHistory>(
+  (ref) => SharedPreferencesSearchHistory(ref.watch(sharedPreferencesProvider)),
+);
+
 final preferencesRepositoryProvider = Provider<PreferencesRepository>(
   (ref) => PreferencesRepositoryImpl(ref.watch(sharedPreferencesProvider)),
 );
@@ -168,6 +188,9 @@ final recordViewProvider = Provider(
   (ref) => RecordView(ref.watch(statisticsRepositoryProvider), ref.watch(viewLedgerProvider)),
 );
 final toggleLikeProvider = Provider((ref) => ToggleLike(ref.watch(statisticsRepositoryProvider)));
+final saveForOfflineProvider = Provider(
+  (ref) => SaveForOffline(ref.watch(offlineLibraryRepositoryProvider), ref.watch(statisticsRepositoryProvider)),
+);
 final downloadDocumentProvider = Provider(
   (ref) => DownloadDocument(ref.watch(downloadServiceProvider), ref.watch(statisticsRepositoryProvider)),
 );

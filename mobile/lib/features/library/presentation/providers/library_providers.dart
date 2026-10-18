@@ -57,7 +57,14 @@ final documentProvider = FutureProvider.autoDispose.family<LibraryDocument, Docu
       ?.where((document) => document.id == key.id && document.kind == key.kind)
       .firstOrNull;
   if (cached != null) return cached;
-  return ref.watch(getDocumentProvider).call(key.kind, key.id);
+  try {
+    return await ref.watch(getDocumentProvider).call(key.kind, key.id);
+  } catch (_) {
+    // Sans connexion, la copie enregistrée pour la lecture hors ligne prend le relais.
+    final saved = ref.read(offlineLibraryRepositoryProvider).find('${key.kind.name}:${key.id}');
+    if (saved != null) return saved.document;
+    rethrow;
+  }
 });
 
 /// Correction fournie à part, ou `null`.

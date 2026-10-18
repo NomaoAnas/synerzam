@@ -222,6 +222,34 @@ class DocumentMapper {
         'createdAt': now,
       };
 
+  /// Un document lu, remis dans la forme de la base : c'est ainsi qu'il est
+  /// gardé sur l'appareil pour la lecture hors ligne, puis relu par
+  /// [fromFirestore] comme s'il venait du serveur.
+  static Map<String, dynamic> toStoredShape(LibraryDocument document) => {
+        'title': document.title,
+        'description': document.description,
+        'discipline': document.discipline.name,
+        'typeFile': document.format.name,
+        'visibility': document.visibility.name,
+        if (document.invitationCode != null) 'invitationCode': document.invitationCode,
+        'mediaItems': [for (final item in document.media) mediaToFirestore(item)],
+        'isDownloadable': document.isDownloadable,
+        if (document.thumbnailUrl != null) 'mainImageUrl': document.thumbnailUrl,
+        'teacherId': document.author.id,
+        'teacherName': document.author.name,
+        if (document.author.avatarUrl != null) 'teacherAvatar': document.author.avatarUrl,
+        'publishedAt': document.publishedAt.toUtc().toIso8601String(),
+        if (document.updatedAt != null) 'updatedAt': document.updatedAt!.toUtc().toIso8601String(),
+        'hasCorrection': document.hasCorrection,
+        'correctionIncluded': document.correctionIncluded,
+        if (document.correctionId != null) 'correctionId': document.correctionId,
+        if (document.kind == DocumentKind.exam) 'docType': 'exam',
+        if (document.kind == DocumentKind.book) 'docType': 'book',
+        if (document.exam != null) 'exam': examToFirestore(document.exam!),
+        if (document.book != null) 'book': bookToFirestore(document.book!),
+        'rightsConfirmed': document.rightsConfirmed,
+      };
+
   /// Horodatage au format du site (ISO 8601, UTC).
   static String timestamp() => DateTime.now().toUtc().toIso8601String();
 

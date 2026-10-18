@@ -17,6 +17,7 @@ void main() {
     '/studio',
     '/account',
     '/explore',
+    '/offline',
     '/discipline/mathematique',
     '/document/course/c1',
     '/document/exercise/e1',

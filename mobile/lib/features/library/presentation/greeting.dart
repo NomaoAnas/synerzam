@@ -1,14 +1,16 @@
 /// Mot d'accueil de l'écran d'accueil, selon le moment de la journée.
 ///
-/// Quelques phrases par moment, qui tournent d'un jour à l'autre : l'accueil
-/// change sans devenir aléatoire à chaque ouverture.
+/// La voix est celle d'une bibliothèque : posée, tournée vers les rayons, la
+/// lecture et ce que l'on vient y chercher. Quelques phrases par moment, qui
+/// tournent d'un jour à l'autre : l'accueil change sans devenir aléatoire à
+/// chaque ouverture.
 class Greeting {
   const Greeting({required this.salutation, required this.message});
 
   /// « Bonjour Awa », « Bonsoir »…
   final String salutation;
 
-  /// Une phrase qui donne envie d'ouvrir un document, et si possible sourire.
+  /// Une phrase d'accueil, comme celle d'un bibliothécaire à l'entrée.
   final String message;
 }
 
@@ -24,42 +26,42 @@ DayMoment dayMomentOf(DateTime time) => switch (time.hour) {
 
 const _messages = {
   DayMoment.morning: [
-    'Prêt à réviser ? Le cerveau est tout frais.',
-    'Un café, une fiche, et la journée démarre bien.',
-    'Le matin, tout rentre plus vite. On en profite ?',
+    'La bibliothèque est ouverte. Que cherchez-vous aujourd’hui ?',
+    'De nouveaux documents ont rejoint les rayons.',
+    'Un chapitre à revoir ? Il vous attend sur un rayon.',
   ],
   DayMoment.noon: [
-    'Une petite fiche entre deux bouchées ?',
-    'Pause de midi : cinq minutes de révision, promis.',
-    'Le ventre plein, on remplit aussi la tête ?',
+    'Une page entre deux cours ? Les rayons sont à vous.',
+    'Cours, exercices, sujets : tout est rangé par matière.',
+    'Le bon document est souvent à une recherche près.',
   ],
   DayMoment.afternoon: [
-    'Le coup de barre de 15 h ? Un exercice le chasse.',
-    'Encore un petit effort, ça rentre !',
-    'Un sujet corrigé, et le goûter est mérité.',
+    'Trouvez le sujet qui ressemble à votre prochain examen.',
+    'Les corrigés sont rangés juste à côté de leurs sujets.',
+    'Chaque document a été partagé par un enseignant ou un élève.',
   ],
   DayMoment.evening: [
-    'Prêt à réviser ?',
-    'Une dernière révision avant le dîner ?',
+    'Une dernière lecture avant de refermer les livres ?',
     'Relire ce soir, c’est retenir demain.',
+    'Les sujets corrigés vous attendent au rayon Sujets.',
   ],
   DayMoment.night: [
-    'Les chouettes révisent aussi… mais pas trop tard !',
-    'Une page, et au lit. Promis ?',
-    'La nuit porte conseil, les fiches aussi.',
+    'La bibliothèque ne ferme jamais. Bonne lecture.',
+    'Une page avant de dormir ? Choisissez-la sans vous presser.',
+    'Tout le fonds reste à portée de main, même tard.',
   ],
 };
 
 Greeting greetingFor(DateTime now, {String? firstName}) {
   final name = firstName?.trim() ?? '';
   final moment = dayMomentOf(now);
-  final salutation = switch (moment) {
-    DayMoment.morning => name.isEmpty ? 'Bonjour' : 'Bonjour $name',
-    DayMoment.noon => name.isEmpty ? 'Bon appétit' : 'Bon appétit, $name',
-    DayMoment.afternoon => name.isEmpty ? 'Bon après-midi' : 'Bon après-midi, $name',
-    DayMoment.evening => name.isEmpty ? 'Bonsoir' : 'Bonsoir $name',
-    DayMoment.night => name.isEmpty ? 'Encore debout ?' : 'Encore debout, $name ?',
+  // Une salutation simple, comme à l'accueil d'une bibliothèque.
+  final word = switch (moment) {
+    DayMoment.morning || DayMoment.noon => 'Bonjour',
+    DayMoment.afternoon => 'Bon après-midi',
+    DayMoment.evening || DayMoment.night => 'Bonsoir',
   };
+  final salutation = name.isEmpty ? word : (moment == DayMoment.afternoon ? '$word, $name' : '$word $name');
   final messages = _messages[moment]!;
   final day = DateTime(now.year, now.month, now.day).difference(DateTime(now.year)).inDays;
   return Greeting(salutation: salutation, message: messages[day % messages.length]);

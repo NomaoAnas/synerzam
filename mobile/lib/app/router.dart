@@ -15,6 +15,7 @@ import 'package:synerzam/features/library/presentation/screens/document_screen.d
 import 'package:synerzam/features/library/presentation/screens/explore_screen.dart';
 import 'package:synerzam/features/library/presentation/screens/home_screen.dart';
 import 'package:synerzam/features/library/presentation/screens/library_screen.dart';
+import 'package:synerzam/features/library/presentation/screens/offline_screen.dart';
 import 'package:synerzam/features/library/presentation/screens/reader_screen.dart';
 import 'package:synerzam/features/library/presentation/screens/search_screen.dart';
 import 'package:synerzam/features/settings/presentation/account_screen.dart';
@@ -106,6 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: Routes.explore, builder: (context, state) => const ExploreScreen()),
+      GoRoute(path: Routes.offline, builder: (context, state) => const OfflineScreen()),
       GoRoute(
         path: '/discipline/:name',
         builder: (context, state) => DisciplineScreen(discipline: Discipline.fromValue(state.pathParameters['name'])),

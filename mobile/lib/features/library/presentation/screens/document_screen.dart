@@ -15,6 +15,8 @@ import 'package:synerzam/core/utils/text.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/providers/history_providers.dart';
+import 'package:synerzam/features/library/presentation/providers/offline_providers.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
@@ -57,8 +59,11 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
 
     if (!locked && !_viewRecorded) {
       _viewRecorded = true;
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => ref.read(recordViewProvider).call(document, viewerId: user?.id));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(recordViewProvider).call(document, viewerId: user?.id);
+        // Les documents publics rejoignent « Reprendre la lecture » sur l'accueil.
+        if (!document.isPrivate) ref.read(readingHistoryProvider.notifier).record(document);
+      });
     }
 
     return Scaffold(
@@ -425,6 +430,7 @@ class _DocumentBody extends ConsumerWidget {
         _AuthorRow(document: document),
         const SizedBox(height: 8),
         _StatsRow(document: document),
+        if (canSaveOffline(document)) _OfflineCard(document: document),
         if (document.description.trim().isNotEmpty)
           _Section(
             title: 'À propos',
@@ -495,6 +501,118 @@ class _DocumentBody extends ConsumerWidget {
           DocumentShelf(documents: similar, stats: stats, cardWidth: 128),
         ],
       ],
+    );
+  }
+}
+
+/// Lire sans connexion : enregistrer le document sur le téléphone, suivre
+/// l'enregistrement, puis le retirer pour libérer de la place.
+class _OfflineCard extends ConsumerWidget {
+  const _OfflineCard({required this.document});
+
+  final LibraryDocument document;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.colors;
+    final offline = ref.watch(offlineProvider);
+    final saved = offline.find(document);
+    final progress = offline.progress[offlineKeyOf(document)];
+
+    Future<void> save() async {
+      try {
+        await ref.read(offlineProvider.notifier).save(document);
+        if (context.mounted) showMessage(context, 'Enregistré : vous pourrez le lire sans connexion.');
+      } catch (error) {
+        if (context.mounted) showError(context, error);
+      }
+    }
+
+    Future<void> remove() async {
+      await ref.read(offlineProvider.notifier).remove(offlineKeyOf(document));
+      if (context.mounted) showMessage(context, 'Retiré de vos documents hors ligne.');
+    }
+
+    final (icon, iconColor, title, detail) = switch ((saved, progress)) {
+      (_, final double fraction) => (
+          Icons.downloading_rounded,
+          colors.primary,
+          'Enregistrement…',
+          fraction == 0 ? 'Préparation' : '${(fraction * 100).round()} %',
+        ),
+      (final SavedDocument entry, _) => (
+          Icons.offline_pin_rounded,
+          colors.success,
+          'Disponible hors ligne',
+          'Sur ce téléphone · ${formatFileSize(entry.bytes)}',
+        ),
+      _ => (
+          Icons.download_for_offline_outlined,
+          colors.foreground,
+          'Lire sans connexion',
+          'Gardez ce document sur votre téléphone.',
+        ),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: AnimatedContainer(
+        duration: Motion.medium,
+        curve: Motion.curve,
+        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        decoration: BoxDecoration(
+          color: saved != null ? colors.success.withValues(alpha: .07) : colors.surface,
+          borderRadius: BorderRadius.circular(Radii.lg),
+          border: Border.all(color: saved != null ? colors.success.withValues(alpha: .35) : colors.border),
+        ),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                AnimatedSwitcher(
+                  duration: Motion.medium,
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: CurvedAnimation(parent: animation, curve: Curves.elasticOut),
+                    child: child,
+                  ),
+                  child: Icon(icon, key: ValueKey(icon), color: iconColor, size: 26),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: context.text.titleSmall),
+                      Text(detail, style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+                    ],
+                  ),
+                ),
+                if (progress == null)
+                  saved == null
+                      ? AppButton.secondary(
+                          label: 'Enregistrer',
+                          icon: Icons.download_rounded,
+                          size: AppButtonSize.small,
+                          onPressed: save,
+                        )
+                      : AppButton.ghost(label: 'Retirer', size: AppButtonSize.small, onPressed: remove),
+              ],
+            ),
+            if (progress != null) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: progress),
+                  duration: Motion.quick,
+                  builder: (context, value, _) =>
+                      LinearProgressIndicator(value: progress == 0 ? null : value, minHeight: 5),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

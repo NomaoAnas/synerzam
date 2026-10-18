@@ -11,6 +11,7 @@ class Routes {
   static const studio = '/studio';
   static const account = '/account';
   static const explore = '/explore';
+  static const offline = '/offline';
   static const login = '/login';
   static const register = '/register';
   static const completeProfile = '/complete-profile';

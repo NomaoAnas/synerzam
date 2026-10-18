@@ -29,6 +29,17 @@ class AccountScreen extends ConsumerWidget {
         children: [
           if (user != null) _ProfileCard(user: user) else const _SignInCard(),
           const SizedBox(height: 28),
+          _Heading('Lecture'),
+          Panel(
+            padding: EdgeInsets.zero,
+            child: _MenuRow(
+              icon: Icons.download_for_offline_outlined,
+              title: 'Documents hors ligne',
+              subtitle: 'À lire sans connexion',
+              onTap: () => context.push(Routes.offline),
+            ),
+          ),
+          const SizedBox(height: 28),
           _Heading('Apparence'),
           const _Appearance(),
           if (user != null) ...[
