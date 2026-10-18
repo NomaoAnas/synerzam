@@ -10,6 +10,8 @@ import 'package:synerzam/app/di.dart';
 import 'package:synerzam/core/error/failure.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/domain/repositories/auth_repository.dart';
+import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/features/library/domain/repositories/offline_library.dart';
 import 'package:synerzam/features/updates/presentation/update_banner.dart';
 
 /// Identité simulée : une session qu'on fait changer à la main.
@@ -47,6 +49,33 @@ class FakeAuth implements AuthRepository, UserRepository {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Bibliothèque hors ligne en mémoire : pas de fichiers ni de réseau en test.
+class MemoryOfflineLibrary implements OfflineLibrary {
+  final _saved = <String, SavedDocument>{};
+
+  @override
+  List<SavedDocument> all() => _saved.values.toList().reversed.toList();
+
+  @override
+  SavedDocument? find(String key) => _saved[key];
+
+  @override
+  Future<SavedDocument> save(LibraryDocument document, {void Function(double fraction)? onProgress}) async {
+    onProgress?.call(.5);
+    final files = {
+      for (final item in document.media)
+        if (item.source == MediaSource.upload) item.id: '/hors-ligne/${item.id}',
+    };
+    final saved = SavedDocument(document: document, files: files, savedAt: DateTime(2026, 10, 18), bytes: 2400000);
+    _saved[saved.key] = saved;
+    onProgress?.call(1);
+    return saved;
+  }
+
+  @override
+  Future<void> remove(String key) async => _saved.remove(key);
 }
 
 const member = AppUser(id: 'awa', email: 'awa@exemple.org', firstName: 'Awa', lastName: 'Diallo', role: UserRole.teacher);
@@ -134,6 +163,7 @@ Future<({FakeFirebaseFirestore db, FakeAuth auth})> pumpApp(
       authRepositoryProvider.overrideWithValue(auth),
       userRepositoryProvider.overrideWithValue(auth),
       availableUpdateProvider.overrideWith((ref) async => null),
+      offlineLibraryRepositoryProvider.overrideWithValue(MemoryOfflineLibrary()),
     ],
     child: const SynerZamApp(),
   ));

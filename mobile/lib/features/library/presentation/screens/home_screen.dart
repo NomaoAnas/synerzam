@@ -12,6 +12,7 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/history_providers.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
+import 'package:synerzam/features/library/presentation/providers/offline_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 import 'package:synerzam/features/library/presentation/widgets/home_hero.dart';
@@ -92,7 +93,20 @@ class HomeScreen extends ConsumerWidget {
               const SliverToBoxAdapter(child: _KindShortcuts(documents: null)),
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: ErrorView(error: library.error!, onRetry: () => ref.invalidate(libraryProvider)),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ErrorView(error: library.error!, onRetry: () => ref.invalidate(libraryProvider)),
+                    // Sans connexion, les documents enregistrés restent lisibles.
+                    if (ref.watch(offlineProvider).saved.isNotEmpty)
+                      AppButton(
+                        label: 'Mes documents hors ligne',
+                        icon: Icons.download_for_offline_outlined,
+                        onPressed: () => context.push(Routes.offline),
+                      ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
               ),
             ] else ...[
               const SliverToBoxAdapter(child: _ShelfSkeleton()),

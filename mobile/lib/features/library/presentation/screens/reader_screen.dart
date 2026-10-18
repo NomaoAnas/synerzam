@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
@@ -12,6 +14,7 @@ import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
+import 'package:synerzam/features/library/presentation/providers/offline_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/media_widgets.dart';
 import 'package:video_player/video_player.dart';
 
@@ -72,6 +75,11 @@ class ReaderScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(), body: const ErrorView(error: NotFoundFailure('Ce fichier est introuvable.')));
     }
 
+    // Fichier enregistré pour la lecture hors ligne : il s'ouvre sans réseau.
+    final saved = fromCorrection ? null : ref.watch(offlineProvider).find(document);
+    final localPath = saved?.pathOf(item);
+    final local = localPath != null && File(localPath).existsSync() ? localPath : null;
+
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -95,11 +103,11 @@ class ReaderScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: switch (item) {
-          _ when item.isPdf => _PdfReader(url: item.url),
-          _ when item.isImage => _ImageReader(url: item.url),
+          _ when item.isPdf => _PdfReader(url: item.url, localPath: local),
+          _ when item.isImage => _ImageReader(url: item.url, localPath: local),
           _ when item.format == DocumentFormat.video || item.format == DocumentFormat.audio =>
-            _MediaPlayer(url: item.url, audioOnly: item.format == DocumentFormat.audio),
-          _ => _ExternalFile(document: document, item: item),
+            _MediaPlayer(url: item.url, localPath: local, audioOnly: item.format == DocumentFormat.audio),
+          _ => _ExternalFile(document: document, item: item, localPath: local),
         },
       ),
     );
@@ -111,9 +119,12 @@ class ReaderScreen extends ConsumerWidget {
    ------------------------------------------------------------------ */
 
 class _PdfReader extends ConsumerStatefulWidget {
-  const _PdfReader({required this.url});
+  const _PdfReader({required this.url, this.localPath});
 
   final String url;
+
+  /// Copie enregistrée sur l'appareil, lue à la place du réseau.
+  final String? localPath;
 
   @override
   ConsumerState<_PdfReader> createState() => _PdfReaderState();
@@ -138,6 +149,11 @@ class _PdfReaderState extends ConsumerState<_PdfReader> {
       _progress = 0;
     });
     try {
+      final local = widget.localPath;
+      if (local != null) {
+        setState(() => _controller = PdfControllerPinch(document: PdfDocument.openFile(local)));
+        return;
+      }
       final bytes = await ref.read(downloadServiceProvider).fetchBytes(
         widget.url,
         onProgress: (fraction) {
@@ -217,15 +233,22 @@ class _PdfReaderState extends ConsumerState<_PdfReader> {
    ------------------------------------------------------------------ */
 
 class _ImageReader extends StatelessWidget {
-  const _ImageReader({required this.url});
+  const _ImageReader({required this.url, this.localPath});
 
   final String url;
+  final String? localPath;
 
   @override
   Widget build(BuildContext context) => InteractiveViewer(
         maxScale: 5,
         child: Center(
-          child: CachedNetworkImage(
+          child: localPath != null
+              ? Image.file(
+                  File(localPath!),
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const ErrorView(error: UnknownFailure('Cette image ne peut pas être affichée.')),
+                )
+              : CachedNetworkImage(
             imageUrl: url,
             fit: BoxFit.contain,
             placeholder: (_, _) => const CircularProgressIndicator(),
@@ -240,17 +263,20 @@ class _ImageReader extends StatelessWidget {
    ------------------------------------------------------------------ */
 
 class _MediaPlayer extends StatefulWidget {
-  const _MediaPlayer({required this.url, required this.audioOnly});
+  const _MediaPlayer({required this.url, required this.audioOnly, this.localPath});
 
   final String url;
   final bool audioOnly;
+  final String? localPath;
 
   @override
   State<_MediaPlayer> createState() => _MediaPlayerState();
 }
 
 class _MediaPlayerState extends State<_MediaPlayer> {
-  late final _controller = VideoPlayerController.networkUrl(Uri.parse(widget.url));
+  late final _controller = widget.localPath != null
+      ? VideoPlayerController.file(File(widget.localPath!))
+      : VideoPlayerController.networkUrl(Uri.parse(widget.url));
   late final Future<void> _ready = _controller.initialize().then((_) => _controller.play());
 
   @override
@@ -339,10 +365,11 @@ class _MediaPlayerState extends State<_MediaPlayer> {
    ------------------------------------------------------------------ */
 
 class _ExternalFile extends ConsumerStatefulWidget {
-  const _ExternalFile({required this.document, required this.item});
+  const _ExternalFile({required this.document, required this.item, this.localPath});
 
   final LibraryDocument document;
   final MediaItem item;
+  final String? localPath;
 
   @override
   ConsumerState<_ExternalFile> createState() => _ExternalFileState();
@@ -355,7 +382,8 @@ class _ExternalFileState extends ConsumerState<_ExternalFile> {
     setState(() => _busy = true);
     try {
       final downloads = ref.read(downloadDocumentProvider);
-      final path = await downloads.call(widget.document, widget.item);
+      // Déjà enregistré hors ligne : on l'ouvre directement, sans le retélécharger.
+      final path = widget.localPath ?? await downloads.call(widget.document, widget.item);
       await downloads.open(path);
     } catch (error) {
       if (mounted) showError(context, error);
@@ -392,7 +420,7 @@ class _ExternalFileState extends ConsumerState<_ExternalFile> {
             if (widget.document.isDownloadable) ...[
               const SizedBox(height: 22),
               AppButton(
-                label: 'Télécharger et ouvrir',
+                label: widget.localPath != null ? 'Ouvrir' : 'Télécharger et ouvrir',
                 icon: Icons.open_in_new_rounded,
                 loading: _busy,
                 onPressed: _openWithDevice,

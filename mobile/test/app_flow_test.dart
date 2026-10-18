@@ -121,6 +121,27 @@ void main() {
     expect(find.text('suites'), findsOneWidget);
   });
 
+  testWidgets('hors ligne : enregistrer un document, le retrouver, le retirer', (tester) async {
+    await pumpApp(tester);
+    final router = GoRouter.of(tester.element(find.byType(SlidingNavBar).first));
+    router.go('/document/course/c1');
+    await settle(tester);
+
+    expect(find.text('Lire sans connexion'), findsOneWidget);
+    await tapAndSettle(tester, find.widgetWithText(AppButton, 'Enregistrer'));
+    expect(find.text('Disponible hors ligne'), findsOneWidget);
+    expect(find.textContaining('2,3 Mo'), findsOneWidget);
+
+    router.go('/offline');
+    await settle(tester);
+    expect(find.text('1 document lisible sans connexion'), findsOneWidget);
+    expect(find.text('Les fonctions dérivées'), findsWidgets);
+
+    await tapAndSettle(tester, find.byTooltip('Retirer'));
+    await tapAndSettle(tester, find.descendant(of: find.byType(AlertDialog), matching: find.text('Retirer')));
+    expect(find.text('Aucun document hors ligne'), findsOneWidget);
+  });
+
   testWidgets('un membre aime un document : l’écran et la base suivent', (tester) async {
     final app = await pumpApp(tester, session: const SignedIn(member));
     await goTo(tester, '/document/course/c1');

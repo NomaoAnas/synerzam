@@ -39,10 +39,6 @@ service cloud.firestore {
               'participantCount', 'retakeCount', 'likeCount', 'likedBy', 'updatedAt'];
     }
 
-    function counters() {
-      return ['viewsCount', 'uniqueViewsCount', 'downloadCount', 'participantCount', 'retakeCount'];
-    }
-
     // Création : l'état initial (à zéro), ou la première vue, le premier
     // téléchargement, le premier j'aime de son auteur.
     function validStatsCreate() {

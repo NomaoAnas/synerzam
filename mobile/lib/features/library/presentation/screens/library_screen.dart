@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synerzam/app/routes.dart';
+import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/domain/services/document_query.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
@@ -21,7 +24,17 @@ class LibraryScreen extends StatelessWidget {
     final kind = requestedKind;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bibliothèque')),
+      appBar: AppBar(
+        title: const Text('Bibliothèque'),
+        actions: [
+          AppIconButton(
+            icon: Icons.download_for_offline_outlined,
+            tooltip: 'Documents hors ligne',
+            onPressed: () => context.push(Routes.offline),
+          ),
+          const SizedBox(width: 12),
+        ],
+      ),
       body: DocumentListView(
         // Un lien vers une autre famille rouvre la liste sur ce qu'il demande.
         key: ValueKey(kind),
