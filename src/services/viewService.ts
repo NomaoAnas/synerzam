@@ -112,7 +112,6 @@ export const trackView = async (
     };
 
     await addDoc(collection(db, 'views'), viewData);
-    console.log('Vue enregistrée avec succès');
   } catch (error) {
     console.error('Erreur lors de l\'enregistrement de la vue:', error);
   }

@@ -29,7 +29,7 @@ import type { ExerciseStatistics } from '@/types';
  */
 const ExerciseDetail = () => {
   const { id } = useParams();
-  const { user } = useAuthStore();
+  const { user, initialized } = useAuthStore();
   const {
     currentExercise: exercise,
     currentCorrection,
@@ -42,7 +42,8 @@ const ExerciseDetail = () => {
   const [codeModalOpen, setCodeModalOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
-  const [viewed, setViewed] = useState(false);
+  // Document déjà traité pour le compteur de vues (la page sert à plusieurs documents).
+  const [viewedId, setViewedId] = useState<string>();
   const [statistics, setStatistics] = useState<ExerciseStatistics | null>(null);
 
   // La fiche se charge par son identifiant : un lien direct doit fonctionner
@@ -59,13 +60,19 @@ const ExerciseDetail = () => {
     }
   }, [exercise?.hasCorrection, exercise?.correctionIncluded, id, fetchCorrectionByExerciseId]);
 
+  // Une vue par document, par appareil et par jour. On attend que la session
+  // soit connue : l'auteur qui relit son propre document n'en ajoute pas.
   useEffect(() => {
-    if (!exercise || !id || viewed) return;
-    trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-    // L'auteur qui relit son propre document n'ajoute pas de vue.
-    if (user?.id !== exercise.teacherId) viewSyncService.queueView(id, 'exercise');
-    setViewed(true);
-  }, [exercise, id, viewed, user]);
+    if (!exercise || exercise.id !== id || !id || viewedId === id || !initialized) return;
+    setViewedId(id);
+    if (user?.id === exercise.teacherId) return;
+    viewSyncService.queueView(id, 'exercise').then((counted) => {
+      if (!counted) return;
+      trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      // Le compteur affiché inclut aussitôt cette vue : pas de saut à la visite suivante.
+      statisticsService.getExerciseStatistics(id).then(setStatistics);
+    });
+  }, [exercise, id, viewedId, user, initialized]);
 
   // Le store garde la dernière fiche ouverte : on attend celle demandée.
   if ((loading && !exercise) || (exercise && exercise.id !== id)) return <DetailSkeleton />;
@@ -88,7 +95,6 @@ const ExerciseDetail = () => {
   }
 
   const exam = isExam(exercise);
-  const sectionTo = libraryPath({ kinds: [exam ? 'exam' : 'exercise'] });
   const correctionWord = exam ? 'Corrigé' : 'Correction';
   const isPrivate = exercise.visibility === 'private';
   const isOwner = user?.id === exercise.teacherId;
@@ -172,8 +178,6 @@ const ExerciseDetail = () => {
     <div className="page-container py-6 md:py-10">
       <article className="mx-auto max-w-5xl">
         <DocumentHeader
-          sectionTo={sectionTo}
-          sectionLabel={exam ? 'Sujets' : 'Exercices'}
           title={exercise.title}
           discipline={exercise.discipline}
           publishedAt={exercise.publishedAt || exercise.createdAt}

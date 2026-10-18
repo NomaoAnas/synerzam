@@ -27,7 +27,7 @@ export const Footer = () => (
         ))}
       </nav>
 
-      <p className="text-muted-foreground">© {new Date().getFullYear()} Sahel Soft Edge</p>
+      <p className="text-muted-foreground">© {new Date().getFullYear()} Ostrivan</p>
     </div>
   </footer>
 );

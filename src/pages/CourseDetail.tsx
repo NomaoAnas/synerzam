@@ -29,13 +29,14 @@ import type { CourseStatistics } from '@/types';
  */
 const CourseDetail = () => {
   const { id } = useParams();
-  const { user } = useAuthStore();
+  const { user, initialized } = useAuthStore();
   const { currentCourse: course, loading, fetchCourse, incrementDownloadCount, toggleLike } = useCourseStore();
 
   const [codeModalOpen, setCodeModalOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
-  const [viewed, setViewed] = useState(false);
+  // Document déjà traité pour le compteur de vues (la page sert à plusieurs documents).
+  const [viewedId, setViewedId] = useState<string>();
   const [statistics, setStatistics] = useState<CourseStatistics | null>(null);
 
   useEffect(() => {
@@ -44,13 +45,19 @@ const CourseDetail = () => {
     statisticsService.getCourseStatistics(id).then(setStatistics);
   }, [id, fetchCourse]);
 
+  // Une vue par document, par appareil et par jour. On attend que la session
+  // soit connue : l'auteur qui relit son propre document n'en ajoute pas.
   useEffect(() => {
-    if (!course || !id || viewed) return;
-    trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-    // L'auteur qui relit son propre document n'ajoute pas de vue.
-    if (user?.id !== course.teacherId) viewSyncService.queueView(id, 'course');
-    setViewed(true);
-  }, [course, id, viewed, user]);
+    if (!course || course.id !== id || !id || viewedId === id || !initialized) return;
+    setViewedId(id);
+    if (user?.id === course.teacherId) return;
+    viewSyncService.queueView(id, 'course').then((counted) => {
+      if (!counted) return;
+      trackView('course', id, course.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      // Le compteur affiché inclut aussitôt cette vue : pas de saut à la visite suivante.
+      statisticsService.getCourseStatistics(id).then(setStatistics);
+    });
+  }, [course, id, viewedId, user, initialized]);
 
   // Le store garde la dernière fiche ouverte : on attend celle demandée.
   if ((loading && !course) || (course && course.id !== id)) return <DetailSkeleton />;
@@ -73,7 +80,6 @@ const CourseDetail = () => {
   }
 
   const book = isBook(course);
-  const sectionTo = libraryPath({ kinds: [book ? 'book' : 'course'] });
   const isPrivate = course.visibility === 'private';
   const isOwner = user?.id === course.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
@@ -155,8 +161,6 @@ const CourseDetail = () => {
     <div className="page-container py-6 md:py-10">
       <article className="mx-auto max-w-5xl">
         <DocumentHeader
-          sectionTo={sectionTo}
-          sectionLabel={book ? 'Ouvrages' : 'Cours'}
           title={course.title}
           discipline={course.discipline}
           publishedAt={course.publishedAt || course.createdAt}

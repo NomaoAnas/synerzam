@@ -1,15 +1,12 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Eye, GraduationCap, Library, Lock } from 'lucide-react';
+import { CheckCircle2, Eye, GraduationCap, Library, Lock } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatCount, formatDate, getDiscipline, initials } from '@/lib/content';
 import { libraryPath } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
 interface DocumentHeaderProps {
-  /** Retour à la bibliothèque, filtrée sur la famille du document. */
-  sectionTo: string;
-  sectionLabel: string;
   title: string;
   discipline?: string | null;
   publishedAt?: string;
@@ -27,12 +24,10 @@ interface DocumentHeaderProps {
 }
 
 /**
- * En-tête d'une fiche, réduit à l'essentiel : d'où l'on vient, ce qu'est le
- * document, qui l'a partagé, et le geste attendu. Le reste attend plus bas.
+ * En-tête d'une fiche, réduit à l'essentiel : ce qu'est le document, qui l'a
+ * partagé, et le geste attendu. Le reste attend plus bas.
  */
 export const DocumentHeader = ({
-  sectionTo,
-  sectionLabel,
   title,
   discipline,
   publishedAt,
@@ -51,15 +46,7 @@ export const DocumentHeader = ({
 
   return (
     <header>
-      <Link
-        to={sectionTo}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        {sectionLabel}
-      </Link>
-
-      <div className="mt-5 flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Link
           to={libraryPath({ disciplines: [subject.value] })}
           className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"

@@ -60,7 +60,8 @@ export const resolveThumbnail = (source: ThumbnailSource): Thumbnail | null => {
 
 type PdfSource = File | Blob | string;
 
-const loadPdfJs = async () => {
+/** pdf.js et son worker, chargés à la demande (ils pèsent lourd). */
+export const loadPdfJs = async () => {
   const [pdfjs, worker] = await Promise.all([
     import('pdfjs-dist/legacy/build/pdf.mjs'),
     import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'),

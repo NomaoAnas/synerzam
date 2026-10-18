@@ -58,7 +58,6 @@ class ViewSyncService {
       this.syncPendingViews();
     }, this.SYNC_INTERVAL);
     
-    console.log('View sync service started');
   }
   
   /**
@@ -68,22 +67,23 @@ class ViewSyncService {
     if (this.syncTimer) {
       clearInterval(this.syncTimer);
       this.syncTimer = null;
-      console.log('View sync service stopped');
     }
   }
   
   /**
-   * Ajouter une vue et mettre à jour immédiatement les statistiques
+   * Compte une vue et met à jour les statistiques. Renvoie `true` si la vue
+   * a été comptée, `false` si ce document l'a déjà été depuis cet appareil
+   * dans les dernières 24 heures.
    */
   async queueView(
     contentId: string,
     contentType: 'course' | 'exercise' | 'test',
     userId?: string
-  ): Promise<void> {
+  ): Promise<boolean> {
     // Une vue par document et par appareil sur 24 heures : ouvrir, fermer et
-    // rouvrir la fiche ne gonfle plus le compteur.
+    // rouvrir la fiche ne gonfle pas le compteur.
     const viewedKey = contentType + ':' + contentId;
-    if (this.viewedRecently(viewedKey)) return;
+    if (this.viewedRecently(viewedKey)) return false;
     this.markViewed(viewedKey);
 
     const sessionId = this.getOrCreateSessionId();
@@ -96,10 +96,7 @@ class ViewSyncService {
               view.sessionId === sessionId
     );
     
-    if (existingView) {
-      console.log('View already recorded for this session, skipping');
-      return;
-    }
+    if (existingView) return false;
     
     // Mettre à jour immédiatement les statistiques
     try {
@@ -117,8 +114,6 @@ class ViewSyncService {
           break;
       }
       
-      console.log(`✅ View recorded and statistics updated for ${contentType} ${contentId}`);
-      
       // Enregistrer dans la queue pour éviter les doublons
       const newView: ViewSyncQueue = {
         contentId,
@@ -131,7 +126,7 @@ class ViewSyncService {
       
       queue.push(newView);
       this.saveQueue(queue);
-      
+      return true;
     } catch (error) {
       console.error('Error updating statistics:', error);
       
@@ -150,6 +145,7 @@ class ViewSyncService {
       
       // Essayer de synchroniser plus tard
       this.syncPendingViews();
+      return true;
     }
   }
   
@@ -214,7 +210,6 @@ class ViewSyncService {
         break;
     }
     
-    console.log('View synced successfully:', view);
   }
   
   /**

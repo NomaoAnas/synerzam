@@ -3,6 +3,8 @@ import { Download, ExternalLink, FileX2, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { VideoPlayer } from './VideoPlayer';
 import { FileViewerModal } from './FileViewerModal';
+import { PdfPreview } from './pdf/PdfPreview';
+import { PdfReader } from './pdf/PdfReader';
 import { getFileType } from '@/lib/content';
 import type { MediaItem } from '@/types';
 
@@ -58,6 +60,8 @@ const collectMedia = ({ mediaItems, mediaUrls, externalLinks, youtubeLinks }: Me
 export function MediaDisplay(props: MediaDisplayProps) {
   const { isDownloadable, canAccess, onDownload } = props;
   const [viewerFile, setViewerFile] = useState<{ url: string; name: string; type: string } | null>(null);
+  // PDF ouvert en plein écran, toutes pages.
+  const [readerFile, setReaderFile] = useState<MediaItem | null>(null);
 
   const items = useMemo(() => collectMedia(props), [props]);
 
@@ -72,7 +76,11 @@ export function MediaDisplay(props: MediaDisplayProps) {
 
   const openItem = (item: MediaItem) => {
     if (!canAccess) return;
-    if (item.type === 'pdf' || item.type === 'document') {
+    if (item.type === 'pdf') {
+      setReaderFile(item);
+      return;
+    }
+    if (item.type === 'document') {
       setViewerFile({ url: item.url, name: item.name, type: item.type ?? 'document' });
       return;
     }
@@ -135,21 +143,11 @@ export function MediaDisplay(props: MediaDisplayProps) {
 
             {canAccess && (
               <>
-                {/* Le PDF s'affiche sur place : c'est le geste attendu, pas un clic de plus */}
+                {/* Les deux premières pages sur place ; le document entier s'ouvre en plein écran. */}
                 {isPdf && (
-                  <object
-                    data={`${item.url}#view=FitH`}
-                    type="application/pdf"
-                    className="h-[70vh] w-full bg-muted"
-                    aria-label={`Aperçu de ${item.name}`}
-                  >
-                    <p className="p-5 text-sm text-muted-foreground">
-                      L'aperçu n'est pas disponible dans ce navigateur.{' '}
-                      <button onClick={() => openItem(item)} className="link-underline">
-                        Ouvrir le fichier
-                      </button>
-                    </p>
-                  </object>
+                  <div className="bg-surface">
+                    <PdfPreview url={item.url} name={item.name} onOpen={() => openItem(item)} />
+                  </div>
                 )}
 
                 {item.sourceType === 'youtube' && (
@@ -180,6 +178,19 @@ export function MediaDisplay(props: MediaDisplayProps) {
           </figure>
         );
       })}
+
+      {readerFile && (
+        <PdfReader
+          url={readerFile.url}
+          name={readerFile.name}
+          onClose={() => setReaderFile(null)}
+          onDownload={
+            isDownloadable && canAccess && readerFile.sourceType === 'upload'
+              ? () => onDownload?.(readerFile.url, readerFile.name)
+              : undefined
+          }
+        />
+      )}
 
       {viewerFile && (
         <FileViewerModal
