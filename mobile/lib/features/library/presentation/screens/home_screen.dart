@@ -10,6 +10,7 @@ import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/providers/history_providers.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
@@ -27,6 +28,8 @@ class HomeScreen extends ConsumerWidget {
     final documents = library.value;
     final stats = ref.watch(libraryStatsProvider).value ?? const {};
     final user = ref.watch(currentUserProvider);
+    final history = ref.watch(readingHistoryProvider);
+    final recent = documents == null ? const <LibraryDocument>[] : recentDocuments(documents, history);
 
     return Scaffold(
       body: RefreshIndicator(
@@ -59,6 +62,19 @@ class HomeScreen extends ConsumerWidget {
             const SliverToBoxAdapter(child: UpdateBanner()),
             SliverToBoxAdapter(child: HomeHero(firstName: user?.firstName, documents: documents)),
             if (documents != null) ...[
+              // Ce que l'on a ouvert récemment : le premier rayon, pour reprendre là où l'on s'était arrêté.
+              if (recent.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: _Shelf(
+                    title: 'Reprendre la lecture',
+                    subtitle: 'Vos derniers documents ouverts',
+                    documents: recent,
+                    stats: stats,
+                    actionLabel: 'Effacer',
+                    onMore: () => ref.read(readingHistoryProvider.notifier).clear(),
+                    top: 20,
+                  ),
+                ),
               if (documents.isNotEmpty)
                 SliverToBoxAdapter(
                   child: _Shelf(
@@ -164,6 +180,7 @@ class _Shelf extends StatelessWidget {
     required this.documents,
     required this.stats,
     required this.onMore,
+    this.actionLabel = 'Tout voir',
     this.top = 28,
   });
 
@@ -172,6 +189,7 @@ class _Shelf extends StatelessWidget {
   final List<LibraryDocument> documents;
   final Map<String, DocumentStats> stats;
   final VoidCallback onMore;
+  final String actionLabel;
   final double top;
 
   @override
@@ -180,7 +198,7 @@ class _Shelf extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SectionHeader(title: title, subtitle: subtitle, onAction: onMore),
+            SectionHeader(title: title, subtitle: subtitle, actionLabel: actionLabel, onAction: onMore),
             DocumentShelf(documents: documents, stats: stats),
           ],
         ),

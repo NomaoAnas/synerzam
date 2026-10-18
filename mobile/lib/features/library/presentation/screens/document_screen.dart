@@ -15,6 +15,7 @@ import 'package:synerzam/core/utils/text.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/features/library/presentation/providers/history_providers.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
@@ -57,8 +58,11 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
 
     if (!locked && !_viewRecorded) {
       _viewRecorded = true;
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => ref.read(recordViewProvider).call(document, viewerId: user?.id));
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        ref.read(recordViewProvider).call(document, viewerId: user?.id);
+        // Les documents publics rejoignent « Reprendre la lecture » sur l'accueil.
+        if (!document.isPrivate) ref.read(readingHistoryProvider.notifier).record(document);
+      });
     }
 
     return Scaffold(

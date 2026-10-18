@@ -92,6 +92,35 @@ void main() {
     expect(find.text('Connectez-vous pour garder vos documents préférés.'), findsOneWidget);
   });
 
+  testWidgets('un document ouvert rejoint « Reprendre la lecture » sur l’accueil', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('Reprendre la lecture'), findsNothing);
+
+    // Le routeur reste le même, que la barre d'onglets soit affichée ou non.
+    final router = GoRouter.of(tester.element(find.byType(SlidingNavBar).first));
+    router.go('/document/course/c2');
+    await settle(tester);
+    router.go('/');
+    await settle(tester);
+    expect(find.text('Reprendre la lecture'), findsOneWidget);
+
+    await tapAndSettle(tester, find.widgetWithText(AppButton, 'Effacer'));
+    expect(find.text('Reprendre la lecture'), findsNothing);
+  });
+
+  testWidgets('une recherche lancée est retenue parmi les recherches récentes', (tester) async {
+    await pumpApp(tester);
+    await tab(tester, 'Rechercher');
+    await tester.enterText(find.byType(TextField), 'suites');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await settle(tester);
+
+    await tester.enterText(find.byType(TextField), '');
+    await settle(tester);
+    expect(find.text('RECHERCHES RÉCENTES'), findsOneWidget);
+    expect(find.text('suites'), findsOneWidget);
+  });
+
   testWidgets('un membre aime un document : l’écran et la base suivent', (tester) async {
     final app = await pumpApp(tester, session: const SignedIn(member));
     await goTo(tester, '/document/course/c1');

@@ -27,6 +27,77 @@ service cloud.firestore {
         || (isAuthenticated() && resource.data.teacherId == request.auth.uid);
     }
 
+    // ----------------------------
+    // Statistiques (vues, téléchargements, j'aime)
+    // ----------------------------
+    // Tout visiteur peut compter une vue ou un téléchargement, mais seulement
+    // d'une unité à la fois ; un « j'aime » demande un compte et ne touche
+    // qu'à son propre identifiant. Personne ne peut remettre un compteur à
+    // zéro, en inventer, ni supprimer les statistiques d'un document.
+    function statKeys() {
+      return ['id', 'courseId', 'exerciseId', 'testId', 'viewsCount', 'uniqueViewsCount', 'downloadCount',
+              'participantCount', 'retakeCount', 'likeCount', 'likedBy', 'updatedAt'];
+    }
+
+    function counters() {
+      return ['viewsCount', 'uniqueViewsCount', 'downloadCount', 'participantCount', 'retakeCount'];
+    }
+
+    // Création : l'état initial (à zéro), ou la première vue, le premier
+    // téléchargement, le premier j'aime de son auteur.
+    function validStatsCreate() {
+      let d = request.resource.data;
+      let likedBy = d.get('likedBy', []);
+      return d.keys().hasOnly(statKeys())
+        && d.get('viewsCount', 0) in [0, 1]
+        && d.get('uniqueViewsCount', 0) in [0, 1]
+        && d.get('downloadCount', 0) in [0, 1]
+        && d.get('participantCount', 0) in [0, 1]
+        && d.get('retakeCount', 0) in [0, 1]
+        && d.get('likeCount', 0) in [0, 1]
+        && likedBy is list && likedBy.size() <= 1
+        && (likedBy.size() == 0 || (isAuthenticated() && likedBy[0] == request.auth.uid));
+    }
+
+    // Un compteur modifié ne peut que gagner une unité.
+    function counterStep(field) {
+      return request.resource.data.get(field, 0) == resource.data.get(field, 0) + 1;
+    }
+
+    function countersOk(changed) {
+      return (!('viewsCount' in changed) || counterStep('viewsCount'))
+        && (!('uniqueViewsCount' in changed) || counterStep('uniqueViewsCount'))
+        && (!('downloadCount' in changed) || counterStep('downloadCount'))
+        && (!('participantCount' in changed) || counterStep('participantCount'))
+        && (!('retakeCount' in changed) || counterStep('retakeCount'));
+    }
+
+    // J'aime : la liste ne gagne ou ne perd que l'utilisateur connecté, et le
+    // compte suit (une unité, ou la taille de la liste quand il est recalculé).
+    function likesOk(changed) {
+      let before = resource.data.get('likedBy', []).toSet();
+      let after = request.resource.data.get('likedBy', []).toSet();
+      let added = after.difference(before);
+      let removed = before.difference(after);
+      let oldCount = resource.data.get('likeCount', 0);
+      let newCount = request.resource.data.get('likeCount', 0);
+      return !changed.hasAny(['likeCount', 'likedBy'])
+        || (isAuthenticated()
+          && 'likedBy' in changed
+          && ((added == [request.auth.uid].toSet() && removed.size() == 0)
+            || (removed == [request.auth.uid].toSet() && added.size() == 0))
+          && (newCount == oldCount + 1 || newCount == oldCount - 1 || newCount == oldCount
+            || newCount == request.resource.data.get('likedBy', []).size()));
+    }
+
+    function validStatsUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return request.resource.data.keys().hasOnly(statKeys())
+        && !changed.hasAny(['id', 'courseId', 'exerciseId', 'testId'])
+        && countersOk(changed)
+        && likesOk(changed);
+    }
+
     // ============================
     // Users Collection
     // ============================
@@ -37,11 +108,9 @@ service cloud.firestore {
       // Authenticated users can create their own profile
       allow create: if isAuthenticated() && request.auth.uid == userId;
 
-      // Users can update their own profile, or any authenticated user can update status fields
-      allow update: if isAuthenticated() && (
-        isOwner(userId) ||
-        request.auth.uid != null
-      );
+      // Chacun ne modifie que son propre profil (l'ancienne règle laissait tout
+      // utilisateur connecté modifier celui des autres).
+      allow update: if isOwner(userId);
 
       // Only owner can delete their profile
       allow delete: if isOwner(userId);
@@ -58,8 +127,9 @@ service cloud.firestore {
       allow create: if isAuthenticated() &&
         request.resource.data.teacherId == request.auth.uid;
 
-      // Only owner can update course content
-      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+      // L'auteur seul modifie son cours, sans pouvoir le réattribuer à un autre.
+      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == resource.data.teacherId;
 
       // Only owner can delete
       allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
@@ -72,14 +142,14 @@ service cloud.firestore {
       // Anyone can read statistics
       allow read: if true;
 
-      // Anyone can create initial statistics (for auto-initialization)
-      allow create: if true;
+      // Création : état initial, ou première vue / premier j'aime (voir validStatsCreate)
+      allow create: if validStatsCreate();
 
-      // Anyone can update statistics (likes, views, downloads)
-      allow update: if true;
+      // Mise à jour : une unité à la fois, j'aime limité à soi (voir validStatsUpdate)
+      allow update: if validStatsUpdate();
 
-      // Only authenticated users can delete statistics
-      allow delete: if isAuthenticated();
+      // Personne ne supprime les statistiques d'un document
+      allow delete: if false;
     }
 
     // ============================
@@ -93,8 +163,9 @@ service cloud.firestore {
       allow create: if isAuthenticated() &&
         request.resource.data.teacherId == request.auth.uid;
 
-      // Only owner can update exercise content
-      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+      // L'auteur seul modifie son exercice, sans pouvoir le réattribuer à un autre.
+      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == resource.data.teacherId;
 
       // Only owner can delete
       allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
@@ -107,14 +178,14 @@ service cloud.firestore {
       // Anyone can read statistics
       allow read: if true;
 
-      // Anyone can create initial statistics (for auto-initialization)
-      allow create: if true;
+      // Création : état initial, ou première vue / premier j'aime (voir validStatsCreate)
+      allow create: if validStatsCreate();
 
-      // Anyone can update statistics (likes, views, downloads)
-      allow update: if true;
+      // Mise à jour : une unité à la fois, j'aime limité à soi (voir validStatsUpdate)
+      allow update: if validStatsUpdate();
 
-      // Only authenticated users can delete statistics
-      allow delete: if isAuthenticated();
+      // Personne ne supprime les statistiques d'un document
+      allow delete: if false;
     }
 
     // ============================
@@ -128,8 +199,9 @@ service cloud.firestore {
       allow create: if isAuthenticated() &&
         request.resource.data.teacherId == request.auth.uid;
 
-      // Only owner can update correction content
-      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
+      // L'auteur seul modifie sa correction, sans pouvoir la réattribuer.
+      allow update: if isAuthenticated() && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == resource.data.teacherId;
 
       // Only owner can delete
       allow delete: if isAuthenticated() && resource.data.teacherId == request.auth.uid;
@@ -160,14 +232,14 @@ service cloud.firestore {
       // Anyone can read statistics
       allow read: if true;
 
-      // Anyone can create initial statistics (for auto-initialization)
-      allow create: if true;
+      // Création : état initial, ou première vue / premier j'aime (voir validStatsCreate)
+      allow create: if validStatsCreate();
 
-      // Anyone can update statistics (likes, views, participants, retakes)
-      allow update: if true;
+      // Mise à jour : une unité à la fois, j'aime limité à soi (voir validStatsUpdate)
+      allow update: if validStatsUpdate();
 
-      // Only authenticated users can delete statistics
-      allow delete: if isAuthenticated();
+      // Personne ne supprime les statistiques d'un document
+      allow delete: if false;
     }
 
     // ============================
@@ -264,7 +336,9 @@ service cloud.firestore {
       // Authenticated users can create reports
       allow create: if isAuthenticated() &&
         request.resource.data.reporterId == request.auth.uid &&
-        request.resource.data.createdAt is timestamp;
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.reason is string && request.resource.data.reason.size() <= 2000 &&
+        request.resource.data.contentId is string && request.resource.data.contentId.size() <= 200;
 
       // Reports cannot be modified or deleted
       allow update, delete: if false;
