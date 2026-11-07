@@ -1,0 +1,11 @@
+# En-têtes pour un hébergement Cloudflare Pages (ignoré par Vercel).
+# Fichiers du build, nommés par leur contenu : mis en cache pour un an.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.avif
+  Cache-Control: public, max-age=604800
+/*.png
+  Cache-Control: public, max-age=604800
+/*.jpg
+  Cache-Control: public, max-age=604800

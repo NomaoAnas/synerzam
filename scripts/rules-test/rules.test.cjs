@@ -109,6 +109,21 @@ async function check(name, promise) {
     reporterId: 'awa', contentId: 'c1', reason: 'x'.repeat(5000), createdAt: serverTimestamp(),
   })));
 
+  console.log('Collections ouvertes au public');
+  const siteView = {
+    contentType: 'course', contentId: 'c1', contentTitle: 'Cours', userId: null, userName: null,
+    sessionId: 'session_1', ipAddress: '1.2.3.4', country: 'Niger', city: 'Niamey', browser: 'Chrome',
+    browserVersion: '130', os: 'Android', osVersion: '14', device: 'Pixel', deviceType: 'mobile',
+    deviceVendor: 'Google', timestamp: new Date(),
+  };
+  await check('site : ligne d’analyse d’une vue', setDoc(doc(anon, 'views', 'v1'), siteView));
+  await check('vue avec un champ inventé', assertFails(setDoc(doc(anon, 'views', 'v2'), { ...siteView, payload: 'x' })));
+  await check('vue au titre démesuré', assertFails(setDoc(doc(anon, 'views', 'v3'), { ...siteView, contentTitle: 'x'.repeat(5000) })));
+  await check('ancienne collection test_attempts fermée', assertFails(setDoc(doc(anon, 'test_attempts', 't1'), { a: 1 })));
+  await check('ancienne collection user_test_summaries fermée', assertFails(setDoc(doc(anon, 'user_test_summaries', 't1'), { a: 1 })));
+  await check('ancienne collection participantsTest fermée', assertFails(setDoc(doc(anon, 'participantsTest', 't1'), { a: 1 })));
+  await check('ancienne collection testPassed fermée', assertFails(setDoc(doc(anon, 'testPassed', 't1'), { a: 1 })));
+  await check('notifications fermées', assertFails(setDoc(doc(awa, 'notifications', 'n1'), { userId: 'awa' })));
   await env.cleanup();
   console.log(`\n${passed} réussis, ${failed} échoués`);
   process.exit(failed ? 1 : 0);

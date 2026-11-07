@@ -1,0 +1,4 @@
+﻿# Copie des règles du dépôt, refaite avant chaque test
+firestore.rules
+node_modules
+
