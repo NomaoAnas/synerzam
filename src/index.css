@@ -15,36 +15,37 @@
 @layer base {
   :root {
     /* --- Fonds --- */
-    --background: 0 0% 100%;
-    --foreground: 222 24% 12%;
+    --background: 40 33% 99%;
+    --foreground: 24 20% 12%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 24% 12%;
+    --card-foreground: 24 20% 12%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 24% 12%;
+    --popover-foreground: 24 20% 12%;
 
     /* Gris très clair : barre des rubriques, liseuse, bandeaux */
-    --surface: 216 24% 97%;
-    --surface-foreground: 222 24% 12%;
+    --surface: 36 36% 95%;
+    --surface-foreground: 24 20% 12%;
 
-    /* --- Accent : le bordeaux du logo (#780000). Une seule couleur,
-           reprise par l'application mobile (core/theme/app_colors.dart) --- */
-    --primary: 0 100% 24%;
+    /* --- Accent : le noyer des rayonnages, palette de salle de lecture
+           (bouleau, noyer, miel). Reprise par l'application mobile
+           (core/theme/app_colors.dart) --- */
+    --primary: 25 52% 28%;
     --primary-foreground: 0 0% 100%;
 
     /* Encre : aplats sombres (pied de page, bandeau de contribution) */
-    --ink: 216 34% 13%;
-    --ink-foreground: 210 24% 97%;
+    --ink: 24 18% 13%;
+    --ink-foreground: 38 33% 96%;
 
-    --secondary: 216 20% 94%;
-    --secondary-foreground: 222 22% 20%;
+    --secondary: 35 28% 92%;
+    --secondary-foreground: 24 18% 20%;
 
-    --muted: 216 20% 95%;
-    --muted-foreground: 218 11% 41%;
+    --muted: 35 26% 94%;
+    --muted-foreground: 28 10% 38%;
 
-    --accent: 0 38% 94%;
-    --accent-foreground: 0 100% 22%;
+    --accent: 34 48% 91%;
+    --accent-foreground: 25 52% 24%;
 
     /* --- Sémantique --- */
     --success: 152 56% 29%;
@@ -57,9 +58,9 @@
     --destructive-foreground: 0 0% 100%;
 
     /* --- Traits --- */
-    --border: 216 18% 89%;
-    --input: 216 16% 84%;
-    --ring: 0 100% 24%;
+    --border: 34 22% 86%;
+    --input: 32 18% 80%;
+    --ring: 25 52% 28%;
 
     --radius: 0.5rem;
 
@@ -67,7 +68,7 @@
            le thème — c'est ce qui les fait lire comme des documents --- */
     --paper: 0 0% 100%;
     --paper-foreground: 222 24% 16%;
-    --paper-line: 216 16% 90%;
+    --paper-line: 34 16% 89%;
 
     /* --- Disciplines --- */
     --d-mathematique: 16 58% 44%;
@@ -83,48 +84,48 @@
     --d-autre:        30 16% 43%;
 
     /* --- Élévation : froide et nette --- */
-    --shadow-sm: 0 1px 2px hsl(222 30% 12% / 0.08);
-    --shadow-md: 0 1px 2px hsl(222 30% 12% / 0.06), 0 8px 20px -10px hsl(222 30% 12% / 0.18);
-    --shadow-lg: 0 2px 6px hsl(222 30% 12% / 0.08), 0 18px 40px -16px hsl(222 30% 12% / 0.28);
+    --shadow-sm: 0 1px 2px hsl(24 30% 15% / 0.08);
+    --shadow-md: 0 1px 2px hsl(24 30% 15% / 0.06), 0 8px 20px -10px hsl(24 30% 15% / 0.18);
+    --shadow-lg: 0 2px 6px hsl(24 30% 15% / 0.08), 0 18px 40px -16px hsl(24 30% 15% / 0.28);
 
-    --sidebar-background: 216 24% 97%;
-    --sidebar-foreground: 222 22% 20%;
-    --sidebar-primary: 0 100% 24%;
+    --sidebar-background: 36 36% 95%;
+    --sidebar-foreground: 24 18% 20%;
+    --sidebar-primary: 25 52% 28%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 216 20% 92%;
-    --sidebar-accent-foreground: 0 100% 22%;
-    --sidebar-border: 216 18% 88%;
-    --sidebar-ring: 0 100% 24%;
+    --sidebar-accent: 35 28% 90%;
+    --sidebar-accent-foreground: 25 52% 24%;
+    --sidebar-border: 34 22% 85%;
+    --sidebar-ring: 25 52% 28%;
   }
 
   .dark {
-    --background: 222 20% 8%;
-    --foreground: 216 24% 94%;
+    --background: 24 14% 8%;
+    --foreground: 36 24% 93%;
 
-    --card: 222 18% 11%;
-    --card-foreground: 216 24% 94%;
+    --card: 24 12% 11%;
+    --card-foreground: 36 24% 93%;
 
-    --popover: 222 18% 11%;
-    --popover-foreground: 216 24% 94%;
+    --popover: 24 12% 11%;
+    --popover-foreground: 36 24% 93%;
 
-    --surface: 222 17% 13%;
-    --surface-foreground: 216 24% 94%;
+    --surface: 24 11% 13%;
+    --surface-foreground: 36 24% 93%;
 
-    /* Le bordeaux éclairci : même teinte, lisible sur fond sombre */
-    --primary: 0 68% 62%;
-    --primary-foreground: 222 32% 9%;
+    /* Le miel des lampes de lecture, lisible sur fond sombre */
+    --primary: 34 60% 62%;
+    --primary-foreground: 24 30% 9%;
 
-    --ink: 222 24% 6%;
-    --ink-foreground: 216 24% 94%;
+    --ink: 24 16% 6%;
+    --ink-foreground: 36 24% 93%;
 
-    --secondary: 222 15% 17%;
-    --secondary-foreground: 216 20% 90%;
+    --secondary: 24 10% 17%;
+    --secondary-foreground: 36 20% 89%;
 
-    --muted: 222 15% 15%;
-    --muted-foreground: 216 11% 64%;
+    --muted: 24 10% 15%;
+    --muted-foreground: 34 10% 64%;
 
-    --accent: 0 30% 16%;
-    --accent-foreground: 0 70% 72%;
+    --accent: 30 24% 16%;
+    --accent-foreground: 34 62% 72%;
 
     --success: 152 45% 48%;
     --success-foreground: 222 32% 9%;
@@ -135,14 +136,14 @@
     --destructive: 356 70% 60%;
     --destructive-foreground: 216 24% 96%;
 
-    --border: 222 14% 20%;
-    --input: 222 14% 24%;
-    --ring: 0 68% 62%;
+    --border: 24 9% 20%;
+    --input: 24 9% 24%;
+    --ring: 34 60% 62%;
 
     /* Papier légèrement atténué pour ne pas éblouir dans le noir */
     --paper: 0 0% 94%;
     --paper-foreground: 222 24% 16%;
-    --paper-line: 216 14% 84%;
+    --paper-line: 34 12% 84%;
 
     --d-mathematique: 16 62% 58%;
     --d-physique:     212 46% 62%;
@@ -160,14 +161,14 @@
     --shadow-md: 0 1px 2px hsl(0 0% 0% / 0.35), 0 8px 20px -10px hsl(0 0% 0% / 0.6);
     --shadow-lg: 0 2px 6px hsl(0 0% 0% / 0.4), 0 18px 40px -16px hsl(0 0% 0% / 0.75);
 
-    --sidebar-background: 222 18% 10%;
-    --sidebar-foreground: 216 20% 88%;
-    --sidebar-primary: 0 68% 62%;
-    --sidebar-primary-foreground: 222 32% 9%;
-    --sidebar-accent: 222 15% 17%;
-    --sidebar-accent-foreground: 0 70% 72%;
-    --sidebar-border: 222 14% 20%;
-    --sidebar-ring: 0 68% 62%;
+    --sidebar-background: 24 12% 10%;
+    --sidebar-foreground: 36 20% 88%;
+    --sidebar-primary: 34 60% 62%;
+    --sidebar-primary-foreground: 24 30% 9%;
+    --sidebar-accent: 24 10% 17%;
+    --sidebar-accent-foreground: 34 62% 72%;
+    --sidebar-border: 24 9% 20%;
+    --sidebar-ring: 34 60% 62%;
   }
 }
 

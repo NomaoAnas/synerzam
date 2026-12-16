@@ -20,8 +20,8 @@
       rel="stylesheet"
     />
 
-    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FEFDFB" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#191512" media="(prefers-color-scheme: dark)" />
 
     <link rel="icon" href="/logosansbg.png" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -83,26 +83,26 @@
       recopiées des jetons de src/index.css : ce CSS s'applique avant lui.
     -->
     <style>
-      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #fff; color: hsl(222 24% 12%); font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
-      html.dark .boot { background: hsl(222 20% 8%); color: hsl(216 24% 94%); }
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #fff; color: hsl(24 20% 12%); font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif; }
+      html.dark .boot { background: hsl(24 14% 8%); color: hsl(36 24% 93%); }
       .boot-inner { display: flex; flex-direction: column; align-items: center; gap: 20px; }
       .boot-mark { position: relative; width: 76px; height: 76px; }
-      .boot-mark::before { content: ""; position: absolute; inset: -22px; border-radius: 50%; background: radial-gradient(circle, hsl(0 100% 24% / 0.18), transparent 70%); animation: boot-glow 2.4s ease-in-out infinite; }
-      html.dark .boot-mark::before { background: radial-gradient(circle, hsl(0 68% 62% / 0.22), transparent 70%); }
+      .boot-mark::before { content: ""; position: absolute; inset: -22px; border-radius: 50%; background: radial-gradient(circle, hsl(25 52% 28% / 0.18), transparent 70%); animation: boot-glow 2.4s ease-in-out infinite; }
+      html.dark .boot-mark::before { background: radial-gradient(circle, hsl(34 60% 62% / 0.22), transparent 70%); }
       .boot-mark img { position: relative; width: 100%; height: 100%; object-fit: contain; animation: boot-breathe 2.4s ease-in-out infinite; }
       .boot-logo-dark { display: none; }
       html.dark .boot-logo-light { display: none; }
       html.dark .boot-logo-dark { display: block; }
       .boot-name { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
       .boot-pages { display: flex; align-items: flex-end; gap: 9px; height: 42px; }
-      .boot-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; width: 26px; height: 34px; padding: 6px 5px; border-radius: 3px; background: #fff; border: 1px solid hsl(216 18% 86%); box-shadow: 0 1px 2px hsl(222 30% 12% / 0.1); animation: boot-page 1.5s ease-in-out infinite; }
+      .boot-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; width: 26px; height: 34px; padding: 6px 5px; border-radius: 3px; background: #fff; border: 1px solid hsl(34 22% 86%); box-shadow: 0 1px 2px hsl(24 30% 15% / 0.1); animation: boot-page 1.5s ease-in-out infinite; }
       html.dark .boot-page { background: hsl(0 0% 94%); border-color: transparent; }
       .boot-page:nth-child(2) { animation-delay: 0.18s; }
       .boot-page:nth-child(3) { animation-delay: 0.36s; }
-      .boot-page span { display: block; height: 2px; border-radius: 2px; background: hsl(216 16% 84%); }
-      .boot-page span:first-child { width: 60%; background: hsl(0 100% 24%); }
-      .boot-caption { min-height: 18px; font-size: 13px; color: hsl(218 11% 41%); }
-      html.dark .boot-caption { color: hsl(216 11% 64%); }
+      .boot-page span { display: block; height: 2px; border-radius: 2px; background: hsl(32 18% 80%); }
+      .boot-page span:first-child { width: 60%; background: hsl(25 52% 28%); }
+      .boot-caption { min-height: 18px; font-size: 13px; color: hsl(28 10% 38%); }
+      html.dark .boot-caption { color: hsl(34 10% 64%); }
       @keyframes boot-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
       @keyframes boot-glow { 0%, 100% { opacity: 0.45; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.1); } }
       @keyframes boot-page { 0%, 100% { transform: translateY(0); opacity: 0.55; } 40% { transform: translateY(-9px); opacity: 1; } }
