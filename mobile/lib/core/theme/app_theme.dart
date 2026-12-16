@@ -96,7 +96,7 @@ class AppTheme {
     final accentHue = HSLColor.fromColor(primary).hue;
     final primarySoft = isDark ? hsl(accentHue, 30, 16) : hsl(accentHue, 38, 94);
     final primaryStrong = isDark ? hsl(accentHue, 70, 72) : HSLColor.fromColor(primary).withLightness(.22).toColor();
-    final onPrimary = isDark ? hsl(222, 24, 8) : Colors.white;
+    final onPrimary = isDark ? hsl(24, 30, 9) : Colors.white;
 
     final scheme = ColorScheme(
       brightness: brightness,
