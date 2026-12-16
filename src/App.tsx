@@ -21,6 +21,7 @@ import ExerciseDetail from "./pages/ExerciseDetail";
 import Explore from "./pages/Explore";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import VerifyEmail from "./pages/VerifyEmail";
 import Profile from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
@@ -116,6 +117,7 @@ const App = () => {
                     <Route path="/profile/:id" element={<Profile />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
+                    <Route path="/verifier-email" element={<VerifyEmail />} />
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/terms" element={<Terms />} />

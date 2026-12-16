@@ -159,7 +159,9 @@ export default function Register() {
         toast.success('Profil complété. Bienvenue !');
       } else {
         await register(form.email.trim(), form.password, profile);
-        toast.success('Compte créé. Bienvenue !');
+        toast.success('Compte créé. Confirmez votre adresse email pour publier.');
+        navigate('/verifier-email');
+        return;
       }
       navigate('/');
     } catch (error) {

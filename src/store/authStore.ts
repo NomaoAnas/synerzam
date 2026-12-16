@@ -6,6 +6,7 @@ import {
   GoogleAuthProvider,
   signOut,
   onAuthStateChanged,
+  sendEmailVerification,
   User as FirebaseUser
 } from 'firebase/auth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
@@ -26,6 +27,11 @@ interface AuthState {
    * d'être considéré comme connecté.
    */
   profileRequired: boolean;
+  /**
+   * Faux tant qu'un compte créé par email n'a pas cliqué le lien de
+   * confirmation. Les comptes Google arrivent déjà vérifiés.
+   */
+  emailVerified: boolean;
   
   // Actions
   loginWithEmail: (email: string, password: string) => Promise<void>;
@@ -37,7 +43,14 @@ interface AuthState {
   cancelProfile: () => Promise<void>;
   setUser: (user: User | null) => void;
   initAuth: () => void;
+  /** Envoie (ou renvoie) le lien de confirmation à l'adresse du compte. */
+  sendVerificationEmail: () => Promise<void>;
+  /** Relit le compte auprès de Firebase : vrai si l'adresse est confirmée. */
+  refreshEmailVerification: () => Promise<boolean>;
 }
+
+/** Adresse où ramène le lien de confirmation. */
+const verificationSettings = () => ({ url: `${window.location.origin}/studio` });
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -47,6 +60,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
   error: null,
   profileRequired: false,
+  emailVerified: true,
 
   // Initialiser l'écoute de l'authentification
   initAuth: () => {
@@ -65,6 +79,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       try {
         // Récupérer les données utilisateur depuis Firestore
+        set({ emailVerified: firebaseUser.emailVerified });
         const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
 
         if (userDoc.exists()) {
@@ -113,6 +128,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ loading: true, error: null });
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      set({ emailVerified: userCredential.user.emailVerified });
       
       // Récupérer les données depuis Firestore
       const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
@@ -148,6 +164,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       });
       
       const result = await signInWithPopup(auth, provider);
+      set({ emailVerified: result.user.emailVerified });
       
       // Vérifier si l'utilisateur existe déjà dans Firestore
       const userDoc = await getDoc(doc(db, 'users', result.user.uid));
@@ -223,6 +240,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ loading: true, error: null });
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      set({ emailVerified: false });
+      // Lien de confirmation ; un échec d'envoi se rattrape depuis la page de vérification.
+      sendEmailVerification(userCredential.user, verificationSettings()).catch(() => undefined);
       
       const user: User = {
         id: userCredential.user.uid,
@@ -280,6 +300,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         isAuthenticated: false,
         profileRequired: false,
+        emailVerified: true,
         loading: false,
       });
     } catch (error) {
@@ -291,6 +312,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   cancelProfile: async () => {
     await signOut(auth);
     set({ firebaseUser: null, user: null, isAuthenticated: false, profileRequired: false, loading: false });
+  },
+
+  sendVerificationEmail: async () => {
+    const current = auth.currentUser;
+    if (!current) throw new Error('Aucun utilisateur connecté');
+    await sendEmailVerification(current, verificationSettings());
+  },
+
+  refreshEmailVerification: async () => {
+    const current = auth.currentUser;
+    if (!current) return false;
+    await current.reload();
+    // Jeton renouvelé : les règles de la base voient aussitôt l'adresse confirmée.
+    if (current.emailVerified) await current.getIdToken(true);
+    set({ emailVerified: current.emailVerified, firebaseUser: auth.currentUser });
+    return current.emailVerified;
   },
 
   // Définir l'utilisateur manuellement

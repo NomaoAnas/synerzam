@@ -2,7 +2,7 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 
 export function ProtectedRoute() {
-  const { user, loading } = useAuthStore();
+  const { user, loading, emailVerified } = useAuthStore();
 
   if (loading) {
     return (
@@ -14,6 +14,11 @@ export function ProtectedRoute() {
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  // Compte créé par email, adresse pas encore confirmée : pas de publication.
+  if (!emailVerified) {
+    return <Navigate to="/verifier-email" replace />;
   }
 
   return <Outlet />;
