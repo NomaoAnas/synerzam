@@ -6,6 +6,7 @@ import { libraryPath } from '@/lib/library';
 import { groupTotal, type DisciplineGroup } from '@/lib/disciplineGroups';
 import { cn } from '@/lib/utils';
 
+import { plural, t } from '@/i18n';
 interface DisciplineShelfProps {
   /** Déjà triées, de la mieux fournie à la moins fournie. */
   groups: DisciplineGroup[];
@@ -30,7 +31,6 @@ const FAN = [
   'rotate-6 group-hover:rotate-[10deg] group-hover:translate-x-1',
 ];
 
-const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
 
 /**
  * Tuiles des matières.
@@ -51,12 +51,12 @@ export const DisciplineShelf = ({ groups }: DisciplineShelfProps) => {
 
         const summary =
           [
-            courses && plural(courses, 'cours', 'cours'),
-            exercises && plural(exercises, 'exercice', 'exercices'),
-            exams && plural(exams, 'sujet', 'sujets'),
+            courses && plural(courses, '1 cours', '{{count}} cours'),
+            exercises && plural(exercises, '{{count}} exercice', '{{count}} exercices'),
+            exams && plural(exams, '{{count}} sujet', '{{count}} sujets'),
           ]
             .filter(Boolean)
-            .join(' · ') || 'Bientôt disponible';
+            .join(' · ') || t('Bientôt disponible');
 
         const pages = group.samples.slice(0, featured ? 3 : 2);
 

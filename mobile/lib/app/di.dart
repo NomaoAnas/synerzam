@@ -202,6 +202,8 @@ final registerProvider = Provider((ref) => Register(ref.watch(authRepositoryProv
 final completeProfileProvider = Provider((ref) => CompleteProfile(ref.watch(authRepositoryProvider)));
 final sendPasswordResetProvider = Provider((ref) => SendPasswordReset(ref.watch(authRepositoryProvider)));
 final signOutProvider = Provider((ref) => SignOut(ref.watch(authRepositoryProvider)));
+final sendEmailVerificationProvider = Provider((ref) => SendEmailVerification(ref.watch(authRepositoryProvider)));
+final refreshEmailVerificationProvider = Provider((ref) => RefreshEmailVerification(ref.watch(authRepositoryProvider)));
 final getUserProfileProvider = Provider((ref) => GetUserProfile(ref.watch(userRepositoryProvider)));
 final checkForUpdateProvider = Provider(
   (ref) => CheckForUpdate(ref.watch(releaseRepositoryProvider), installedBuild: AppConfig.buildNumber),

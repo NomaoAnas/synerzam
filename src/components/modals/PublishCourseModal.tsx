@@ -30,6 +30,7 @@ import { BookFields, EMPTY_BOOK, SharingRightsCheck, bookFromDraft, type BookDra
 import { usePublishDraft } from '@/hooks/usePublishDraft';
 import { clearDraft } from '@/lib/publishDraft';
 
+import { t } from '@/i18n';
 const courseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
   description: z.string().optional(),
@@ -43,25 +44,25 @@ const courseSchema = z.object({
 type CourseFormData = z.infer<typeof courseSchema>;
 
 const disciplines: { value: Discipline; label: string }[] = [
-  { value: 'mathematique', label: 'Mathématique' },
-  { value: 'chimie', label: 'Chimie' },
-  { value: 'physique', label: 'Physique' },
-  { value: 'biologie', label: 'Biologie' },
-  { value: 'histoire', label: 'Histoire' },
-  { value: 'geographie', label: 'Géographie' },
-  { value: 'francais', label: 'Français' },
-  { value: 'anglais', label: 'Anglais' },
-  { value: 'philosophie', label: 'Philosophie' },
-  { value: 'informatique', label: 'Informatique' },
-  { value: 'autre', label: 'Autre' },
+  { value: 'mathematique', get label() { return t('Mathématique'); } },
+  { value: 'chimie', get label() { return t('Chimie'); } },
+  { value: 'physique', get label() { return t('Physique'); } },
+  { value: 'biologie', get label() { return t('Biologie'); } },
+  { value: 'histoire', get label() { return t('Histoire'); } },
+  { value: 'geographie', get label() { return t('Géographie'); } },
+  { value: 'francais', get label() { return t('Français'); } },
+  { value: 'anglais', get label() { return t('Anglais'); } },
+  { value: 'philosophie', get label() { return t('Philosophie'); } },
+  { value: 'informatique', get label() { return t('Informatique'); } },
+  { value: 'autre', get label() { return t('Autre'); } },
 ];
 
 const fileTypes: { value: FileType; label: string }[] = [
-  { value: 'pdf', label: 'PDF' },
-  { value: 'document', label: 'Document' },
-  { value: 'image', label: 'Image' },
-  { value: 'audio', label: 'Audio' },
-  { value: 'link', label: 'Lien externe' },
+  { value: 'pdf', get label() { return t('PDF'); } },
+  { value: 'document', get label() { return t('Document'); } },
+  { value: 'image', get label() { return t('Image'); } },
+  { value: 'audio', get label() { return t('Audio'); } },
+  { value: 'link', get label() { return t('Lien externe'); } },
 ];
 
 interface PublishCourseModalProps {
@@ -125,7 +126,7 @@ export function PublishCourseModal({
   useEffect(() => {
     if (visibility === 'private' && !invitationCode) {
       generateInvitationCode();
-      toast.info('Code d\'invitation généré automatiquement');
+      toast.info(t('Code d\'invitation généré automatiquement'));
     }
   }, [visibility]);
 
@@ -218,7 +219,7 @@ export function PublishCourseModal({
         setYoutubeLinks((prev) => [...prev, youtubeInput.trim()]);
         setYoutubeInput('');
       } else {
-        toast.error('URL YouTube invalide');
+        toast.error(t('URL YouTube invalide'));
       }
     }
   };
@@ -260,17 +261,17 @@ export function PublishCourseModal({
 
   const onSubmit = async (data: CourseFormData) => {
     if (!user) {
-      toast.error('Vous devez être connecté');
+      toast.error(t('Vous devez être connecté'));
       return;
     }
 
     if (mediaFiles.length === 0 && externalLinks.length === 0 && youtubeLinks.length === 0) {
-      toast.error('Veuillez ajouter au moins un fichier, lien ou vidéo YouTube');
+      toast.error(t('Veuillez ajouter au moins un fichier, lien ou vidéo YouTube'));
       return;
     }
 
     if (isBookMode && needsSharingRights('book') && !rightsConfirmed) {
-      toast.error("Pour partager cet ouvrage, confirmez que vous en avez le droit");
+      toast.error(t('Pour partager cet ouvrage, confirmez que vous en avez le droit'));
       return;
     }
 
@@ -371,12 +372,12 @@ export function PublishCourseModal({
         user.avatar
       );
 
-      toast.success(isBookMode ? 'Ouvrage partagé' : 'Cours publié avec succès !');
+      toast.success(isBookMode ? t('Ouvrage partagé') : t('Cours publié avec succès !'));
       handleClose();
       onSuccess?.();
     } catch (error) {
       console.error('Error publishing course:', error);
-      toast.error(isBookMode ? "Erreur lors de l'ajout de l'ouvrage" : 'Erreur lors de la publication du cours');
+      toast.error(isBookMode ? t('Erreur lors de l\'ajout de l\'ouvrage') : t('Erreur lors de la publication du cours'));
     } finally {
       setIsSubmitting(false);
       setIsUploading(false);
@@ -400,9 +401,9 @@ export function PublishCourseModal({
         onInteractOutside={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{isBookMode ? 'Ajouter un ouvrage' : 'Publier un cours'}</DialogTitle>
+          <DialogTitle>{isBookMode ? t('Ajouter un ouvrage') : t('Publier un cours')}</DialogTitle>
           <DialogDescription>
-            Étape {currentStep} sur 3
+            {t('Étape {{currentStep}} sur 3', { currentStep })}
           </DialogDescription>
         </DialogHeader>
 
@@ -411,14 +412,14 @@ export function PublishCourseModal({
           {currentStep === 1 && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="title">{isBookMode ? "Titre de l'ouvrage *" : 'Titre du cours *'}</Label>
+                <Label htmlFor="title">{isBookMode ? t('Titre de l\'ouvrage *') : t('Titre du cours *')}</Label>
                 <Input
                   id="title"
                   {...register('title')}
                   placeholder={
                     isBookMode
-                      ? 'Ex : Les Misérables, Dictionnaire bilingue, Lettre de motivation'
-                      : "Ex: Introduction à l'algèbre"
+                      ? t('Ex : Les Misérables, Dictionnaire bilingue, Lettre de motivation')
+                      : t('Ex: Introduction à l\'algèbre')
                   }
                 />
                 {errors.title && (
@@ -427,14 +428,14 @@ export function PublishCourseModal({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Description (optionnel)</Label>
+                <Label htmlFor="description">{t('Description (optionnel)')}</Label>
                 <Textarea
                   id="description"
                   {...register('description')}
                   placeholder={
                     isBookMode
-                      ? 'Ce que contient cet ouvrage, à qui il peut servir…'
-                      : 'Décrivez le contenu de votre cours...'
+                      ? t('Ce que contient cet ouvrage, à qui il peut servir…')
+                      : t('Décrivez le contenu de votre cours...')
                   }
                   rows={4}
                 />
@@ -447,10 +448,10 @@ export function PublishCourseModal({
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="discipline">Discipline *</Label>
+                  <Label htmlFor="discipline">{t('Discipline *')}</Label>
                   <Select onValueChange={(value) => setValue('discipline', value)} value={discipline}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Sélectionner" />
+                      <SelectValue placeholder={t('Sélectionner')} />
                     </SelectTrigger>
                     <SelectContent>
                       {disciplines.map((d) => (
@@ -466,10 +467,10 @@ export function PublishCourseModal({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="typeFile">Type de fichier *</Label>
+                  <Label htmlFor="typeFile">{t('Type de fichier *')}</Label>
                   <Select onValueChange={(value) => setValue('typeFile', value)} value={typeFile}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Sélectionner" />
+                      <SelectValue placeholder={t('Sélectionner')} />
                     </SelectTrigger>
                     <SelectContent>
                       {fileTypes.map((type) => (
@@ -491,9 +492,9 @@ export function PublishCourseModal({
           {currentStep === 2 && (
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label className="text-lg font-semibold">Ajoutez vos médias</Label>
+                <Label className="text-lg font-semibold">{t('Ajoutez vos médias')}</Label>
                 <p className="text-sm text-muted-foreground">
-                  Vous pouvez ajouter des fichiers, des liens externes ou des vidéos YouTube
+                  {t('Vous pouvez ajouter des fichiers, des liens externes ou des vidéos YouTube')}
                 </p>
               </div>
 
@@ -501,7 +502,7 @@ export function PublishCourseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Upload className="h-4 w-4" />
-                  Fichiers locaux
+                  {t('Fichiers locaux')}
                 </Label>
                 <div className="border-2 border-dashed rounded-lg p-6 text-center">
                   <Input
@@ -515,10 +516,10 @@ export function PublishCourseModal({
                   <label htmlFor="mediaFiles" className="cursor-pointer">
                     <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
-                      Cliquez pour ajouter des fichiers
+                      {t('Cliquez pour ajouter des fichiers')}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      PDF, images, audio, documents… Les vidéos se partagent par un lien YouTube.
+                      {t('PDF, images, audio, documents… Les vidéos se partagent par un lien YouTube.')}
                     </p>
                   </label>
                 </div>
@@ -546,7 +547,7 @@ export function PublishCourseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <LinkIcon className="h-4 w-4" />
-                  Liens externes
+                  {t('Liens externes')}
                 </Label>
                 <div className="flex gap-2">
                   <Input
@@ -556,11 +557,11 @@ export function PublishCourseModal({
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addExternalLink())}
                   />
                   <Button type="button" onClick={addExternalLink} size="sm">
-                    Ajouter
+                    {t('Ajouter')}
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Google Drive, Dropbox, OneDrive, etc.
+                  {t('Google Drive, Dropbox, OneDrive, etc.')}
                 </p>
 
                 {externalLinks.length > 0 && (
@@ -584,7 +585,7 @@ export function PublishCourseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Youtube className="h-4 w-4" />
-                  Vidéos YouTube
+                  {t('Vidéos YouTube')}
                 </Label>
                 <div className="flex gap-2">
                   <Input
@@ -594,11 +595,11 @@ export function PublishCourseModal({
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addYoutubeLink())}
                   />
                   <Button type="button" onClick={addYoutubeLink} size="sm">
-                    Ajouter
+                    {t('Ajouter')}
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Formats acceptés: youtube.com/watch?v=... ou youtu.be/...
+                  {t('Formats acceptés: youtube.com/watch?v=... ou youtu.be/...')}
                 </p>
 
                 {youtubeLinks.length > 0 && (
@@ -608,7 +609,7 @@ export function PublishCourseModal({
                         <div className="flex items-center justify-between p-3 border rounded-lg bg-destructive/10 dark:bg-destructive/15">
                           <div className="flex items-center gap-2 flex-1 min-w-0">
                             <Youtube className="h-4 w-4 flex-shrink-0 text-destructive" />
-                            <span className="text-sm">Vidéo YouTube {index + 1}</span>
+                            <span className="text-sm">{t('Vidéo YouTube {{value}}', { value: index + 1 })}</span>
                           </div>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeYoutubeLink(index)}>
                             <X className="h-4 w-4" />
@@ -619,7 +620,7 @@ export function PublishCourseModal({
                             src={link}
                             className="w-full h-full"
                             allowFullScreen
-                            title={`YouTube video ${index + 1}`}
+                            title={t('YouTube video {{value}}', { value: index + 1 })}
                           />
                         </div>
                       </div>
@@ -630,7 +631,7 @@ export function PublishCourseModal({
 
               {/* Image principale */}
               <div className="space-y-2">
-                <Label>Image principale (optionnel)</Label>
+                <Label>{t('Image principale (optionnel)')}</Label>
                 <div className="border-2 border-dashed rounded-lg p-4">
                   <Input
                     type="file"
@@ -642,7 +643,7 @@ export function PublishCourseModal({
                   {!mainImage ? (
                     <label htmlFor="mainImage" className="cursor-pointer block text-center">
                       <ImageIcon className="h-6 w-6 mx-auto mb-1 text-muted-foreground" />
-                      <p className="text-sm text-muted-foreground">Ajouter une image de couverture</p>
+                      <p className="text-sm text-muted-foreground">{t('Ajouter une image de couverture')}</p>
                     </label>
                   ) : (
                     <div className="flex items-center justify-between">
@@ -659,7 +660,7 @@ export function PublishCourseModal({
               {(mediaFiles.length > 0 || externalLinks.length > 0 || youtubeLinks.length > 0) && (
                 <Alert>
                   <AlertDescription>
-                    Total: {mediaFiles.length + externalLinks.length + youtubeLinks.length} média(s) ajouté(s)
+                    {t('Total: {{value}} média(s) ajouté(s)', { value: mediaFiles.length + externalLinks.length + youtubeLinks.length })}
                   </AlertDescription>
                 </Alert>
               )}
@@ -667,8 +668,8 @@ export function PublishCourseModal({
               {/* Paramètres de visibilité et téléchargement */}
               <div className="space-y-4 pt-6 border-t">
                 <div className="space-y-4">
-                  <Label>Diffusion</Label>
-                  <div role="radiogroup" aria-label="Diffusion" className="grid gap-2">
+                  <Label>{t('Diffusion')}</Label>
+                  <div role="radiogroup" aria-label={t('Diffusion')} className="grid gap-2">
                     {VISIBILITY_OPTIONS.map((option) => (
                       <label
                         key={option.value}
@@ -692,21 +693,21 @@ export function PublishCourseModal({
 
                   {visibility === 'private' && (
                     <div className="space-y-2">
-                      <Label htmlFor="invitationCode">Code d'invitation</Label>
+                      <Label htmlFor="invitationCode">{t('Code d\'invitation')}</Label>
                       <div className="flex gap-2">
                         <Input
                           id="invitationCode"
                           {...register('invitationCode')}
-                          placeholder="Ex: ABC12345"
+                          placeholder={t('Ex: ABC12345')}
                           className="flex-1"
                         />
                         <Button type="button" variant="outline" onClick={generateInvitationCode}>
-                          Générer
+                          {t('Générer')}
                         </Button>
                       </div>
                       <Alert>
                         <AlertDescription>
-                          Ce code sera nécessaire pour accéder à ce document
+                          {t('Ce code sera nécessaire pour accéder à ce document')}
                         </AlertDescription>
                       </Alert>
                     </div>
@@ -720,7 +721,7 @@ export function PublishCourseModal({
                     checked={watch('isDownloadable')}
                     onCheckedChange={(checked) => setValue('isDownloadable', checked)}
                   />
-                  <Label className="font-normal">Autoriser le téléchargement</Label>
+                  <Label className="font-normal">{t('Autoriser le téléchargement')}</Label>
                 </div>
               </div>
             </div>
@@ -731,8 +732,8 @@ export function PublishCourseModal({
             <div className="space-y-4">
               <div className="text-center py-8">
                 <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
-                <p className="text-lg font-medium mb-2">Publication en cours...</p>
-                <p className="text-sm text-muted-foreground">Veuillez patienter pendant l'upload des fichiers</p>
+                <p className="text-lg font-medium mb-2">{t('Publication en cours...')}</p>
+                <p className="text-sm text-muted-foreground">{t('Veuillez patienter pendant l\'upload des fichiers')}</p>
               </div>
 
               {isUploading && Object.keys(uploadProgress).length > 0 && (
@@ -740,7 +741,7 @@ export function PublishCourseModal({
                   {Object.entries(uploadProgress).map(([index, progress]) => (
                     <div key={index} className="space-y-1">
                       <div className="flex justify-between text-sm">
-                        <span>Fichier {parseInt(index) + 1}</span>
+                        <span>{t('Fichier {{value}}', { value: parseInt(index) + 1 })}</span>
                         <span>{progress}%</span>
                       </div>
                       <Progress value={progress} />
@@ -761,7 +762,7 @@ export function PublishCourseModal({
                 disabled={isSubmitting}
               >
                 <ChevronLeft className="h-4 w-4 mr-2" />
-                Précédent
+                {t('Précédent')}
               </Button>
             )}
             
@@ -777,7 +778,7 @@ export function PublishCourseModal({
                 disabled={currentStep === 1 && !canGoToStep2()}
                 className="ml-auto bg-primary hover:bg-primary/90"
               >
-                Suivant
+                {t('Suivant')}
                 <ChevronRight className="h-4 w-4 ml-2" />
               </Button>
             ) : currentStep === 2 ? (
@@ -790,10 +791,10 @@ export function PublishCourseModal({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Publication...
+                    {t('Publication...')}
                   </>
                 ) : (
-                  isBookMode ? "Partager l'ouvrage" : 'Publier le cours'
+                  isBookMode ? t('Partager l\'ouvrage') : t('Publier le cours')
                 )}
               </Button>
             ) : null}

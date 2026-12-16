@@ -1,7 +1,7 @@
 import { ReactNode } from 'react';
 import { Check } from 'lucide-react';
-import { DocumentWall } from '@/components/auth/DocumentWall';
 
+import { t } from '@/i18n';
 interface AuthLayoutProps {
   title: string;
   description?: string;
@@ -20,8 +20,8 @@ const PROMISES = [
  * Gabarit des pages de connexion et d'inscription.
  *
  * Le formulaire à gauche, sur fond blanc comme le reste du site. À droite, le
- * fonds lui-même : un mur de vraies pages qui défilent, avec en surimpression
- * ce que le compte apporte.
+ * une photo fixe de salle de lecture (Unsplash, licence libre), avec en
+ * surimpression ce que le compte apporte.
  */
 export const AuthLayout = ({ title, description, children, footer }: AuthLayoutProps) => (
   <div className="grid min-h-[calc(100vh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
@@ -38,18 +38,25 @@ export const AuthLayout = ({ title, description, children, footer }: AuthLayoutP
       </div>
     </div>
 
-    <aside className="relative hidden overflow-hidden bg-surface lg:block" aria-label="Ce que propose SynerZam">
-      <DocumentWall />
+    <aside className="relative hidden overflow-hidden bg-surface lg:block" aria-label={t('Ce que propose SynerZam')}>
+      {/* Photo fixe : une salle de lecture où l'on travaille, rien qui bouge. */}
+      <img
+        src="/images/connexion-bibliotheque.webp"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover object-[50%_65%]"
+        decoding="async"
+      />
+      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-transparent" />
 
       <div className="absolute inset-x-10 bottom-10 rounded-2xl border border-border bg-background/90 p-6 shadow-warm-lg backdrop-blur-md">
-        <p className="text-xl font-bold leading-snug">La bibliothèque de ceux qui apprennent.</p>
+        <p className="text-xl font-bold leading-snug">{t('La bibliothèque de ceux qui apprennent.')}</p>
         <ul className="mt-4 space-y-2">
           {PROMISES.map((text) => (
             <li key={text} className="flex items-start gap-2.5 text-sm text-muted-foreground">
               <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
                 <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden />
               </span>
-              {text}
+              {t(text)}
             </li>
           ))}
         </ul>

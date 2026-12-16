@@ -381,6 +381,11 @@ class _DocumentBody extends ConsumerWidget {
     final tint = document.discipline.colorFor(Theme.of(context).brightness);
     final library = ref.watch(libraryProvider).value;
     final similar = library == null ? const <LibraryDocument>[] : similarDocuments(library, document);
+    // Les documents publics de la même personne, comme la colonne « Partagé par » du site.
+    final byAuthor = library == null || document.author.id.isEmpty
+        ? const <LibraryDocument>[]
+        : library.where((other) => other.author.id == document.author.id).toList();
+    final otherByAuthor = byAuthor.where((other) => other.id != document.id).take(10).toList();
     final stats = ref.watch(libraryStatsProvider).value ?? const {};
     final exam = document.exam;
 
@@ -427,7 +432,7 @@ class _DocumentBody extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 20),
-        _AuthorRow(document: document),
+        _AuthorRow(document: document, sharedCount: byAuthor.length),
         const SizedBox(height: 8),
         _StatsRow(document: document),
         if (canSaveOffline(document)) _OfflineCard(document: document),
@@ -492,6 +497,15 @@ class _DocumentBody extends ConsumerWidget {
             title: document.isExam ? 'Corrigé' : 'Correction',
             child: _CorrectionBlock(document: document, onOpen: onOpen),
           ),
+        if (otherByAuthor.isNotEmpty) ...[
+          const SizedBox(height: 32),
+          SectionHeader(
+            title: 'Du même auteur',
+            actionLabel: 'Voir le profil',
+            onAction: () => context.push(Routes.author(document.author.id)),
+          ),
+          DocumentShelf(documents: otherByAuthor, stats: stats, cardWidth: 128),
+        ],
         if (similar.isNotEmpty) ...[
           const SizedBox(height: 32),
           SectionHeader(
@@ -617,10 +631,14 @@ class _OfflineCard extends ConsumerWidget {
   }
 }
 
+/// La personne qui a partagé le document : une carte, comme sur le site.
 class _AuthorRow extends StatelessWidget {
-  const _AuthorRow({required this.document});
+  const _AuthorRow({required this.document, required this.sharedCount});
 
   final LibraryDocument document;
+
+  /// Ses documents publics, celui-ci compris ; 0 tant que le fonds n'est pas chargé.
+  final int sharedCount;
 
   @override
   Widget build(BuildContext context) {
@@ -630,10 +648,12 @@ class _AuthorRow extends StatelessWidget {
       onTap: author.id.isEmpty ? null : () => context.push(Routes.author(author.id)),
       scale: .98,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        child: Row(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+        child: Panel(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          child: Row(
           children: [
-            InitialsAvatar(initials: initialsOf(author.name), size: 38, imageUrl: author.avatarUrl),
+            InitialsAvatar(initials: initialsOf(author.name), size: 42, imageUrl: author.avatarUrl),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -641,7 +661,11 @@ class _AuthorRow extends StatelessWidget {
                 children: [
                   Text(author.name, style: context.text.titleSmall),
                   Text(
-                    'Publié ${formatRelativeDate(document.publishedAt)}',
+                    [
+                      if (sharedCount > 0) plural(sharedCount, 'document partagé', 'documents partagés'),
+                      'publié ${formatRelativeDate(document.publishedAt)}',
+                    ].join(' · '),
+                    maxLines: 2,
                     style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                   ),
                 ],
@@ -649,6 +673,7 @@ class _AuthorRow extends StatelessWidget {
             ),
             if (author.id.isNotEmpty) Icon(Icons.chevron_right_rounded, color: colors.mutedForeground),
           ],
+        ),
         ),
       ),
     );

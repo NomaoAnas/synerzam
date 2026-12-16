@@ -29,6 +29,7 @@ import { EXAM_SESSIONS, EXAM_TYPES, examYears } from '@/lib/exams';
 import { usePublishDraft } from '@/hooks/usePublishDraft';
 import { clearDraft } from '@/lib/publishDraft';
 
+import { t } from '@/i18n';
 const exerciseSchema = z.object({
   title: z.string().min(3, 'Le titre doit contenir au moins 3 caractères'),
   description: z.string().optional(),
@@ -45,25 +46,25 @@ const exerciseSchema = z.object({
 type ExerciseFormData = z.infer<typeof exerciseSchema>;
 
 const disciplines: { value: Discipline; label: string }[] = [
-  { value: 'mathematique', label: 'Mathématique' },
-  { value: 'chimie', label: 'Chimie' },
-  { value: 'physique', label: 'Physique' },
-  { value: 'biologie', label: 'Biologie' },
-  { value: 'histoire', label: 'Histoire' },
-  { value: 'geographie', label: 'Géographie' },
-  { value: 'francais', label: 'Français' },
-  { value: 'anglais', label: 'Anglais' },
-  { value: 'philosophie', label: 'Philosophie' },
-  { value: 'informatique', label: 'Informatique' },
-  { value: 'autre', label: 'Autre' },
+  { value: 'mathematique', get label() { return t('Mathématique'); } },
+  { value: 'chimie', get label() { return t('Chimie'); } },
+  { value: 'physique', get label() { return t('Physique'); } },
+  { value: 'biologie', get label() { return t('Biologie'); } },
+  { value: 'histoire', get label() { return t('Histoire'); } },
+  { value: 'geographie', get label() { return t('Géographie'); } },
+  { value: 'francais', get label() { return t('Français'); } },
+  { value: 'anglais', get label() { return t('Anglais'); } },
+  { value: 'philosophie', get label() { return t('Philosophie'); } },
+  { value: 'informatique', get label() { return t('Informatique'); } },
+  { value: 'autre', get label() { return t('Autre'); } },
 ];
 
 const fileTypes: { value: FileType; label: string }[] = [
-  { value: 'pdf', label: 'PDF' },
-  { value: 'document', label: 'Document' },
-  { value: 'image', label: 'Image' },
-  { value: 'audio', label: 'Audio' },
-  { value: 'link', label: 'Lien externe' },
+  { value: 'pdf', get label() { return t('PDF'); } },
+  { value: 'document', get label() { return t('Document'); } },
+  { value: 'image', get label() { return t('Image'); } },
+  { value: 'audio', get label() { return t('Audio'); } },
+  { value: 'link', get label() { return t('Lien externe'); } },
 ];
 
 interface PublishExerciseModalProps {
@@ -133,7 +134,7 @@ export function PublishExerciseModal({
   useEffect(() => {
     if (visibility === 'private' && !invitationCode) {
       generateInvitationCode();
-      toast.info('Code d\'invitation généré automatiquement');
+      toast.info(t('Code d\'invitation généré automatiquement'));
     }
   }, [visibility]);
 
@@ -271,7 +272,7 @@ export function PublishExerciseModal({
         setYoutubeLinks((prev) => [...prev, youtubeInput.trim()]);
         setYoutubeInput('');
       } else {
-        toast.error('URL YouTube invalide');
+        toast.error(t('URL YouTube invalide'));
       }
     }
   };
@@ -299,7 +300,7 @@ export function PublishExerciseModal({
         setCorrectionYoutubeLinks((prev) => [...prev, correctionYoutubeInput.trim()]);
         setCorrectionYoutubeInput('');
       } else {
-        toast.error('URL YouTube invalide');
+        toast.error(t('URL YouTube invalide'));
       }
     }
   };
@@ -322,17 +323,17 @@ export function PublishExerciseModal({
 
   const onSubmit = async (data: ExerciseFormData) => {
     if (!user) {
-      toast.error('Vous devez être connecté');
+      toast.error(t('Vous devez être connecté'));
       return;
     }
 
     if (exerciseFiles.length === 0 && externalLinks.length === 0 && youtubeLinks.length === 0) {
-      toast.error('Veuillez ajouter au moins un fichier, lien ou vidéo pour l\'exercice');
+      toast.error(t('Veuillez ajouter au moins un fichier, lien ou vidéo pour l\'exercice'));
       return;
     }
 
     if (data.hasCorrection && correctionFiles.length === 0 && correctionExternalLinks.length === 0 && correctionYoutubeLinks.length === 0) {
-      toast.error('Veuillez ajouter au moins un fichier, lien ou vidéo pour la correction');
+      toast.error(t('Veuillez ajouter au moins un fichier, lien ou vidéo pour la correction'));
       return;
     }
 
@@ -480,8 +481,8 @@ export function PublishExerciseModal({
         });
 
         const correctionData = {
-          title: data.correctionTitle || `${isExamMode ? 'Corrigé' : 'Correction'} - ${data.title}`,
-          description: data.correctionDescription || (isExamMode ? 'Corrigé du sujet' : "Correction de l'exercice"),
+          title: data.correctionTitle || `${isExamMode ? t('Corrigé') : t('Correction')} - ${data.title}`,
+          description: data.correctionDescription || (isExamMode ? t('Corrigé du sujet') : t("Correction de l'exercice")),
           visibility: correctionVisibilityFor(),
           discipline: data.discipline as Discipline,
           typeFile: data.typeFile as FileType,
@@ -496,12 +497,12 @@ export function PublishExerciseModal({
       }
 
       setIsUploading(false);
-      toast.success(isExamMode ? 'Sujet publié' : 'Exercice publié');
+      toast.success(isExamMode ? t('Sujet publié') : t('Exercice publié'));
       handleClose();
       onSuccess?.();
     } catch (error) {
       console.error('Error publishing exercise:', error);
-      toast.error(isExamMode ? 'La publication du sujet a échoué' : "La publication de l'exercice a échoué");
+      toast.error(isExamMode ? t('La publication du sujet a échoué') : t('La publication de l\'exercice a échoué'));
     } finally {
       setIsSubmitting(false);
       setIsUploading(false);
@@ -527,9 +528,9 @@ export function PublishExerciseModal({
         onInteractOutside={(event) => event.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>{isExamMode ? 'Publier un sujet' : 'Publier un exercice'}</DialogTitle>
+          <DialogTitle>{isExamMode ? t('Publier un sujet') : t('Publier un exercice')}</DialogTitle>
           <DialogDescription>
-            Étape {currentStep} sur {hasCorrection ? 4 : 3}
+            {t('Étape {{currentStep}} sur {{value}}', { currentStep, value: hasCorrection ? 4 : 3 })}
           </DialogDescription>
         </DialogHeader>
 
@@ -540,10 +541,10 @@ export function PublishExerciseModal({
               {isExamMode && (
                 <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
                   <div className="space-y-2">
-                    <Label htmlFor="examType">Épreuve *</Label>
+                    <Label htmlFor="examType">{t('Épreuve *')}</Label>
                     <Select value={examType} onValueChange={(value) => setExamType(value as ExamType)}>
                       <SelectTrigger id="examType">
-                        <SelectValue placeholder="Bac, concours…" />
+                        <SelectValue placeholder={t('Bac, concours…')} />
                       </SelectTrigger>
                       <SelectContent>
                         {EXAM_TYPES.map((type) => (
@@ -555,10 +556,10 @@ export function PublishExerciseModal({
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="examYear">Année *</Label>
+                    <Label htmlFor="examYear">{t('Année *')}</Label>
                     <Select value={examYear} onValueChange={setExamYear}>
                       <SelectTrigger id="examYear">
-                        <SelectValue placeholder="Année de l'épreuve" />
+                        <SelectValue placeholder={t('Année de l\'épreuve')} />
                       </SelectTrigger>
                       <SelectContent>
                         {examYears().map((year) => (
@@ -570,38 +571,38 @@ export function PublishExerciseModal({
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="examSession">Session</Label>
+                    <Label htmlFor="examSession">{t('Session')}</Label>
                     <Select value={examSession} onValueChange={setExamSession}>
                       <SelectTrigger id="examSession">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Non précisée</SelectItem>
+                        <SelectItem value="none">{t('Non précisée')}</SelectItem>
                         {EXAM_SESSIONS.map((session) => (
                           <SelectItem key={session} value={session}>
-                            {session}
+                            {t(session)}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="examTrack">Section ou série</Label>
+                    <Label htmlFor="examTrack">{t('Section ou série')}</Label>
                     <Input
                       id="examTrack"
                       value={examTrack}
                       onChange={(event) => setExamTrack(event.target.value)}
-                      placeholder="Ex : Sciences expérimentales"
+                      placeholder={t('Ex : Sciences expérimentales')}
                     />
                   </div>
                 </div>
               )}
               <div className="space-y-2">
-                <Label htmlFor="title">{isExamMode ? 'Titre du sujet *' : "Titre de l'exercice *"}</Label>
+                <Label htmlFor="title">{isExamMode ? t('Titre du sujet *') : t('Titre de l\'exercice *')}</Label>
                 <Input
                   id="title"
                   {...register('title')}
-                  placeholder={isExamMode ? 'Ex : Bac 2024 – Mathématiques, section Sciences expérimentales' : 'Ex : Équations du second degré'}
+                  placeholder={isExamMode ? t('Ex : Bac 2024 – Mathématiques, section Sciences expérimentales') : t('Ex : Équations du second degré')}
                 />
                 {errors.title && (
                   <p className="text-sm text-destructive">{errors.title.message}</p>
@@ -609,11 +610,11 @@ export function PublishExerciseModal({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Description (optionnel)</Label>
+                <Label htmlFor="description">{t('Description (optionnel)')}</Label>
                 <Textarea
                   id="description"
                   {...register('description')}
-                  placeholder="Décrivez le contenu de votre exercice..."
+                  placeholder={t('Décrivez le contenu de votre exercice...')}
                   rows={4}
                 />
                 {errors.description && (
@@ -623,10 +624,10 @@ export function PublishExerciseModal({
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="discipline">Discipline *</Label>
+                  <Label htmlFor="discipline">{t('Discipline *')}</Label>
                   <Select onValueChange={(value) => setValue('discipline', value)} value={discipline}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Sélectionner" />
+                      <SelectValue placeholder={t('Sélectionner')} />
                     </SelectTrigger>
                     <SelectContent>
                       {disciplines.map((d) => (
@@ -642,10 +643,10 @@ export function PublishExerciseModal({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="typeFile">Type de fichier *</Label>
+                  <Label htmlFor="typeFile">{t('Type de fichier *')}</Label>
                   <Select onValueChange={(value) => setValue('typeFile', value)} value={typeFile}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Sélectionner" />
+                      <SelectValue placeholder={t('Sélectionner')} />
                     </SelectTrigger>
                     <SelectContent>
                       {fileTypes.map((type) => (
@@ -666,7 +667,7 @@ export function PublishExerciseModal({
                   checked={hasCorrection}
                   onCheckedChange={(checked) => setValue('hasCorrection', checked)}
                 />
-                <Label className="font-normal">{isExamMode ? 'Ajouter le corrigé' : 'Ajouter une correction'}</Label>
+                <Label className="font-normal">{isExamMode ? t('Ajouter le corrigé') : t('Ajouter une correction')}</Label>
               </div>
             </div>
           )}
@@ -675,9 +676,9 @@ export function PublishExerciseModal({
           {currentStep === 2 && (
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label className="text-lg font-semibold">Ajoutez vos médias pour l'exercice</Label>
+                <Label className="text-lg font-semibold">{t('Ajoutez vos médias pour l\'exercice')}</Label>
                 <p className="text-sm text-muted-foreground">
-                  Fichiers, liens externes ou vidéos YouTube
+                  {t('Fichiers, liens externes ou vidéos YouTube')}
                 </p>
               </div>
 
@@ -685,7 +686,7 @@ export function PublishExerciseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Upload className="h-4 w-4" />
-                  Fichiers locaux
+                  {t('Fichiers locaux')}
                 </Label>
                 <div className="border-2 border-dashed rounded-lg p-6 text-center">
                   <Input
@@ -699,7 +700,7 @@ export function PublishExerciseModal({
                   <label htmlFor="exerciseFiles" className="cursor-pointer">
                     <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
-                      Cliquez pour ajouter des fichiers
+                      {t('Cliquez pour ajouter des fichiers')}
                     </p>
                   </label>
                 </div>
@@ -727,7 +728,7 @@ export function PublishExerciseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <LinkIcon className="h-4 w-4" />
-                  Liens externes
+                  {t('Liens externes')}
                 </Label>
                 <div className="flex gap-2">
                   <Input
@@ -737,7 +738,7 @@ export function PublishExerciseModal({
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addExternalLink())}
                   />
                   <Button type="button" onClick={addExternalLink} size="sm">
-                    Ajouter
+                    {t('Ajouter')}
                   </Button>
                 </div>
 
@@ -762,7 +763,7 @@ export function PublishExerciseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Youtube className="h-4 w-4" />
-                  Vidéos YouTube
+                  {t('Vidéos YouTube')}
                 </Label>
                 <div className="flex gap-2">
                   <Input
@@ -772,7 +773,7 @@ export function PublishExerciseModal({
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addYoutubeLink())}
                   />
                   <Button type="button" onClick={addYoutubeLink} size="sm">
-                    Ajouter
+                    {t('Ajouter')}
                   </Button>
                 </div>
 
@@ -783,7 +784,7 @@ export function PublishExerciseModal({
                         <div className="flex items-center justify-between p-3 border rounded-lg bg-destructive/10 dark:bg-destructive/15">
                           <div className="flex items-center gap-2">
                             <Youtube className="h-4 w-4 text-destructive" />
-                            <span className="text-sm">Vidéo YouTube {index + 1}</span>
+                            <span className="text-sm">{t('Vidéo YouTube {{value}}', { value: index + 1 })}</span>
                           </div>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeYoutubeLink(index)}>
                             <X className="h-4 w-4" />
@@ -794,7 +795,7 @@ export function PublishExerciseModal({
                             src={link}
                             className="w-full h-full"
                             allowFullScreen
-                            title={`YouTube video ${index + 1}`}
+                            title={t('YouTube video {{value}}', { value: index + 1 })}
                           />
                         </div>
                       </div>
@@ -806,7 +807,7 @@ export function PublishExerciseModal({
               {(exerciseFiles.length > 0 || externalLinks.length > 0 || youtubeLinks.length > 0) && (
                 <Alert>
                   <AlertDescription>
-                    Total: {exerciseFiles.length + externalLinks.length + youtubeLinks.length} média(s) ajouté(s)
+                    {t('Total: {{value}} média(s) ajouté(s)', { value: exerciseFiles.length + externalLinks.length + youtubeLinks.length })}
                   </AlertDescription>
                 </Alert>
               )}
@@ -814,8 +815,8 @@ export function PublishExerciseModal({
               {/* Paramètres de visibilité et téléchargement */}
               <div className="space-y-4 pt-6 border-t">
                 <div className="space-y-4">
-                  <Label>Diffusion</Label>
-                  <div role="radiogroup" aria-label="Diffusion" className="grid gap-2">
+                  <Label>{t('Diffusion')}</Label>
+                  <div role="radiogroup" aria-label={t('Diffusion')} className="grid gap-2">
                     {VISIBILITY_OPTIONS.map((option) => (
                       <label
                         key={option.value}
@@ -839,21 +840,21 @@ export function PublishExerciseModal({
 
                   {visibility === 'private' && (
                     <div className="space-y-2">
-                      <Label htmlFor="invitationCode">Code d'invitation</Label>
+                      <Label htmlFor="invitationCode">{t('Code d\'invitation')}</Label>
                       <div className="flex gap-2">
                         <Input
                           id="invitationCode"
                           {...register('invitationCode')}
-                          placeholder="Ex: ABC12345"
+                          placeholder={t('Ex: ABC12345')}
                           className="flex-1"
                         />
                         <Button type="button" variant="outline" onClick={generateInvitationCode}>
-                          Générer
+                          {t('Générer')}
                         </Button>
                       </div>
                       <Alert>
                         <AlertDescription>
-                          Ce code sera nécessaire pour accéder à cet exercice privé
+                          {t('Ce code sera nécessaire pour accéder à cet exercice privé')}
                         </AlertDescription>
                       </Alert>
                     </div>
@@ -865,7 +866,7 @@ export function PublishExerciseModal({
                     checked={watch('isDownloadable')}
                     onCheckedChange={(checked) => setValue('isDownloadable', checked)}
                   />
-                  <Label className="font-normal">Autoriser le téléchargement</Label>
+                  <Label className="font-normal">{t('Autoriser le téléchargement')}</Label>
                 </div>
               </div>
             </div>
@@ -876,8 +877,8 @@ export function PublishExerciseModal({
             <div className="space-y-4">
               <div className="text-center py-8">
                 <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
-                <p className="text-lg font-medium mb-2">Publication en cours...</p>
-                <p className="text-sm text-muted-foreground">Veuillez patienter pendant l'upload des fichiers</p>
+                <p className="text-lg font-medium mb-2">{t('Publication en cours...')}</p>
+                <p className="text-sm text-muted-foreground">{t('Veuillez patienter pendant l\'upload des fichiers')}</p>
               </div>
 
               {isUploading && Object.keys(uploadProgress).length > 0 && (
@@ -885,7 +886,7 @@ export function PublishExerciseModal({
                   {Object.entries(uploadProgress).map(([index, progress]) => (
                     <div key={index} className="space-y-1">
                       <div className="flex justify-between text-sm">
-                        <span>Fichier {parseInt(index) + 1}</span>
+                        <span>{t('Fichier {{value}}', { value: parseInt(index) + 1 })}</span>
                         <span>{progress}%</span>
                       </div>
                       <Progress value={progress} />
@@ -900,24 +901,24 @@ export function PublishExerciseModal({
           {currentStep === 3 && hasCorrection && (
             <div className="space-y-6">
               <div className="space-y-2">
-                <Label className="text-lg font-semibold">{isExamMode ? 'Corrigé du sujet' : "Correction de l'exercice"}</Label>
+                <Label className="text-lg font-semibold">{isExamMode ? t('Corrigé du sujet') : t('Correction de l\'exercice')}</Label>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="correctionTitle">Titre de la correction</Label>
+                <Label htmlFor="correctionTitle">{t('Titre de la correction')}</Label>
                 <Input
                   id="correctionTitle"
                   {...register('correctionTitle')}
-                  placeholder="Ex: Correction - Équations du second degré"
+                  placeholder={t('Ex: Correction - Équations du second degré')}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="correctionDescription">Description de la correction</Label>
+                <Label htmlFor="correctionDescription">{t('Description de la correction')}</Label>
                 <Textarea
                   id="correctionDescription"
                   {...register('correctionDescription')}
-                  placeholder="Décrivez la correction..."
+                  placeholder={t('Décrivez la correction...')}
                   rows={3}
                 />
               </div>
@@ -926,7 +927,7 @@ export function PublishExerciseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Upload className="h-4 w-4" />
-                  Fichiers locaux
+                  {t('Fichiers locaux')}
                 </Label>
                 <div className="border-2 border-dashed rounded-lg p-6 text-center">
                   <Input
@@ -940,7 +941,7 @@ export function PublishExerciseModal({
                   <label htmlFor="correctionFiles" className="cursor-pointer">
                     <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
-                      Cliquez pour ajouter des fichiers
+                      {t('Cliquez pour ajouter des fichiers')}
                     </p>
                   </label>
                 </div>
@@ -968,7 +969,7 @@ export function PublishExerciseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <LinkIcon className="h-4 w-4" />
-                  Liens externes
+                  {t('Liens externes')}
                 </Label>
                 <div className="flex gap-2">
                   <Input
@@ -978,7 +979,7 @@ export function PublishExerciseModal({
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCorrectionExternalLink())}
                   />
                   <Button type="button" onClick={addCorrectionExternalLink} size="sm">
-                    Ajouter
+                    {t('Ajouter')}
                   </Button>
                 </div>
 
@@ -1003,7 +1004,7 @@ export function PublishExerciseModal({
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Youtube className="h-4 w-4" />
-                  Vidéos YouTube
+                  {t('Vidéos YouTube')}
                 </Label>
                 <div className="flex gap-2">
                   <Input
@@ -1013,7 +1014,7 @@ export function PublishExerciseModal({
                     onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addCorrectionYoutubeLink())}
                   />
                   <Button type="button" onClick={addCorrectionYoutubeLink} size="sm">
-                    Ajouter
+                    {t('Ajouter')}
                   </Button>
                 </div>
 
@@ -1024,7 +1025,7 @@ export function PublishExerciseModal({
                         <div className="flex items-center justify-between p-3 border rounded-lg bg-destructive/10 dark:bg-destructive/15">
                           <div className="flex items-center gap-2">
                             <Youtube className="h-4 w-4 text-destructive" />
-                            <span className="text-sm">Vidéo YouTube {index + 1}</span>
+                            <span className="text-sm">{t('Vidéo YouTube {{value}}', { value: index + 1 })}</span>
                           </div>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeCorrectionYoutubeLink(index)}>
                             <X className="h-4 w-4" />
@@ -1035,7 +1036,7 @@ export function PublishExerciseModal({
                             src={link}
                             className="w-full h-full"
                             allowFullScreen
-                            title={`Correction YouTube video ${index + 1}`}
+                            title={t('Correction YouTube video {{value}}', { value: index + 1 })}
                           />
                         </div>
                       </div>
@@ -1047,7 +1048,7 @@ export function PublishExerciseModal({
               {(correctionFiles.length > 0 || correctionExternalLinks.length > 0 || correctionYoutubeLinks.length > 0) && (
                 <Alert>
                   <AlertDescription>
-                    Total: {correctionFiles.length + correctionExternalLinks.length + correctionYoutubeLinks.length} média(s) ajouté(s)
+                    {t('Total: {{value}} média(s) ajouté(s)', { value: correctionFiles.length + correctionExternalLinks.length + correctionYoutubeLinks.length })}
                   </AlertDescription>
                 </Alert>
               )}
@@ -1059,8 +1060,8 @@ export function PublishExerciseModal({
             <div className="space-y-4">
               <div className="text-center py-8">
                 <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-primary" />
-                <p className="text-lg font-medium mb-2">Publication en cours...</p>
-                <p className="text-sm text-muted-foreground">Veuillez patienter pendant l'upload des fichiers</p>
+                <p className="text-lg font-medium mb-2">{t('Publication en cours...')}</p>
+                <p className="text-sm text-muted-foreground">{t('Veuillez patienter pendant l\'upload des fichiers')}</p>
               </div>
 
               {isUploading && Object.keys(uploadProgress).length > 0 && (
@@ -1068,7 +1069,7 @@ export function PublishExerciseModal({
                   {Object.entries(uploadProgress).map(([index, progress]) => (
                     <div key={index} className="space-y-1">
                       <div className="flex justify-between text-sm">
-                        <span>Fichier {parseInt(index) + 1}</span>
+                        <span>{t('Fichier {{value}}', { value: parseInt(index) + 1 })}</span>
                         <span>{progress}%</span>
                       </div>
                       <Progress value={progress} />
@@ -1089,7 +1090,7 @@ export function PublishExerciseModal({
                 disabled={isSubmitting}
               >
                 <ChevronLeft className="h-4 w-4 mr-2" />
-                Précédent
+                {t('Précédent')}
               </Button>
             )}
             
@@ -1105,7 +1106,7 @@ export function PublishExerciseModal({
                 disabled={currentStep === 1 && !canGoToStep2()}
                 className="ml-auto bg-primary hover:bg-primary/90"
               >
-                Suivant
+                {t('Suivant')}
                 <ChevronRight className="h-4 w-4 ml-2" />
               </Button>
             ) : currentStep === 2 && !hasCorrection ? (
@@ -1118,10 +1119,10 @@ export function PublishExerciseModal({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Publication...
+                    {t('Publication...')}
                   </>
                 ) : (
-                  'Publier l\'exercice'
+                  t('Publier l\'exercice')
                 )}
               </Button>
             ) : currentStep === 2 && hasCorrection ? (
@@ -1135,7 +1136,7 @@ export function PublishExerciseModal({
                 disabled={!canGoToStep3()}
                 className="ml-auto bg-primary hover:bg-primary/90"
               >
-                Suivant (Correction)
+                {t('Suivant (Correction)')}
                 <ChevronRight className="h-4 w-4 ml-2" />
               </Button>
             ) : currentStep === 3 && hasCorrection ? (
@@ -1148,10 +1149,10 @@ export function PublishExerciseModal({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Publication...
+                    {t('Publication...')}
                   </>
                 ) : (
-                  'Publier l\'exercice'
+                  t('Publier l\'exercice')
                 )}
               </Button>
             ) : null}

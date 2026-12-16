@@ -13,6 +13,7 @@ import { BootScreen } from "@/components/common/BootScreen";
 import { libraryPath, type DocumentKind } from "@/lib/library";
 import { useAuthStore } from "@/store/authStore";
 import { viewSyncService } from "@/services/viewSyncService";
+import { useLang } from "@/i18n";
 
 import Index from "./pages/Index";
 import Library from "./pages/Library";
@@ -21,6 +22,7 @@ import ExerciseDetail from "./pages/ExerciseDetail";
 import Explore from "./pages/Explore";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import VerifyEmail from "./pages/VerifyEmail";
 import Profile from "./pages/Profile";
 import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
@@ -72,6 +74,8 @@ const LegacyDashboard = () => {
 
 const App = () => {
   const initialized = useAuthStore((state) => state.initialized);
+  // Changer de langue remonte les pages : chaque texte est recalculé.
+  const lang = useLang();
 
   useEffect(() => {
     useAuthStore.getState().initAuth();
@@ -94,7 +98,7 @@ const App = () => {
             {!initialized ? (
               <BootScreen />
             ) : (
-              <BrowserRouter>
+              <BrowserRouter key={lang}>
                 <Layout>
                   <Routes>
                     <Route path="/" element={<Index />} />
@@ -116,6 +120,7 @@ const App = () => {
                     <Route path="/profile/:id" element={<Profile />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
+                    <Route path="/verifier-email" element={<VerifyEmail />} />
                     <Route path="/contact" element={<Contact />} />
                     <Route path="/privacy" element={<Privacy />} />
                     <Route path="/terms" element={<Terms />} />

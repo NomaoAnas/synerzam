@@ -59,9 +59,13 @@ final class ProfileRequired extends AuthSession {
 }
 
 final class SignedIn extends AuthSession {
-  const SignedIn(this.user);
+  const SignedIn(this.user, {this.emailVerified = true});
 
   final AppUser user;
+
+  /// Faux pour un compte créé par email tant que le lien de confirmation n'a
+  /// pas été ouvert : comme sur le site, publier attend la confirmation.
+  final bool emailVerified;
 }
 
 /// Informations de profil saisies à l'inscription.

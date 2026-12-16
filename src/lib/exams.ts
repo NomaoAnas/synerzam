@@ -1,5 +1,6 @@
 import type { ExamInfo, ExamType } from '@/types';
 
+import { t } from '@/i18n';
 /**
  * Sujets : bac, brevet, concours, examens, devoirs, interrogations.
  *
@@ -16,12 +17,12 @@ export interface ExamTypeMeta {
 }
 
 export const EXAM_TYPES: ExamTypeMeta[] = [
-  { value: 'bac', label: 'Baccalauréat', short: 'Bac' },
-  { value: 'brevet', label: 'Brevet · Concours de 9e', short: 'Brevet' },
-  { value: 'concours', label: 'Concours', short: 'Concours' },
-  { value: 'examen', label: 'Examen', short: 'Examen' },
-  { value: 'devoir', label: 'Devoir', short: 'Devoir' },
-  { value: 'interrogation', label: 'Interrogation', short: 'Interro' },
+  { value: 'bac', get label() { return t('Baccalauréat'); }, get short() { return t('Bac'); } },
+  { value: 'brevet', get label() { return t('Brevet · Concours de 9e'); }, get short() { return t('Brevet'); } },
+  { value: 'concours', get label() { return t('Concours'); }, get short() { return t('Concours'); } },
+  { value: 'examen', get label() { return t('Examen'); }, get short() { return t('Examen'); } },
+  { value: 'devoir', get label() { return t('Devoir'); }, get short() { return t('Devoir'); } },
+  { value: 'interrogation', get label() { return t('Interrogation'); }, get short() { return t('Interro'); } },
 ];
 
 export const EXAM_SESSIONS = ['Session principale', 'Session de contrôle', 'Rattrapage'] as const;
@@ -35,7 +36,7 @@ export const isExam = (doc?: { docType?: string } | null): boolean => doc?.docTy
 export const examLabel = (exam?: ExamInfo | null, withSession = false): string => {
   if (!exam) return '';
   const base = [getExamType(exam.type).short, exam.year].filter(Boolean).join(' ');
-  return withSession && exam.session ? `${base} · ${exam.session}` : base;
+  return withSession && exam.session ? `${base} · ${t(exam.session)}` : base;
 };
 
 /** Années proposées au dépôt : de l'année en cours à vingt-cinq ans en arrière. */

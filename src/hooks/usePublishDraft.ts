@@ -10,6 +10,7 @@ import {
   type DraftKind,
 } from '@/lib/publishDraft';
 
+import { t } from '@/i18n';
 interface PublishDraftOptions<T> {
   kind: DraftKind;
   open: boolean;
@@ -58,10 +59,10 @@ export function usePublishDraft<T>({
       if (cancelled) return;
       callbacks.current.onRestore(saved, storedFiles);
       setReady(true);
-      toast.info('Brouillon restauré', {
-        description: 'Votre saisie a été retrouvée telle que vous l’aviez laissée.',
+      toast.info(t('Brouillon restauré'), {
+        description: t('Votre saisie a été retrouvée telle que vous l’aviez laissée.'),
         action: {
-          label: 'Tout effacer',
+          label: t('Tout effacer'),
           onClick: () => {
             clearDraft(kind);
             callbacks.current.onDiscard();

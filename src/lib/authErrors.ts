@@ -1,3 +1,6 @@
+
+import { t } from '@/i18n';
+
 /**
  * Erreurs de connexion et d'inscription, traduites pour l'utilisateur.
  *
@@ -52,8 +55,8 @@ export const isAuthCancellation = (error: unknown) => CANCELLATIONS.has(authErro
 /** Message à afficher pour [error] ; [fallback] si le code est inconnu. */
 export const authErrorMessage = (error: unknown, fallback: string): string => {
   const code = authErrorCode(error);
-  if (code && MESSAGES[code]) return MESSAGES[code];
+  if (code && MESSAGES[code]) return t(MESSAGES[code]);
   // Nos propres erreurs (sans code Firebase) sont déjà rédigées en français.
-  if (!code && error instanceof Error && error.message && !error.message.startsWith('Firebase')) return error.message;
-  return fallback;
+  if (!code && error instanceof Error && error.message && !error.message.startsWith('Firebase')) return t(error.message);
+  return t(fallback);
 };

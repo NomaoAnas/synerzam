@@ -4,6 +4,7 @@ import { exercisePath, getExamType, isExam } from '@/lib/exams';
 import { getDiscipline, getFileType } from '@/lib/content';
 import type { Course, Exercise } from '@/types';
 
+import { getLang, t } from '@/i18n';
 /**
  * La bibliothèque : une seule liste pour les quatre familles de documents,
  * que l'on restreint en cochant des matières, des formats, des épreuves.
@@ -23,10 +24,10 @@ export interface KindMeta {
 }
 
 export const KINDS: KindMeta[] = [
-  { value: 'course', label: 'Cours', plural: 'Cours', icon: BookOpen },
-  { value: 'exercise', label: 'Exercice', plural: 'Exercices', icon: FileEdit },
-  { value: 'exam', label: 'Sujet', plural: 'Sujets', icon: GraduationCap },
-  { value: 'book', label: 'Ouvrage', plural: 'Ouvrages', icon: Library },
+  { value: 'course', get label() { return t('Cours@un'); }, get plural() { return t('Cours'); }, icon: BookOpen },
+  { value: 'exercise', get label() { return t('Exercice'); }, get plural() { return t('Exercices'); }, icon: FileEdit },
+  { value: 'exam', get label() { return t('Sujet'); }, get plural() { return t('Sujets'); }, icon: GraduationCap },
+  { value: 'book', get label() { return t('Ouvrage'); }, get plural() { return t('Ouvrages'); }, icon: Library },
 ];
 
 export const getKind = (value?: string | null): KindMeta => KINDS.find((kind) => kind.value === value) ?? KINDS[0];
@@ -64,10 +65,10 @@ export const FILTER_KEYS: FilterKey[] = ['kinds', 'disciplines', 'formats', 'exa
 export type SortOption = 'recent' | 'popular' | 'downloaded' | 'title';
 
 export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: 'recent', label: 'Plus récents' },
-  { value: 'popular', label: 'Plus consultés' },
-  { value: 'downloaded', label: 'Plus téléchargés' },
-  { value: 'title', label: 'Ordre alphabétique' },
+  { value: 'recent', get label() { return t('Plus récents'); } },
+  { value: 'popular', get label() { return t('Plus consultés'); } },
+  { value: 'downloaded', get label() { return t('Plus téléchargés'); } },
+  { value: 'title', get label() { return t('Ordre alphabétique'); } },
 ];
 
 export type FilterState = Record<FilterKey, string[]> & {
@@ -187,7 +188,7 @@ export const sortEntries = (entries: LibraryEntry[], sort: SortOption, stats: En
       case 'downloaded':
         return (stats[b.id]?.downloadCount ?? 0) - (stats[a.id]?.downloadCount ?? 0) || entryDate(b) - entryDate(a);
       case 'title':
-        return a.doc.title.localeCompare(b.doc.title, 'fr');
+        return a.doc.title.localeCompare(b.doc.title, getLang());
       default:
         return entryDate(b) - entryDate(a);
     }

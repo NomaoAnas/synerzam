@@ -5,6 +5,7 @@ import { Navbar } from './Navbar';
 import { CategoryBar } from './CategoryBar';
 import { Footer } from './Footer';
 
+import { t } from '@/i18n';
 interface LayoutProps {
   children: ReactNode;
 }
@@ -48,7 +49,7 @@ export const Layout = ({ children }: LayoutProps) => {
         href="#contenu"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
       >
-        Aller au contenu
+        {t('Aller au contenu')}
       </a>
       <Navbar />
       {!isAuth && <CategoryBar />}

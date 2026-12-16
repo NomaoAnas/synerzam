@@ -6,6 +6,7 @@ import type { Thumbnail } from '@/lib/thumbnails';
 import type { ContentStats } from '@/hooks/useContentStats';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 export interface ContentCardProps {
   to: string;
   title: string;
@@ -71,13 +72,13 @@ export const ContentCard = ({
               {hasCorrection && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 text-[11px] font-semibold text-success-foreground shadow-warm">
                   <CheckCircle2 className="h-3 w-3" aria-hidden />
-                  {examLabel ? 'Corrigé' : 'Corrigé'}
+                  {examLabel ? t('Corrigé') : t('Corrigé')}
                 </span>
               )}
               {isPrivate && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-foreground/80 px-2 py-0.5 text-[11px] font-semibold text-background shadow-warm">
                   <Lock className="h-3 w-3" aria-hidden />
-                  Privé
+                  {t('Privé')}
                 </span>
               )}
             </div>
@@ -99,10 +100,10 @@ export const ContentCard = ({
         {stats && (
           <>
             <span aria-hidden>·</span>
-            <span className="inline-flex shrink-0 items-center gap-1 font-numeric" title={`${stats.viewsCount} consultations`}>
+            <span className="inline-flex shrink-0 items-center gap-1 font-numeric" title={t('{{viewsCount}} consultations', { viewsCount: stats.viewsCount })}>
               <Eye className="h-3 w-3" aria-hidden />
               {formatCount(stats.viewsCount)}
-              <span className="sr-only">consultations</span>
+              <span className="sr-only">{t('consultations')}</span>
             </span>
           </>
         )}

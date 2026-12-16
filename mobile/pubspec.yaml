@@ -51,7 +51,6 @@ dependencies:
   open_filex: ^4.7.0
   shared_preferences: ^2.5.5
   intl: ^0.20.2
-  google_fonts: ^8.2.1
   flutter_localizations:
     sdk: flutter
 
@@ -78,10 +77,28 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Polices embarquées, déclarées ici plutôt que chargées à l’exécution :
+  # aucun téléchargement, et pas de retour à la police du téléphone.
+  fonts:
+    - family: SourceSans3
+      fonts:
+        - asset: assets/fonts/SourceSans3-Regular.ttf
+        - asset: assets/fonts/SourceSans3-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/SourceSans3-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SourceSans3-Bold.ttf
+          weight: 700
+    - family: SourceSerif4
+      fonts:
+        - asset: assets/fonts/SourceSerif4-Regular.ttf
+        - asset: assets/fonts/SourceSerif4-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SourceSerif4-Bold.ttf
+          weight: 700
+
   assets:
     - assets/images/
-    # Polices embarquées : aucun téléchargement au premier lancement, même hors ligne.
-    - assets/fonts/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

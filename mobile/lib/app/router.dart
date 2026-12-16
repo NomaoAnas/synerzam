@@ -8,6 +8,7 @@ import 'package:synerzam/features/auth/presentation/providers/session_providers.
 import 'package:synerzam/features/auth/presentation/screens/complete_profile_screen.dart';
 import 'package:synerzam/features/auth/presentation/screens/login_screen.dart';
 import 'package:synerzam/features/auth/presentation/screens/register_screen.dart';
+import 'package:synerzam/features/auth/presentation/screens/verify_email_screen.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/screens/author_screen.dart';
@@ -47,6 +48,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (session is SignedOut && path.startsWith('${Routes.studio}/')) {
       return Routes.loginFrom(state.uri.toString());
     }
+
+    // Compte créé par email : le studio attend que l'adresse soit confirmée.
+    final unverified = session is SignedIn && !session.emailVerified;
+    if (unverified && path.startsWith(Routes.studio)) return Routes.verifyEmail;
+    if (path == Routes.verifyEmail && !unverified) return session is SignedIn ? Routes.studio : Routes.login;
     return null;
   }
 
@@ -134,6 +140,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.register, builder: (context, state) => const RegisterScreen()),
       GoRoute(path: Routes.completeProfile, builder: (context, state) => const CompleteProfileScreen()),
+      GoRoute(path: Routes.verifyEmail, builder: (context, state) => const VerifyEmailScreen()),
     ],
   );
 });

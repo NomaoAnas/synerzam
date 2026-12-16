@@ -18,6 +18,7 @@ import {
 import { BrandMark } from '@/components/common/BrandMark';
 import { cn } from '@/lib/utils';
 
+import { locale, t } from '@/i18n';
 /**
  * Publiés par scripts/publier-android.ps1 : la fiche de version sur Firebase
  * Hosting, les APK dans les versions du dépôt public synerzam-android. Le lien
@@ -41,50 +42,50 @@ interface Manifest {
 }
 
 const megabytes = (size?: number) =>
-  size ? `${(size / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo` : undefined;
+  size ? t('{{size}} Mo', { size: (size / 1048576).toLocaleString(locale(), { maximumFractionDigits: 1 }) }) : undefined;
 
 const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: BookOpen,
-    title: 'Toute la bibliothèque',
-    text: 'Cours, exercices corrigés, sujets de bac et ouvrages, rangés par matière et par épreuve.',
+    get title() { return t('Toute la bibliothèque'); },
+    get text() { return t('Cours, exercices corrigés, sujets de bac et ouvrages, rangés par matière et par épreuve.'); },
   },
   {
     icon: Search,
-    title: 'Trouvé en quelques secondes',
-    text: 'Recherche par titre, auteur ou mot-clé, filtres par matière, par épreuve et par année.',
+    get title() { return t('Trouvé en quelques secondes'); },
+    get text() { return t('Recherche par titre, auteur ou mot-clé, filtres par matière, par épreuve et par année.'); },
   },
   {
     icon: BookLock,
-    title: 'Partagé comme vous voulez',
-    text: 'Chaque document se publie dans la bibliothèque, ou se réserve à ceux qui ont le code d’accès.',
+    get title() { return t('Partagé comme vous voulez'); },
+    get text() { return t('Chaque document se publie dans la bibliothèque, ou se réserve à ceux qui ont le code d’accès.'); },
   },
   {
     icon: RefreshCw,
-    title: 'Toujours à jour',
-    text: 'L’application vous prévient quand une nouvelle version sort : un bouton, et c’est installé.',
+    get title() { return t('Toujours à jour'); },
+    get text() { return t('L’application vous prévient quand une nouvelle version sort : un bouton, et c’est installé.'); },
   },
 ];
 
 const STEPS = [
-  { title: 'Téléchargez', text: 'Touchez « Télécharger pour Android » : le fichier arrive sur votre téléphone.' },
-  { title: 'Autorisez', text: 'Android demande d’autoriser l’installation depuis votre navigateur : acceptez.' },
-  { title: 'Installez', text: 'Si Play Protect s’inquiète, touchez « Plus de détails », puis « Installer quand même ».' },
-  { title: 'Connectez-vous', text: 'Avec votre compte du site : vos documents et votre bibliothèque vous attendent.' },
+  { get title() { return t('Téléchargez'); }, get text() { return t('Touchez « Télécharger pour Android » : le fichier arrive sur votre téléphone.'); } },
+  { get title() { return t('Autorisez'); }, get text() { return t('Android demande d’autoriser l’installation depuis votre navigateur : acceptez.'); } },
+  { get title() { return t('Installez'); }, get text() { return t('Si Play Protect s’inquiète, touchez « Plus de détails », puis « Installer quand même ».'); } },
+  { get title() { return t('Connectez-vous'); }, get text() { return t('Avec votre compte du site : vos documents et votre bibliothèque vous attendent.'); } },
 ];
 
 /** Aperçu dessiné de l'accueil de l'application. */
 const MOCK_DOCUMENTS = [
-  { title: 'Les fonctions dérivées', discipline: 'mathematique' },
-  { title: 'Bac 2024 — Physique', discipline: 'physique' },
-  { title: 'La cellule vivante', discipline: 'biologie' },
+  { get title() { return t('Les fonctions dérivées'); }, discipline: 'mathematique' },
+  { get title() { return t('Bac 2024 — Physique'); }, discipline: 'physique' },
+  { get title() { return t('La cellule vivante'); }, discipline: 'biologie' },
 ];
 
 const MOCK_KINDS: { icon: LucideIcon; label: string; highlight?: boolean }[] = [
-  { icon: BookOpen, label: 'Cours' },
-  { icon: FileEdit, label: 'Exercices' },
-  { icon: GraduationCap, label: 'Sujets', highlight: true },
-  { icon: Library, label: 'Ouvrages' },
+  { icon: BookOpen, get label() { return t('Cours'); } },
+  { icon: FileEdit, get label() { return t('Exercices'); } },
+  { icon: GraduationCap, get label() { return t('Sujets'); }, highlight: true },
+  { icon: Library, get label() { return t('Ouvrages'); } },
 ];
 
 /** La fiche de la dernière version : numéro, date, taille des fichiers. */
@@ -114,7 +115,7 @@ const AndroidApp = () => {
 
   useEffect(() => {
     const previous = document.title;
-    document.title = 'Télécharger SynerZam pour Android';
+    document.title = t('Télécharger SynerZam pour Android');
     return () => {
       document.title = previous;
     };
@@ -125,45 +126,45 @@ const AndroidApp = () => {
   const recentUrl = recent?.url ?? `${DOWNLOADS}/synerzam.apk`;
   const legacyUrl = legacy?.url ?? `${DOWNLOADS}/synerzam-anciens.apk`;
   const date = manifest?.date
-    ? new Date(manifest.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? new Date(manifest.date).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
 
   const questions: { question: string; answer: ReactNode }[] = [
     {
-      question: 'Pourquoi l’application n’est-elle pas sur le Play Store ?',
-      answer: 'Elle y arrivera. En attendant, elle se télécharge ici, directement et gratuitement.',
+      question: t('Pourquoi l’application n’est-elle pas sur le Play Store ?'),
+      answer: t('Elle y arrivera. En attendant, elle se télécharge ici, directement et gratuitement.'),
     },
     {
-      question: 'Comment recevoir les mises à jour ?',
+      question: t('Comment recevoir les mises à jour ?'),
       answer:
-        'L’application vous prévient quand une nouvelle version sort. Téléchargez-la depuis cette page et installez-la par-dessus : votre compte et vos documents sont conservés.',
+        t('L’application vous prévient quand une nouvelle version sort. Téléchargez-la depuis cette page et installez-la par-dessus : votre compte et vos documents sont conservés.'),
     },
     {
-      question: 'L’installation échoue sur mon téléphone',
+      question: t('L’installation échoue sur mon téléphone'),
       answer: (
         <>
-          Sur certains téléphones anciens ou d’entrée de gamme, prenez la{' '}
+          {t('Sur certains téléphones anciens ou d’entrée de gamme, prenez la')}{' '}
           <a href={legacyUrl} className="link-underline font-medium text-foreground">
-            version pour anciens téléphones
+            {t('version pour anciens téléphones')}
           </a>
           {megabytes(legacy?.size) ? ` (${megabytes(legacy?.size)})` : ''}.
         </>
       ),
     },
     {
-      question: 'J’avais installé une version de test',
+      question: t('J’avais installé une version de test'),
       answer:
-        'Si vous avez installé SynerZam avant le 15 septembre 2026, désinstallez-la une fois avant d’installer celle-ci. Les suivantes s’installeront par-dessus.',
+        t('Si vous avez installé SynerZam avant le 15 septembre 2026, désinstallez-la une fois avant d’installer celle-ci. Les suivantes s’installeront par-dessus.'),
     },
     {
-      question: 'Et sur iPhone ?',
+      question: t('Et sur iPhone ?'),
       answer: (
         <>
-          L’application n’existe pas encore pour iPhone, mais{' '}
+          {t('L’application n’existe pas encore pour iPhone, mais')}{' '}
           <Link to="/" className="link-underline font-medium text-foreground">
-            le site
+            {t('le site')}
           </Link>{' '}
-          fonctionne très bien dans Safari.
+          {t('fonctionne très bien dans Safari.')}
         </>
       ),
     },
@@ -172,15 +173,15 @@ const AndroidApp = () => {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="page-container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-2" aria-label="SynerZam, aller sur le site">
+        <Link to="/" className="flex items-center gap-2" aria-label={t('SynerZam, aller sur le site')}>
           <BrandMark className="h-9 w-9" />
-          <span className="font-display text-lg font-semibold tracking-tight">SynerZam</span>
+          <span className="font-display text-lg font-semibold tracking-tight">{t('SynerZam')}</span>
         </Link>
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          Aller sur le site
+          {t('Aller sur le site')}
           <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       </header>
@@ -196,14 +197,13 @@ const AndroidApp = () => {
             <div>
               <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground">
                 <span className="h-2 w-2 rounded-full bg-primary" aria-hidden />
-                {manifest ? `Version ${manifest.version} disponible` : 'Application Android'}
+                {manifest ? t('Version {{version}} disponible', { version: manifest.version }) : t('Application Android')}
               </span>
               <h1 className="mt-5 text-[2.5rem] leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-                La bibliothèque SynerZam, dans votre poche.
+                {t('La bibliothèque SynerZam, dans votre poche.')}
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
-                Cours, exercices corrigés, sujets de bac et ouvrages : tout le fonds partagé par les enseignants et
-                les élèves, sur votre téléphone, avec votre compte.
+                {t('Cours, exercices corrigés, sujets de bac et ouvrages : tout le fonds partagé par les enseignants et les élèves, sur votre téléphone, avec votre compte.')}
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <DownloadButton href={recentUrl} size={megabytes(recent?.size)} />
@@ -212,15 +212,15 @@ const AndroidApp = () => {
                   className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-border px-6 text-sm font-semibold transition-colors hover:bg-muted"
                 >
                   <Smartphone className="h-4 w-4" aria-hidden />
-                  Ancien téléphone
+                  {t('Ancien téléphone')}
                 </a>
               </div>
               <p className="mt-5 text-sm text-muted-foreground">
-                Gratuit · Sans publicité · Android{date ? ` · Mise à jour du ${date}` : ''}
+                {t('Gratuit · Sans publicité · Android')}{date ? t(' · Mise à jour du {{date}}', { date }) : ''}
               </p>
               {manifest?.notes && (
                 <p className="mt-6 max-w-xl border-l-2 border-primary pl-4 text-sm leading-relaxed">
-                  <span className="font-semibold">Nouveautés — </span>
+                  <span className="font-semibold">{t('Nouveautés —')}{' '}</span>
                   {manifest.notes}
                 </p>
               )}
@@ -234,7 +234,7 @@ const AndroidApp = () => {
         <section className="border-y border-border bg-surface py-16 md:py-20" aria-labelledby="fonctions">
           <div className="page-container">
             <h2 id="fonctions" className="max-w-xl text-2xl md:text-3xl">
-              Tout ce qu’il faut pour réviser, au même endroit
+              {t('Tout ce qu’il faut pour réviser, au même endroit')}
             </h2>
             <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map(({ icon: Icon, title, text }) => (
@@ -254,10 +254,10 @@ const AndroidApp = () => {
         <section className="py-16 md:py-20" aria-labelledby="installer">
           <div className="page-container">
             <h2 id="installer" className="text-2xl md:text-3xl">
-              Installer en quatre étapes
+              {t('Installer en quatre étapes')}
             </h2>
             <p className="mt-2 text-muted-foreground">
-              Une minute, une seule fois. Les mises à jour s’installent ensuite par-dessus.
+              {t('Une minute, une seule fois. Les mises à jour s’installent ensuite par-dessus.')}
             </p>
             <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((step, index) => (
@@ -277,7 +277,7 @@ const AndroidApp = () => {
         <section className="pb-16 md:pb-20" aria-labelledby="questions">
           <div className="page-container grid gap-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-16">
             <h2 id="questions" className="text-2xl md:text-3xl">
-              Questions fréquentes
+              {t('Questions fréquentes')}
             </h2>
             <dl className="divide-y divide-border border-y border-border">
               {questions.map(({ question, answer }) => (
@@ -294,8 +294,8 @@ const AndroidApp = () => {
         <section className="page-container pb-16 md:pb-24">
           <div className="flex flex-col items-start gap-6 rounded-3xl bg-ink px-7 py-10 text-ink-foreground md:flex-row md:items-center md:justify-between md:px-12 md:py-14">
             <div>
-              <h2 className="text-2xl text-ink-foreground md:text-3xl">Prêt à réviser autrement ?</h2>
-              <p className="mt-2 text-ink-foreground/70">Téléchargez SynerZam, connectez-vous, et c’est parti.</p>
+              <h2 className="text-2xl text-ink-foreground md:text-3xl">{t('Prêt à réviser autrement ?')}</h2>
+              <p className="mt-2 text-ink-foreground/70">{t('Téléchargez SynerZam, connectez-vous, et c’est parti.')}</p>
             </div>
             <DownloadButton href={recentUrl} size={megabytes(recent?.size)} inverted />
           </div>
@@ -304,16 +304,16 @@ const AndroidApp = () => {
 
       <footer className="border-t border-border">
         <div className="page-container flex flex-col gap-3 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} SynerZam</p>
-          <nav aria-label="Liens" className="flex gap-5">
+          <p>{t('© {{value}} SynerZam', { value: new Date().getFullYear() })}</p>
+          <nav aria-label={t('Liens')} className="flex gap-5">
             <Link to="/" className="transition-colors hover:text-foreground">
-              Le site
+              {t('Le site')}
             </Link>
             <Link to="/privacy" className="transition-colors hover:text-foreground">
-              Confidentialité
+              {t('Confidentialité')}
             </Link>
             <Link to="/contact" className="transition-colors hover:text-foreground">
-              Contact
+              {t('Contact')}
             </Link>
           </nav>
         </div>
@@ -331,7 +331,7 @@ const DownloadButton = ({ href, size, inverted = false }: { href: string; size?:
     )}
   >
     <Download className="h-5 w-5" aria-hidden />
-    Télécharger pour Android
+    {t('Télécharger pour Android')}
     {size && (
       <span
         className={cn(
@@ -362,20 +362,20 @@ const PhoneMockup = () => (
 
         <div className="flex items-center gap-1.5 px-4 pt-4">
           <BrandMark className="h-5 w-5" />
-          <span className="text-xs font-semibold">SynerZam</span>
+          <span className="text-xs font-semibold">{t('SynerZam')}</span>
           <span className="ml-auto h-5 w-5 rounded-full bg-accent" />
         </div>
 
         <div className="px-4 pt-3">
-          <p className="text-[9px] text-muted-foreground">Bonsoir Awa</p>
-          <p className="mt-0.5 text-sm font-bold leading-tight">Prêt à réviser ?</p>
+          <p className="text-[9px] text-muted-foreground">{t('Bonsoir Awa')}</p>
+          <p className="mt-0.5 text-sm font-bold leading-tight">{t('Prêt à réviser ?')}</p>
           <div className="mt-2.5 flex h-7 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[9px] text-muted-foreground">
             <Search className="h-3 w-3" />
-            Rechercher un document…
+            {t('Rechercher un document…')}
           </div>
         </div>
 
-        <p className="px-4 pt-4 text-[10px] font-semibold">Nouveautés</p>
+        <p className="px-4 pt-4 text-[10px] font-semibold">{t('Nouveautés')}</p>
         <div className="flex gap-2 overflow-hidden px-4 pt-2">
           {MOCK_DOCUMENTS.map(({ title, discipline }) => (
             <div key={title} className="w-[4.5rem] shrink-0">

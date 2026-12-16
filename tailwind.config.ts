@@ -16,11 +16,13 @@ export default {
     extend: {
       fontFamily: {
         // Sans humaniste : interface, titres, textes longs
-        sans: ["Source Sans 3", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        // Noms entre guillemets : sans eux, « Sans 3 » rend la règle CSS invalide
+        // et le navigateur retombe sur Times New Roman.
+        sans: ['"Source Sans 3"', "system-ui", "-apple-system", '"Segoe UI"', "sans-serif"],
         // Les titres gardent la même famille, en gras
-        display: ["Source Sans 3", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        display: ['"Source Sans 3"', "system-ui", "-apple-system", '"Segoe UI"', "sans-serif"],
         // Serif réservé aux vignettes : imite une page composée
-        serif: ["Source Serif 4", "Georgia", "Times New Roman", "serif"],
+        serif: ['"Source Serif 4"', "Georgia", '"Times New Roman"', "serif"],
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       colors: {

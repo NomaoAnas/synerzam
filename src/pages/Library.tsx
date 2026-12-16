@@ -25,6 +25,7 @@ import {
   type FilterKey,
 } from '@/lib/library';
 
+import { getLang, plural, t } from '@/i18n';
 /**
  * Bibliothèque : le fonds entier sur une seule page.
  *
@@ -67,9 +68,11 @@ const Library = () => {
   // Le titre suit les filtres quand ils désignent une seule chose.
   const kind = filters.kinds.length === 1 ? getKind(filters.kinds[0]) : null;
   const subject = filters.disciplines.length === 1 ? getDiscipline(filters.disciplines[0]) : null;
-  const heading = [kind ? kind.plural : 'Bibliothèque', subject ? withDe(subject.label) : null]
-    .filter(Boolean)
-    .join(' ');
+  // En anglais, pas d'élision à faire : « Courses · Mathematics ».
+  const heading =
+    getLang() === 'en'
+      ? [kind ? kind.plural : t('Bibliothèque'), subject?.label].filter(Boolean).join(' · ')
+      : [kind ? kind.plural : 'Bibliothèque', subject ? withDe(subject.label) : null].filter(Boolean).join(' ');
 
   const isEmptyLibrary = entries.length === 0;
   const loading = (coursesLoading || exercisesLoading) && isEmptyLibrary;
@@ -80,22 +83,21 @@ const Library = () => {
 
   return (
     <div className="page-container py-8 md:py-10">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-muted-foreground">
+      <nav aria-label={t('Fil d\'Ariane')} className="text-sm text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-foreground">
-          Accueil
+          {t('Accueil')}
         </Link>
         <span className="mx-2" aria-hidden>
           /
         </span>
-        <span className="text-foreground">Bibliothèque</span>
+        <span className="text-foreground">{t('Bibliothèque')}</span>
       </nav>
 
       <header className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1>{heading}</h1>
           <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
-            Cours, exercices, sujets d'examen et ouvrages partagés par la communauté. Cochez les matières et les
-            formats qui vous intéressent.
+            {t('Cours, exercices, sujets d\'examen et ouvrages partagés par la communauté. Cochez les matières et les formats qui vous intéressent.')}
           </p>
         </div>
 
@@ -103,7 +105,7 @@ const Library = () => {
           <Button asChild size="sm" className="h-9">
             <Link to="/studio?action=publish">
               <Plus className="h-4 w-4" aria-hidden />
-              Publier un document
+              {t('Publier un document')}
             </Link>
           </Button>
         )}
@@ -119,7 +121,7 @@ const Library = () => {
               <SheetTrigger asChild>
                 <Button variant="outline" size="sm" className="h-9 lg:hidden">
                   <SlidersHorizontal className="h-4 w-4" aria-hidden />
-                  Filtres
+                  {t('Filtres')}
                   {activeCount > 0 && (
                     <span className="ml-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 font-numeric text-[0.7rem] font-semibold text-primary-foreground">
                       {activeCount}
@@ -129,20 +131,19 @@ const Library = () => {
               </SheetTrigger>
               <SheetContent side="left" className="w-[19rem] overflow-y-auto sm:w-[21rem]">
                 <SheetHeader className="text-left">
-                  <SheetTitle>Filtres</SheetTitle>
+                  <SheetTitle>{t('Filtres')}</SheetTitle>
                 </SheetHeader>
                 <div className="mt-6 pb-10">{panel}</div>
               </SheetContent>
             </Sheet>
 
             <p className="text-sm text-muted-foreground" aria-live="polite">
-              <span className="font-numeric font-semibold text-foreground">{visible.length}</span>{' '}
-              {visible.length > 1 ? 'documents' : 'document'}
+              {plural(visible.length, '{{count}} document', '{{count}} documents')}
             </p>
 
             <Select value={filters.sort} onValueChange={setSort}>
-              <SelectTrigger className="ml-auto h-9 w-[150px] bg-surface sm:w-[190px]" aria-label="Trier les documents">
-                <SelectValue placeholder="Trier" />
+              <SelectTrigger className="ml-auto h-9 w-[150px] bg-surface sm:w-[190px]" aria-label={t('Trier les documents')}>
+                <SelectValue placeholder={t('Trier')} />
               </SelectTrigger>
               <SelectContent>
                 {SORT_OPTIONS.map(({ value, label }) => (
@@ -169,7 +170,7 @@ const Library = () => {
                 )),
               )}
               <Button variant="ghost" size="sm" onClick={reset} className="h-7 px-2 text-xs text-muted-foreground">
-                Tout effacer
+                {t('Tout effacer')}
               </Button>
             </div>
           )}
@@ -179,20 +180,20 @@ const Library = () => {
               entries={visible}
               stats={stats}
               loading={loading}
-              emptyTitle={isEmptyLibrary ? 'La bibliothèque est encore vide' : 'Aucun document ne correspond'}
+              emptyTitle={isEmptyLibrary ? t('La bibliothèque est encore vide') : t('Aucun document ne correspond')}
               emptyDescription={
                 isEmptyLibrary
-                  ? 'Soyez la première personne à déposer un document : il apparaîtra ici pour tout le monde.'
-                  : 'Retirez un filtre ou élargissez la recherche pour voir plus de résultats.'
+                  ? t('Soyez la première personne à déposer un document : il apparaîtra ici pour tout le monde.')
+                  : t('Retirez un filtre ou élargissez la recherche pour voir plus de résultats.')
               }
               emptyAction={
                 isEmptyLibrary ? (
                   <Button asChild>
-                    <Link to="/studio?action=publish">Publier un document</Link>
+                    <Link to="/studio?action=publish">{t('Publier un document')}</Link>
                   </Button>
                 ) : (
                   <Button variant="outline" onClick={reset}>
-                    Effacer les filtres
+                    {t('Effacer les filtres')}
                   </Button>
                 )
               }
@@ -211,7 +212,7 @@ const Chip = ({ label, onRemove }: { label: string; onRemove: () => void }) => (
     <button
       type="button"
       onClick={onRemove}
-      aria-label={`Retirer le filtre ${label}`}
+      aria-label={t('Retirer le filtre {{label}}', { label })}
       className="grid h-4 w-4 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
     >
       <X className="h-3 w-3" aria-hidden />

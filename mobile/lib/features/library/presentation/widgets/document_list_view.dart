@@ -203,7 +203,8 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
                 transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
                 child: _query.hasFilters
                     ? AppButton.ghost(
-                        label: 'Effacer les filtres',
+                        // Petit écran, texte agrandi : le libellé court laisse la place au compte.
+                        label: MediaQuery.sizeOf(context).width < 360 ? 'Effacer' : 'Effacer les filtres',
                         size: AppButtonSize.small,
                         icon: Icons.close_rounded,
                         onPressed: () => setState(() => _query = _query.cleared()),

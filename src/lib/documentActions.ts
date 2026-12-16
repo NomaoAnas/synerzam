@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import type { MediaItem } from '@/types';
 
+import { t } from '@/i18n';
 /** Forme minimale commune aux cours, exercices et corrections. */
 export interface DocumentSource {
   mediaItems?: MediaItem[];
@@ -32,7 +33,7 @@ const uploadedFile = (source: DocumentSource): { url: string; name?: string } | 
 export const openDocument = (source: DocumentSource): void => {
   const url = primaryUrl(source);
   if (!url) {
-    toast.error('Aucun fichier associé à ce document');
+    toast.error(t('Aucun fichier associé à ce document'));
     return;
   }
   window.open(url, '_blank', 'noopener,noreferrer');
@@ -64,7 +65,7 @@ export const downloadDocument = async (source: DocumentSource, fallbackName: str
       window.open(external, '_blank', 'noopener,noreferrer');
       return false;
     }
-    toast.error('Aucun fichier à télécharger');
+    toast.error(t('Aucun fichier à télécharger'));
     return false;
   }
 
@@ -80,11 +81,11 @@ export const downloadDocument = async (source: DocumentSource, fallbackName: str
     } else {
       triggerDownload(file.url, filename);
     }
-    toast.success('Téléchargement lancé');
+    toast.success(t('Téléchargement lancé'));
     return true;
   } catch (error) {
     console.error('Téléchargement impossible', error);
-    toast.error('Le téléchargement a échoué');
+    toast.error(t('Le téléchargement a échoué'));
     return false;
   }
 };
@@ -105,8 +106,8 @@ export const shareCurrentPage = async (title: string, description?: string): Pro
 
   try {
     await navigator.clipboard.writeText(url);
-    toast.success('Lien copié');
+    toast.success(t('Lien copié'));
   } catch {
-    toast.error('Impossible de copier le lien');
+    toast.error(t('Impossible de copier le lien'));
   }
 };

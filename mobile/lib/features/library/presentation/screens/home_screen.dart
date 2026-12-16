@@ -6,7 +6,6 @@ import 'package:synerzam/core/presentation/widgets/common.dart';
 import 'package:synerzam/core/presentation/widgets/skeleton.dart';
 import 'package:synerzam/core/presentation/widgets/state_views.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
-import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
@@ -18,8 +17,8 @@ import 'package:synerzam/features/library/presentation/widgets/document_cards.da
 import 'package:synerzam/features/library/presentation/widgets/home_hero.dart';
 import 'package:synerzam/features/updates/presentation/update_banner.dart';
 
-/// Accueil : un mot selon l'heure, la recherche, les nouveautés, puis les
-/// quatre familles de documents, les sujets, les ouvrages et les matières.
+/// Accueil, comme celui du site : la recherche et les quatre familles de
+/// documents, puis les nouveautés, les sujets, les ouvrages et les matières.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -61,7 +60,7 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
             const SliverToBoxAdapter(child: UpdateBanner()),
-            SliverToBoxAdapter(child: HomeHero(firstName: user?.firstName, documents: documents)),
+            SliverToBoxAdapter(child: HomeHero(documents: documents)),
             if (documents != null) ...[
               // Ce que l'on a ouvert récemment : le premier rayon, pour reprendre là où l'on s'était arrêté.
               if (recent.isNotEmpty)
@@ -87,10 +86,8 @@ class HomeScreen extends ConsumerWidget {
                     top: 20,
                   ),
                 ),
-              SliverToBoxAdapter(child: _KindShortcuts(documents: documents)),
               ..._content(context, documents, stats),
             ] else if (library.hasError) ...[
-              const SliverToBoxAdapter(child: _KindShortcuts(documents: null)),
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: Column(
@@ -110,7 +107,6 @@ class HomeScreen extends ConsumerWidget {
               ),
             ] else ...[
               const SliverToBoxAdapter(child: _ShelfSkeleton()),
-              const SliverToBoxAdapter(child: _KindShortcuts(documents: null)),
             ],
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
           ],
@@ -217,102 +213,6 @@ class _Shelf extends StatelessWidget {
           ],
         ),
       );
-}
-
-/// Quatre portes d'entrée, en grille : cours, exercices, sujets, ouvrages.
-class _KindShortcuts extends StatelessWidget {
-  const _KindShortcuts({required this.documents});
-
-  final List<LibraryDocument>? documents;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    const kinds = DocumentKind.values;
-
-    Widget card(DocumentKind kind) {
-      final highlighted = kind == DocumentKind.exam;
-      final count = documents?.where((document) => document.kind == kind).length;
-      return Expanded(
-        child: Pressable(
-          onTap: () => context.go(Routes.libraryOf(kind)),
-          builder: (context, pressed) => AnimatedContainer(
-            duration: Motion.quick,
-            padding: const EdgeInsets.fromLTRB(16, 16, 12, 14),
-            decoration: BoxDecoration(
-              color: highlighted ? colors.primarySoft : colors.surface,
-              borderRadius: BorderRadius.circular(Radii.xl),
-              border: Border.all(
-                color: pressed ? colors.primary.withValues(alpha: .5) : (highlighted ? colors.primarySoft : colors.border),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: highlighted ? colors.primary : colors.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: highlighted ? null : Border.all(color: colors.border),
-                      ),
-                      child: Icon(
-                        kind.icon,
-                        size: 22,
-                        color: highlighted ? Theme.of(context).colorScheme.onPrimary : colors.foreground,
-                      ),
-                    ),
-                    const Spacer(),
-                    // La flèche avance d'un cran sous le doigt.
-                    AnimatedSlide(
-                      duration: Motion.quick,
-                      curve: Motion.curve,
-                      offset: Offset(pressed ? .25 : 0, 0),
-                      child: Icon(Icons.arrow_outward_rounded, size: 18, color: colors.mutedForeground),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Text(kind.plural, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleMedium),
-                const SizedBox(height: 2),
-                AnimatedSwitcher(
-                  duration: Motion.medium,
-                  child: Text(
-                    count == null ? ' ' : plural(count, 'document', 'documents'),
-                    key: ValueKey(count),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-      child: Column(
-        children: [
-          for (var start = 0; start < kinds.length; start += 2) ...[
-            if (start > 0) const SizedBox(height: 12),
-            Row(
-              children: [
-                card(kinds[start]),
-                const SizedBox(width: 12),
-                if (start + 1 < kinds.length) card(kinds[start + 1]) else const Spacer(),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }
 
 /// Neuf matières à l'accueil ; toutes les autres dans Explorer.

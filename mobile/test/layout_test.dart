@@ -53,4 +53,18 @@ void main() {
       }
     });
   }
+
+  // Compte créé par email, adresse pas encore confirmée : le studio mène à la
+  // vérification, qui ne doit pas déborder non plus.
+  testWidgets('vérification de l’adresse — petit écran, texte agrandi', (tester) async {
+    await pumpApp(tester, session: const SignedIn(member, emailVerified: false));
+    tester.view.physicalSize = const Size(320, 640) * 3;
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    GoRouter.of(tester.element(find.byType(SlidingNavBar).first)).go('/studio/publish?kind=course');
+    await settle(tester, total: const Duration(milliseconds: 1500));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Vérifiez votre adresse email'), findsOneWidget);
+  });
 }

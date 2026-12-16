@@ -1,16 +1,16 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Eye, GraduationCap, Library, Lock } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Eye, GraduationCap, Library, Lock } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { formatCount, formatDate, getDiscipline, initials } from '@/lib/content';
-import { libraryPath } from '@/lib/library';
+import { getKind, libraryPath, type DocumentKind } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
+import { plural, t } from '@/i18n';
 interface DocumentHeaderProps {
-  /** Retour à la bibliothèque, filtrée sur la famille du document. */
-  sectionTo: string;
-  sectionLabel: string;
   title: string;
+  /** Famille du document, pour le fil d'Ariane. */
+  kind: DocumentKind;
   discipline?: string | null;
   publishedAt?: string;
   isPrivate?: boolean;
@@ -27,13 +27,12 @@ interface DocumentHeaderProps {
 }
 
 /**
- * En-tête d'une fiche, réduit à l'essentiel : d'où l'on vient, ce qu'est le
- * document, qui l'a partagé, et le geste attendu. Le reste attend plus bas.
+ * En-tête d'une fiche, réduit à l'essentiel : ce qu'est le document, qui l'a
+ * partagé, et le geste attendu. Le reste attend plus bas.
  */
 export const DocumentHeader = ({
-  sectionTo,
-  sectionLabel,
   title,
+  kind,
   discipline,
   publishedAt,
   isPrivate,
@@ -48,25 +47,30 @@ export const DocumentHeader = ({
 }: DocumentHeaderProps) => {
   const subject = getDiscipline(discipline);
   const BadgeIcon = badgeKind === 'book' ? Library : GraduationCap;
+  const family = getKind(kind);
 
   return (
     <header>
-      <Link
-        to={sectionTo}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden />
-        {sectionLabel}
-      </Link>
-
-      <div className="mt-5 flex flex-wrap items-center gap-2">
+      {/* Fil d'Ariane : où l'on se trouve dans la bibliothèque */}
+      <nav aria-label={t('Fil d\'Ariane')} className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+        <Link to={libraryPath()} className="hover:text-foreground hover:underline">
+          {t('Bibliothèque')}
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+        <Link to={libraryPath({ kinds: [kind] })} className="hover:text-foreground hover:underline">
+          {family.plural}
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         <Link
-          to={libraryPath({ disciplines: [subject.value] })}
-          className="inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted"
+          to={libraryPath({ kinds: [kind], disciplines: [subject.value] })}
+          className="inline-flex items-center gap-1.5 font-medium text-foreground hover:underline"
         >
           <span className={cn('h-2 w-2 rounded-full', subject.solid)} aria-hidden />
           {subject.label}
         </Link>
+      </nav>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 empty:hidden">
         {badge && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-ink-foreground">
             <BadgeIcon className="h-3.5 w-3.5" aria-hidden />
@@ -76,18 +80,18 @@ export const DocumentHeader = ({
         {hasCorrection && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-            {badgeKind === 'exam' && badge ? 'Avec corrigé' : 'Corrigé'}
+            {badgeKind === 'exam' && badge ? t('Avec corrigé') : t('Corrigé')}
           </span>
         )}
         {isPrivate && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
             <Lock className="h-3.5 w-3.5" aria-hidden />
-            Accès sur code
+            {t('Accès sur code')}
           </span>
         )}
       </div>
 
-      <h1 className="mt-3 max-w-4xl text-[1.75rem] leading-tight tracking-tight md:text-[2.25rem]">{title}</h1>
+      <h1 className="mt-3 text-[1.75rem] leading-tight tracking-tight md:text-[2.25rem]">{title}</h1>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
         <Link to={`/profile/${authorId}`} className="group inline-flex items-center gap-2">
@@ -108,7 +112,7 @@ export const DocumentHeader = ({
         <span aria-hidden>·</span>
         <span className="inline-flex items-center gap-1 font-numeric">
           <Eye className="h-4 w-4" aria-hidden />
-          {formatCount(views)} {views > 1 ? 'vues' : 'vue'}
+          {plural(views, '{{count}} vue', '{{count}} vues', { count: formatCount(views) })}
         </span>
       </div>
 

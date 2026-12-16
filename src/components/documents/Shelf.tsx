@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 interface ShelfProps {
   title: string;
   description?: string;
@@ -65,7 +66,7 @@ export const Shelf = ({ title, description, linkTo, linkLabel, children, classNa
         <div className="flex shrink-0 items-center gap-2">
           {linkTo && (
             <Link to={linkTo} className="mr-1 text-sm font-semibold text-primary hover:underline">
-              {linkLabel ?? 'Tout voir'}
+              {linkLabel ?? t('Tout voir')}
             </Link>
           )}
           <ArrowButton direction={-1} disabled={edges.start} onClick={() => scroll(-1)} />
@@ -101,7 +102,7 @@ const ArrowButton = ({
     type="button"
     onClick={onClick}
     disabled={disabled}
-    aria-label={direction === 1 ? 'Documents suivants' : 'Documents précédents'}
+    aria-label={direction === 1 ? t('Documents suivants') : t('Documents précédents')}
     className="hidden h-8 w-8 place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-35 md:grid"
   >
     {direction === 1 ? <ChevronRight className="h-4 w-4" aria-hidden /> : <ChevronLeft className="h-4 w-4" aria-hidden />}

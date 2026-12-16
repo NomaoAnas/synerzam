@@ -49,51 +49,52 @@ class AppPalette {
   final Color warning;
   final Color destructive;
 
+  // Salle de lecture : bouleau, papier et noyer, comme le site.
   static final light = AppPalette(
-    background: hsl(0, 0, 100),
-    foreground: hsl(222, 24, 12),
+    background: hsl(40, 33, 99),
+    foreground: hsl(24, 20, 12),
     card: hsl(0, 0, 100),
-    surface: hsl(216, 24, 97),
-    muted: hsl(216, 20, 95),
-    mutedForeground: hsl(218, 11, 41),
-    border: hsl(216, 18, 89),
-    input: hsl(216, 16, 84),
-    ink: hsl(216, 34, 13),
-    inkForeground: hsl(0, 0, 100),
+    surface: hsl(36, 36, 95),
+    muted: hsl(35, 26, 94),
+    mutedForeground: hsl(28, 10, 38),
+    border: hsl(34, 22, 86),
+    input: hsl(32, 18, 80),
+    ink: hsl(24, 18, 13),
+    inkForeground: hsl(38, 33, 96),
     paper: hsl(0, 0, 100),
     paperForeground: hsl(222, 24, 16),
-    paperLine: hsl(216, 16, 90),
+    paperLine: hsl(34, 16, 89),
     success: hsl(152, 56, 29),
     warning: hsl(32, 88, 36),
     destructive: hsl(356, 70, 45),
   );
 
   static final dark = AppPalette(
-    background: hsl(222, 20, 8),
-    foreground: hsl(216, 24, 94),
-    card: hsl(222, 18, 11),
-    surface: hsl(222, 17, 13),
-    muted: hsl(222, 16, 16),
-    mutedForeground: hsl(216, 11, 64),
-    border: hsl(222, 14, 20),
-    input: hsl(222, 14, 24),
-    ink: hsl(216, 30, 16),
-    inkForeground: hsl(216, 24, 94),
+    background: hsl(24, 14, 8),
+    foreground: hsl(36, 24, 93),
+    card: hsl(24, 12, 11),
+    surface: hsl(24, 11, 13),
+    muted: hsl(24, 10, 15),
+    mutedForeground: hsl(34, 10, 64),
+    border: hsl(24, 9, 20),
+    input: hsl(24, 9, 24),
+    ink: hsl(24, 16, 6),
+    inkForeground: hsl(36, 24, 93),
     paper: hsl(0, 0, 94),
     paperForeground: hsl(222, 24, 16),
-    paperLine: hsl(216, 14, 84),
-    success: hsl(152, 46, 46),
-    warning: hsl(36, 84, 56),
+    paperLine: hsl(34, 12, 84),
+    success: hsl(152, 45, 48),
+    warning: hsl(35, 85, 58),
     destructive: hsl(356, 70, 60),
   );
 }
 
-/// Couleur de la marque : le bordeaux du logo (#780000), la même que sur le
-/// site (`--primary` dans src/index.css). En thème sombre, une nuance plus
-/// claire du même rouge garde le contraste.
+/// Couleur de la marque, la même que sur le site (`--primary` dans
+/// src/index.css) : le noyer des rayonnages, et en thème sombre le miel des
+/// lampes de lecture, qui garde le contraste.
 class BrandColors {
   const BrandColors._();
 
   static Color primaryFor(Brightness brightness) =>
-      brightness == Brightness.dark ? hsl(0, 68, 62) : hsl(0, 100, 24);
+      brightness == Brightness.dark ? hsl(34, 60, 62) : hsl(25, 52, 28);
 }

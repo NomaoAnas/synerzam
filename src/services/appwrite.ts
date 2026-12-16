@@ -2,8 +2,8 @@ import { Client, Storage, ID } from 'appwrite';
 
 // Appwrite configuration
 const APPWRITE_ENDPOINT = 'https://fra.cloud.appwrite.io/v1';
-const APPWRITE_PROJECT_ID = '69825dcf000fd7634ef5';
-const APPWRITE_BUCKET_ID = '69825ddc003ada7dad73';
+const APPWRITE_PROJECT_ID = '6b22694e0007709e2614';
+const APPWRITE_BUCKET_ID = '6b226965000d0bbd1a27';
 
 // Initialize Appwrite Client
 const client = new Client()

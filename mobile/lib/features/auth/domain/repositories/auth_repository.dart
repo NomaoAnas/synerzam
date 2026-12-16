@@ -17,6 +17,13 @@ abstract interface class AuthRepository {
 
   Future<void> sendPasswordReset(String email);
 
+  /// Renvoie le lien de confirmation de l'adresse email.
+  Future<void> sendEmailVerification();
+
+  /// Relit l'état du compte : la session est republiée si l'adresse vient
+  /// d'être confirmée.
+  Future<void> refreshEmailVerification();
+
   Future<void> signOut();
 }
 

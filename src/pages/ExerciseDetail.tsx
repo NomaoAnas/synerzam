@@ -7,7 +7,8 @@ import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
 import { DocumentHeader } from '@/components/detail/DocumentHeader';
-import { DocumentAbout, DocumentActions, type DocumentFact } from '@/components/detail/DocumentPanels';
+import { DocumentDescription, type DocumentFact } from '@/components/detail/DocumentPanels';
+import { AuthorCard, DocumentAside } from '@/components/detail/DocumentAside';
 import { SimilarDocuments } from '@/components/detail/SimilarDocuments';
 import { DetailSkeleton } from '@/components/detail/DetailSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -22,6 +23,7 @@ import { getDiscipline, getFileType } from '@/lib/content';
 import { libraryPath } from '@/lib/library';
 import type { ExerciseStatistics } from '@/types';
 
+import { t } from '@/i18n';
 /**
  * Fiche d'un exercice ou d'un sujet, sur une seule colonne : l'en-tête et le
  * geste attendu, l'énoncé en grand, la correction juste dessous, quelques
@@ -29,7 +31,7 @@ import type { ExerciseStatistics } from '@/types';
  */
 const ExerciseDetail = () => {
   const { id } = useParams();
-  const { user } = useAuthStore();
+  const { user, initialized } = useAuthStore();
   const {
     currentExercise: exercise,
     currentCorrection,
@@ -42,7 +44,8 @@ const ExerciseDetail = () => {
   const [codeModalOpen, setCodeModalOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
-  const [viewed, setViewed] = useState(false);
+  // Document déjà traité pour le compteur de vues (la page sert à plusieurs documents).
+  const [viewedId, setViewedId] = useState<string>();
   const [statistics, setStatistics] = useState<ExerciseStatistics | null>(null);
 
   // La fiche se charge par son identifiant : un lien direct doit fonctionner
@@ -59,13 +62,19 @@ const ExerciseDetail = () => {
     }
   }, [exercise?.hasCorrection, exercise?.correctionIncluded, id, fetchCorrectionByExerciseId]);
 
+  // Une vue par document, par appareil et par jour. On attend que la session
+  // soit connue : l'auteur qui relit son propre document n'en ajoute pas.
   useEffect(() => {
-    if (!exercise || !id || viewed) return;
-    trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
-    // L'auteur qui relit son propre document n'ajoute pas de vue.
-    if (user?.id !== exercise.teacherId) viewSyncService.queueView(id, 'exercise');
-    setViewed(true);
-  }, [exercise, id, viewed, user]);
+    if (!exercise || exercise.id !== id || !id || viewedId === id || !initialized) return;
+    setViewedId(id);
+    if (user?.id === exercise.teacherId) return;
+    viewSyncService.queueView(id, 'exercise').then((counted) => {
+      if (!counted) return;
+      trackView('exercise', id, exercise.title, user?.id, user ? `${user.firstName} ${user.lastName}` : undefined);
+      // Le compteur affiché inclut aussitôt cette vue : pas de saut à la visite suivante.
+      statisticsService.getExerciseStatistics(id).then(setStatistics);
+    });
+  }, [exercise, id, viewedId, user, initialized]);
 
   // Le store garde la dernière fiche ouverte : on attend celle demandée.
   if ((loading && !exercise) || (exercise && exercise.id !== id)) return <DetailSkeleton />;
@@ -75,11 +84,11 @@ const ExerciseDetail = () => {
       <div className="page-container py-20">
         <EmptyState
           icon={FileQuestion}
-          title="Ce document est introuvable"
-          description="Il a peut-être été retiré par son auteur, ou l'adresse est incorrecte."
+          title={t('Ce document est introuvable')}
+          description={t('Il a peut-être été retiré par son auteur, ou l\'adresse est incorrecte.')}
           action={
             <Button asChild>
-              <Link to={libraryPath()}>Retour à la bibliothèque</Link>
+              <Link to={libraryPath()}>{t('Retour à la bibliothèque')}</Link>
             </Button>
           }
         />
@@ -88,8 +97,7 @@ const ExerciseDetail = () => {
   }
 
   const exam = isExam(exercise);
-  const sectionTo = libraryPath({ kinds: [exam ? 'exam' : 'exercise'] });
-  const correctionWord = exam ? 'Corrigé' : 'Correction';
+  const correctionWord = exam ? t('Corrigé') : t('Correction');
   const isPrivate = exercise.visibility === 'private';
   const isOwner = user?.id === exercise.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
@@ -97,9 +105,18 @@ const ExerciseDetail = () => {
   const separateCorrection = exercise.hasCorrection && !exercise.correctionIncluded;
   const subject = getDiscipline(exercise.discipline);
 
+  const source = {
+    mediaItems: exercise.mediaItems,
+    mediaUrls: exercise.mediaUrls,
+    externalLinks: exercise.externalLinks,
+    youtubeLinks: exercise.youtubeLinks,
+    typeFile: exercise.typeFile,
+    title: exercise.title,
+  };
+
   const facts: DocumentFact[] = [
     {
-      label: 'Matière',
+      label: t('Matière'),
       value: (
         <Link to={libraryPath({ disciplines: [subject.value] })} className="hover:text-primary hover:underline">
           {subject.label}
@@ -108,22 +125,22 @@ const ExerciseDetail = () => {
     },
     ...(exam && exercise.exam
       ? [
-          { label: 'Épreuve', value: getExamType(exercise.exam.type).label },
-          { label: 'Année', value: <span className="font-numeric">{exercise.exam.year}</span> },
-          ...(exercise.exam.session ? [{ label: 'Session', value: exercise.exam.session }] : []),
-          ...(exercise.exam.track ? [{ label: 'Section', value: exercise.exam.track }] : []),
+          { label: t('Épreuve'), value: getExamType(exercise.exam.type).label },
+          { label: t('Année'), value: <span className="font-numeric">{exercise.exam.year}</span> },
+          ...(exercise.exam.session ? [{ label: t('Session'), value: exercise.exam.session }] : []),
+          ...(exercise.exam.track ? [{ label: t('Section'), value: exercise.exam.track }] : []),
         ]
       : []),
-    { label: 'Format', value: getFileType(exercise.typeFile).label },
+    { label: t('Format'), value: getFileType(exercise.typeFile).label },
   ];
 
   const handleCodeSubmit = (code: string) => {
     if (code === exercise.invitationCode) {
       setUnlocked(true);
       setCodeModalOpen(false);
-      toast.success('Accès autorisé');
+      toast.success(t('Accès autorisé'));
     } else {
-      toast.error('Code incorrect');
+      toast.error(t('Code incorrect'));
     }
   };
 
@@ -133,7 +150,7 @@ const ExerciseDetail = () => {
       return;
     }
     if (!exercise.isDownloadable) {
-      toast.error("L'auteur n'autorise pas le téléchargement de ce document");
+      toast.error(t('L\'auteur n\'autorise pas le téléchargement de ce document'));
       return;
     }
     const ok = await downloadDocument(exercise, exercise.title);
@@ -147,7 +164,7 @@ const ExerciseDetail = () => {
 
   const handleLike = async () => {
     if (!user) {
-      toast.error('Connectez-vous pour ajouter ce document à vos favoris');
+      toast.error(t('Connectez-vous pour ajouter ce document à vos favoris'));
       return;
     }
     try {
@@ -164,16 +181,15 @@ const ExerciseDetail = () => {
           : current,
       );
     } catch {
-      toast.error('La mise à jour a échoué');
+      toast.error(t('La mise à jour a échoué'));
     }
   };
 
   return (
     <div className="page-container py-6 md:py-10">
-      <article className="mx-auto max-w-5xl">
+      <article className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <DocumentHeader
-          sectionTo={sectionTo}
-          sectionLabel={exam ? 'Sujets' : 'Exercices'}
+          kind={exam ? 'exam' : 'exercise'}
           title={exercise.title}
           discipline={exercise.discipline}
           publishedAt={exercise.publishedAt || exercise.createdAt}
@@ -185,25 +201,35 @@ const ExerciseDetail = () => {
           authorName={exercise.teacherName}
           authorAvatar={exercise.teacherAvatar}
           views={statistics?.viewsCount}
-          actions={
-            <DocumentActions
+        />
+
+        {/* À droite sur grand écran, sous le titre sur mobile : le geste qui convient */}
+        <aside className="lg:col-start-2 lg:row-span-4 lg:row-start-1">
+          <div className="lg:sticky lg:top-24">
+            <DocumentAside
+              id={exercise.id}
+              kind={exam ? 'exam' : 'exercise'}
+              source={source}
               canAccess={canAccess}
               isPrivate={isPrivate}
               isDownloadable={exercise.isDownloadable}
               isLiked={isLiked}
               likes={statistics?.likeCount}
+              downloads={statistics?.downloadCount}
+              facts={facts}
+              author={{ id: exercise.teacherId, name: exercise.teacherName, avatar: exercise.teacherAvatar }}
               onUnlock={() => setCodeModalOpen(true)}
               onDownload={handleDownload}
               onLike={handleLike}
-              onShare={() => shareCurrentPage(exercise.title, exercise.description)}
+              onShare={isPrivate ? undefined : () => shareCurrentPage(exercise.title, exercise.description)}
               onOpen={canAccess ? () => openDocument(exercise) : undefined}
               onReport={() => setReportOpen(true)}
             />
-          }
-        />
+          </div>
+        </aside>
 
         {/* L'énoncé, posé sur un fond gris comme sur une table */}
-        <section className="mt-8" aria-label={exam ? 'Sujet' : 'Énoncé'}>
+        <section className="min-w-0 lg:col-start-1" aria-label={exam ? t('Sujet') : t('Énoncé')}>
           <div className="rounded-2xl border border-border bg-surface p-2 sm:p-4">
             {canAccess ? (
               <MediaDisplay
@@ -211,6 +237,8 @@ const ExerciseDetail = () => {
                 externalLinks={exercise.externalLinks}
                 youtubeLinks={exercise.youtubeLinks}
                 mediaUrls={exercise.mediaUrls}
+                typeFile={exercise.typeFile}
+                title={exercise.title}
                 isDownloadable={exercise.isDownloadable}
                 canAccess={canAccess}
                 onDownload={handleMediaDownload}
@@ -218,9 +246,9 @@ const ExerciseDetail = () => {
             ) : (
               <EmptyState
                 icon={Lock}
-                title="Document réservé"
-                description="Ce document n'est accessible qu'avec le code communiqué par son auteur."
-                action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
+                title={t('Document réservé')}
+                description={t('Ce document n\'est accessible qu\'avec le code communiqué par son auteur.')}
+                action={<Button onClick={() => setCodeModalOpen(true)}>{t('Saisir le code d\'accès')}</Button>}
                 className="border-none bg-transparent"
               />
             )}
@@ -229,7 +257,7 @@ const ExerciseDetail = () => {
 
         {/* La correction, juste sous l'énoncé : dans le même fichier, ou à part */}
         {exercise.hasCorrection && canAccess && (
-          <section className="mt-10" aria-labelledby="correction">
+          <section className="min-w-0 lg:col-start-1" aria-labelledby="correction">
             <h2 id="correction" className="flex items-center gap-2 text-lg">
               <CheckCircle2 className="h-5 w-5 text-success" aria-hidden />
               {correctionWord}
@@ -238,8 +266,8 @@ const ExerciseDetail = () => {
               {exercise.correctionIncluded ? (
                 <p className="rounded-xl border border-success/25 bg-success/5 p-4 text-sm">
                   {exam
-                    ? 'Le corrigé est compris dans le fichier du sujet ci-dessus.'
-                    : "La correction est comprise dans le fichier de l'énoncé ci-dessus."}
+                    ? t('Le corrigé est compris dans le fichier du sujet ci-dessus.')
+                    : t('La correction est comprise dans le fichier de l\'énoncé ci-dessus.')}
                 </p>
               ) : separateCorrection && currentCorrection ? (
                 <div className="rounded-2xl border border-success/25 bg-surface p-2 sm:p-4">
@@ -248,31 +276,37 @@ const ExerciseDetail = () => {
                     externalLinks={currentCorrection.externalLinks}
                     youtubeLinks={currentCorrection.youtubeLinks}
                     mediaUrls={currentCorrection.mediaUrls}
+                    typeFile={currentCorrection.typeFile}
+                    title={currentCorrection.title}
                     isDownloadable={currentCorrection.isDownloadable}
                     canAccess={canAccess}
                     onDownload={handleMediaDownload}
                   />
                 </div>
               ) : (
-                <div className="h-24 animate-pulse rounded-xl bg-muted" aria-label="Chargement de la correction" />
+                <div className="h-24 animate-pulse rounded-xl bg-muted" aria-label={t('Chargement de la correction')} />
               )}
             </div>
           </section>
         )}
 
-        <div className="mt-12">
-          <DocumentAbout description={exercise.description} facts={facts} />
+        <div className="lg:col-start-1">
+          <DocumentDescription description={exercise.description} />
         </div>
 
-        <div className="mt-16">
-          <SimilarDocuments
-            kind="exercise"
-            variant={exam ? 'exam' : 'exercise'}
-            discipline={exercise.discipline}
-            excludeId={exercise.id}
-          />
+        <div className="lg:hidden">
+          <AuthorCard id={exercise.id} author={{ id: exercise.teacherId, name: exercise.teacherName, avatar: exercise.teacherAvatar }} />
         </div>
       </article>
+
+      <div className="mt-16">
+        <SimilarDocuments
+          kind="exercise"
+          variant={exam ? 'exam' : 'exercise'}
+          discipline={exercise.discipline}
+          excludeId={exercise.id}
+        />
+      </div>
 
       <InvitationCodeModal
         isOpen={codeModalOpen}

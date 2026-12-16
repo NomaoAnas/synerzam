@@ -15,6 +15,7 @@ import { formatDate, initials } from '@/lib/content';
 import { isExam } from '@/lib/exams';
 import type { User } from '@/types';
 
+import { t } from '@/i18n';
 /** Libellés des rôles ; les comptes créés avant correction portent encore les valeurs françaises. */
 const ROLE_LABELS: Record<string, string> = {
   teacher: 'Enseignant',
@@ -89,11 +90,11 @@ const Profile = () => {
       <div className="page-container py-20">
         <EmptyState
           icon={UserX}
-          title="Profil introuvable"
-          description="Ce membre n'existe pas ou son profil n'est plus accessible."
+          title={t('Profil introuvable')}
+          description={t('Ce membre n\'existe pas ou son profil n\'est plus accessible.')}
           action={
             <Button asChild>
-              <Link to="/">Retour à l'accueil</Link>
+              <Link to="/">{t('Retour à l\'accueil')}</Link>
             </Button>
           }
         />
@@ -121,11 +122,11 @@ const Profile = () => {
             </Avatar>
 
             <div className="min-w-0">
-              <span className="eyebrow">{ROLE_LABELS[profile.role] ?? 'Membre'}</span>
-              <h1 className="mt-1.5">{fullName || 'Membre'}</h1>
+              <span className="eyebrow">{t(ROLE_LABELS[profile.role] ?? 'Membre')}</span>
+              <h1 className="mt-1.5">{fullName || t('Membre')}</h1>
               <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <span className="font-numeric">
-                  {total} {total > 1 ? 'documents partagés' : 'document partagé'}
+                  {total} {total > 1 ? t('documents partagés') : t('document partagé')}
                 </span>
                 {location && (
                   <>
@@ -139,7 +140,7 @@ const Profile = () => {
                 {profile.createdAt && (
                   <>
                     <span aria-hidden>·</span>
-                    <span>Inscrit {formatDate(profile.createdAt)}</span>
+                    <span>{t('Inscrit {{createdAt}}', { createdAt: formatDate(profile.createdAt) })}</span>
                   </>
                 )}
               </p>
@@ -165,35 +166,35 @@ const Profile = () => {
         {total === 0 ? (
           <EmptyState
             icon={UserX}
-            title="Aucun document public"
-            description={`${profile.firstName ?? 'Ce membre'} n'a pas encore partagé de document accessible publiquement.`}
+            title={t('Aucun document public')}
+            description={t('{{value}} n\'a pas encore partagé de document accessible publiquement.', { value: profile.firstName ?? t('Ce membre') })}
           />
         ) : (
           <>
             {userCourses.length > 0 && (
               <section>
-                <SectionHeading title="Cours" description={`${userCourses.length} publiés`} />
+                <SectionHeading title={t('Cours')} description={t('{{length}} publiés', { length: userCourses.length })} />
                 <ContentGrid kind="course" items={userCourses} stats={courseStats} />
               </section>
             )}
 
             {userExams.length > 0 && (
               <section>
-                <SectionHeading title="Sujets" description={`${userExams.length} publiés`} />
+                <SectionHeading title={t('Sujets')} description={t('{{length}} publiés', { length: userExams.length })} />
                 <ContentGrid kind="exercise" items={userExams} stats={exerciseStats} />
               </section>
             )}
 
             {userExercises.length > 0 && (
               <section>
-                <SectionHeading title="Exercices" description={`${userExercises.length} publiés`} />
+                <SectionHeading title={t('Exercices')} description={t('{{length}} publiés', { length: userExercises.length })} />
                 <ContentGrid kind="exercise" items={userExercises} stats={exerciseStats} />
               </section>
             )}
 
             {userBooks.length > 0 && (
               <section>
-                <SectionHeading title="Ouvrages" description={`${userBooks.length} partagés`} />
+                <SectionHeading title={t('Ouvrages')} description={t('{{length}} partagés', { length: userBooks.length })} />
                 <ContentGrid kind="course" items={userBooks} stats={courseStats} />
               </section>
             )}

@@ -17,7 +17,7 @@ import { useThumbnailBackfill } from '@/hooks/useThumbnailBackfill';
 import { isExam } from '@/lib/exams';
 import { pendingDraft } from '@/lib/publishDraft';
 
-const plural = (count: number, one: string, many: string) => `${count} ${count > 1 ? many : one}`;
+import { plural, t } from '@/i18n';
 
 const PUBLISH_KINDS: PublishKind[] = ['course', 'exercise', 'exam', 'book'];
 
@@ -124,19 +124,19 @@ export default function Studio() {
 
   // L'action de l'en-tête suit la section : on crée ce que l'on regarde.
   const publish: Record<StudioSection, { label: string; kind?: PublishKind }> = {
-    overview: { label: 'Publier' },
-    courses: { label: 'Nouveau cours', kind: 'course' },
-    exercises: { label: 'Nouvel exercice', kind: 'exercise' },
-    exams: { label: 'Nouveau sujet', kind: 'exam' },
-    books: { label: 'Nouvel ouvrage', kind: 'book' },
+    overview: { label: t('Publier') },
+    courses: { label: t('Nouveau cours'), kind: 'course' },
+    exercises: { label: t('Nouvel exercice'), kind: 'exercise' },
+    exams: { label: t('Nouveau sujet'), kind: 'exam' },
+    books: { label: t('Nouvel ouvrage'), kind: 'book' },
   };
 
   const subtitle: Record<StudioSection, string> = {
-    overview: plural(allCourses.length + allExercises.length, 'document publié', 'documents publiés'),
-    courses: plural(courses.length, 'cours publié', 'cours publiés'),
-    exercises: plural(exercises.length, 'exercice publié', 'exercices publiés'),
-    exams: plural(exams.length, 'sujet publié', 'sujets publiés'),
-    books: plural(books.length, 'ouvrage', 'ouvrages'),
+    overview: plural(allCourses.length + allExercises.length, '{{count}} document publié', '{{count}} documents publiés'),
+    courses: plural(courses.length, '{{count}} cours publié', '{{count}} cours publiés'),
+    exercises: plural(exercises.length, '{{count}} exercice publié', '{{count}} exercices publiés'),
+    exams: plural(exams.length, '{{count}} sujet publié', '{{count}} sujets publiés'),
+    books: plural(books.length, '{{count}} ouvrage', '{{count}} ouvrages'),
   };
 
   const loading = (coursesLoading || exercisesLoading) && allCourses.length === 0 && allExercises.length === 0;
@@ -147,7 +147,7 @@ export default function Studio() {
         href="#contenu"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
       >
-        Aller au contenu
+        {t('Aller au contenu')}
       </a>
 
       <StudioSidebar

@@ -1,9 +1,37 @@
-User-agent: *
-Allow: /
+# Robots d'aspiration et d'entraînement d'IA : rien à prendre ici.
+User-agent: GPTBot
+User-agent: ChatGPT-User
+User-agent: OAI-SearchBot
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: anthropic-ai
+User-agent: ClaudeBot
+User-agent: Claude-Web
+User-agent: PerplexityBot
+User-agent: Google-Extended
+User-agent: meta-externalagent
+User-agent: FacebookBot
+User-agent: Diffbot
+User-agent: ImagesiftBot
+User-agent: Omgilibot
+User-agent: Timpibot
+User-agent: PetalBot
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: DataForSeoBot
+Disallow: /
 
-Sitemap: https://synerzam.vercel.app/sitemap.xml
+# Moteurs de recherche : le site, à un rythme raisonnable.
+User-agent: *
+Crawl-delay: 10
+Allow: /
 
 # Espaces personnels : rien d'utile à indexer
 Disallow: /studio
 Disallow: /dashboard
 Disallow: /settings
+
+Sitemap: https://synerzam.vercel.app/sitemap.xml

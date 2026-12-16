@@ -21,43 +21,44 @@ import { Label } from '@/components/ui/label';
 import type { UserRole } from '@/types';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 /**
  * Rôles enregistrés sous leurs valeurs techniques. L'ancien formulaire
  * enregistrait « enseignant », « etudiant »… que le reste du site ne
  * reconnaissait pas.
  */
 const PROFILES: { value: UserRole; label: string; description: string; icon: LucideIcon }[] = [
-  { value: 'teacher', label: 'Enseignant·e', description: 'Je partage mes cours, exercices et sujets.', icon: Presentation },
-  { value: 'student', label: 'Étudiant·e', description: 'Université ou école supérieure.', icon: GraduationCap },
-  { value: 'pupil', label: 'Élève', description: 'Collège ou lycée.', icon: School },
+  { value: 'teacher', get label() { return t('Enseignant·e'); }, get description() { return t('Je partage mes cours, exercices et sujets.'); }, icon: Presentation },
+  { value: 'student', get label() { return t('Étudiant·e'); }, get description() { return t('Université ou école supérieure.'); }, icon: GraduationCap },
+  { value: 'pupil', get label() { return t('Élève'); }, get description() { return t('Collège ou lycée.'); }, icon: School },
 ];
 
 const LEVELS: Record<'student' | 'pupil', { value: string; label: string }[]> = {
   student: [
-    { value: 'licence', label: 'Licence' },
-    { value: 'master', label: 'Master' },
-    { value: 'doctorat', label: 'Doctorat' },
+    { value: 'licence', get label() { return t('Licence'); } },
+    { value: 'master', get label() { return t('Master'); } },
+    { value: 'doctorat', get label() { return t('Doctorat'); } },
   ],
   pupil: [
-    { value: 'college', label: 'Collège' },
-    { value: 'lycee', label: 'Lycée' },
+    { value: 'college', get label() { return t('Collège'); } },
+    { value: 'lycee', get label() { return t('Lycée'); } },
   ],
 };
 
 const GENDERS = [
-  { value: 'male', label: 'Homme' },
-  { value: 'female', label: 'Femme' },
+  { value: 'male', get label() { return t('Homme'); } },
+  { value: 'female', get label() { return t('Femme'); } },
 ];
 
 /** Une question par écran : profil, puis identité, puis genre et mot de passe. */
 const STEPS = [
-  { name: 'Profil', title: 'Vous êtes…', description: 'Pour vous proposer les documents qui vous correspondent.' },
+  { name: 'Profil', get title() { return t('Vous êtes…'); }, get description() { return t('Pour vous proposer les documents qui vous correspondent.'); } },
   {
     name: 'Identité',
-    title: 'Comment vous appelez-vous ?',
-    description: 'Votre nom figurera sur les documents que vous publierez.',
+    get title() { return t('Comment vous appelez-vous ?'); },
+    get description() { return t('Votre nom figurera sur les documents que vous publierez.'); },
   },
-  { name: 'Sécurité', title: 'Dernière étape', description: 'Encore deux informations et votre compte est prêt.' },
+  { name: 'Sécurité', get title() { return t('Dernière étape'); }, get description() { return t('Encore deux informations et votre compte est prêt.'); } },
 ];
 
 const LAST_STEP = STEPS.length - 1;
@@ -122,20 +123,20 @@ export default function Register() {
   const validate = (index: number) => {
     const next: Errors = {};
     if (index === 0) {
-      if (!form.role) next.role = 'Choisissez votre profil';
-      if (levels && !form.studyLevel) next.studyLevel = 'Sélectionnez votre niveau';
+      if (!form.role) next.role = t('Choisissez votre profil');
+      if (levels && !form.studyLevel) next.studyLevel = t('Sélectionnez votre niveau');
     }
     if (index === 1) {
-      if (!form.firstName.trim()) next.firstName = 'Indiquez votre prénom';
-      if (!form.lastName.trim()) next.lastName = 'Indiquez votre nom';
-      if (!form.email.trim()) next.email = 'Indiquez votre adresse email';
-      else if (!EMAIL.test(form.email)) next.email = 'Cette adresse email ne semble pas valide';
+      if (!form.firstName.trim()) next.firstName = t('Indiquez votre prénom');
+      if (!form.lastName.trim()) next.lastName = t('Indiquez votre nom');
+      if (!form.email.trim()) next.email = t('Indiquez votre adresse email');
+      else if (!EMAIL.test(form.email)) next.email = t('Cette adresse email ne semble pas valide');
     }
     if (index === 2) {
-      if (!form.gender) next.gender = 'Sélectionnez une option';
+      if (!form.gender) next.gender = t('Sélectionnez une option');
       if (!isGoogleAuth) {
-        if (form.password.length < 6) next.password = 'Au moins 6 caractères';
-        if (form.password !== form.confirmPassword) next.confirmPassword = 'Les deux mots de passe ne correspondent pas';
+        if (form.password.length < 6) next.password = t('Au moins 6 caractères');
+        if (form.password !== form.confirmPassword) next.confirmPassword = t('Les deux mots de passe ne correspondent pas');
       }
     }
     setErrors(next);
@@ -156,10 +157,12 @@ export default function Register() {
     try {
       if (isGoogleAuth) {
         await completeGoogleProfile(profile);
-        toast.success('Profil complété. Bienvenue !');
+        toast.success(t('Profil complété. Bienvenue !'));
       } else {
         await register(form.email.trim(), form.password, profile);
-        toast.success('Compte créé. Bienvenue !');
+        toast.success(t('Compte créé. Confirmez votre adresse email pour publier.'));
+        navigate('/verifier-email');
+        return;
       }
       navigate('/');
     } catch (error) {
@@ -209,9 +212,9 @@ export default function Register() {
           lastName: rest.join(' ') || current.lastName,
           email: result.user.email ?? current.email,
         }));
-        toast.success('Compte Google relié. Complétez votre profil.');
+        toast.success(t('Compte Google relié. Complétez votre profil.'));
       } else {
-        toast.success('Connexion réussie');
+        toast.success(t('Connexion réussie'));
         navigate('/');
       }
     } catch (error) {
@@ -224,7 +227,7 @@ export default function Register() {
 
   const current = STEPS[step];
   const lastDescription =
-    isGoogleAuth && step === LAST_STEP ? 'Une dernière information et votre compte est prêt.' : current.description;
+    isGoogleAuth && step === LAST_STEP ? t('Une dernière information et votre compte est prêt.') : current.description;
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] justify-center px-4 py-10 md:items-center md:py-14">
@@ -239,7 +242,7 @@ export default function Register() {
           <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
             {step === 0 && (
               <>
-                <div role="radiogroup" aria-label="Votre profil" className="space-y-2.5">
+                <div role="radiogroup" aria-label={t('Votre profil')} className="space-y-2.5">
                   {PROFILES.map(({ value, label, description, icon: Icon }) => {
                     const active = form.role === value;
                     return (
@@ -288,10 +291,10 @@ export default function Register() {
                 {levels && (
                   <fieldset className="animate-page-in">
                     <legend className="mb-2 text-sm font-medium">
-                      {form.role === 'student' ? "Niveau d'études" : 'Niveau scolaire'}
+                      {form.role === 'student' ? t('Niveau d\'études') : t('Niveau scolaire')}
                     </legend>
                     <Segmented
-                      label="Niveau"
+                      label={t('Niveau')}
                       options={levels}
                       value={form.studyLevel}
                       onChange={(value) => set('studyLevel', value)}
@@ -306,7 +309,7 @@ export default function Register() {
             {step === 1 && (
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field id="firstName" label="Prénom" error={errors.firstName}>
+                  <Field id="firstName" label={t('Prénom')} error={errors.firstName}>
                     <Input
                       id="firstName"
                       autoFocus
@@ -317,7 +320,7 @@ export default function Register() {
                       className={cn('h-11', errors.firstName && 'border-destructive')}
                     />
                   </Field>
-                  <Field id="lastName" label="Nom" error={errors.lastName}>
+                  <Field id="lastName" label={t('Nom')} error={errors.lastName}>
                     <Input
                       id="lastName"
                       autoComplete="family-name"
@@ -331,8 +334,8 @@ export default function Register() {
 
                 <Field
                   id="email"
-                  label="Adresse email"
-                  hint={isGoogleAuth ? 'Reprise de votre compte Google.' : undefined}
+                  label={t('Adresse email')}
+                  hint={isGoogleAuth ? t('Reprise de votre compte Google.') : undefined}
                   error={errors.email}
                 >
                   <Input
@@ -342,18 +345,18 @@ export default function Register() {
                     disabled={isGoogleAuth}
                     value={form.email}
                     onChange={(event) => set('email', event.target.value)}
-                    placeholder="vous@exemple.com"
+                    placeholder={t('vous@exemple.com')}
                     aria-invalid={Boolean(errors.email)}
                     className={cn('h-11', errors.email && 'border-destructive')}
                   />
                 </Field>
-                {errors.email?.startsWith('Un compte existe') && (
+                {errors.email === t('Un compte existe déjà avec cette adresse email.') && (
                   <p className="-mt-2 text-sm text-muted-foreground">
-                    C’est le vôtre ?{' '}
+                    {t('C’est le vôtre ?')}{' '}
                     <Link to="/login" className="font-semibold text-primary hover:underline">
-                      Connectez-vous
+                      {t('Connectez-vous')}
                     </Link>{' '}
-                    ou choisissez une autre adresse.
+                    {t('ou choisissez une autre adresse.')}
                   </p>
                 )}
               </>
@@ -362,9 +365,9 @@ export default function Register() {
             {step === 2 && (
               <>
                 <fieldset>
-                  <legend className="mb-2 text-sm font-medium">Genre</legend>
+                  <legend className="mb-2 text-sm font-medium">{t('Genre')}</legend>
                   <Segmented
-                    label="Genre"
+                    label={t('Genre')}
                     options={GENDERS}
                     value={form.gender}
                     onChange={(value) => set('gender', value)}
@@ -375,7 +378,7 @@ export default function Register() {
 
                 {!isGoogleAuth && (
                   <>
-                    <Field id="password" label="Mot de passe" hint="6 caractères minimum" error={errors.password}>
+                    <Field id="password" label={t('Mot de passe')} hint={t('6 caractères minimum')} error={errors.password}>
                       <div className="relative">
                         <Input
                           id="password"
@@ -389,7 +392,7 @@ export default function Register() {
                         <button
                           type="button"
                           onClick={() => setShowPassword((visible) => !visible)}
-                          aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                          aria-label={showPassword ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}
                           className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                         >
                           {showPassword ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
@@ -397,7 +400,7 @@ export default function Register() {
                       </div>
                     </Field>
 
-                    <Field id="confirmPassword" label="Confirmer le mot de passe" error={errors.confirmPassword}>
+                    <Field id="confirmPassword" label={t('Confirmer le mot de passe')} error={errors.confirmPassword}>
                       <Input
                         id="confirmPassword"
                         type={showPassword ? 'text' : 'password'}
@@ -417,12 +420,12 @@ export default function Register() {
               {step > 0 && (
                 <Button type="button" variant="ghost" onClick={goBack} className="h-11 rounded-full px-4">
                   <ArrowLeft className="h-4 w-4" aria-hidden />
-                  Retour
+                  {t('Retour')}
                 </Button>
               )}
               <Button type="submit" disabled={loading} className="h-11 flex-1 rounded-full text-base">
                 {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                {step < LAST_STEP ? 'Continuer' : isGoogleAuth ? 'Terminer' : 'Créer mon compte'}
+                {step < LAST_STEP ? t('Continuer') : isGoogleAuth ? t('Terminer') : t('Créer mon compte')}
               </Button>
             </div>
           </form>
@@ -430,7 +433,7 @@ export default function Register() {
           {step === 0 && !isGoogleAuth && (
             <>
               <AuthDivider label="ou" />
-              <GoogleButton onClick={handleGoogle} disabled={loading} label="S'inscrire avec Google" />
+              <GoogleButton onClick={handleGoogle} disabled={loading} label={t('S\'inscrire avec Google')} />
             </>
           )}
         </div>
@@ -438,16 +441,16 @@ export default function Register() {
         <p className="mt-10 border-t border-border pt-6 text-center text-sm text-muted-foreground">
           {isGoogleAuth ? (
             <>
-              Ce n’est pas le bon compte Google ?{' '}
+              {t('Ce n’est pas le bon compte Google ?')}{' '}
               <button type="button" onClick={useAnotherAccount} className="font-semibold text-primary hover:underline">
-                Utiliser un autre compte
+                {t('Utiliser un autre compte')}
               </button>
             </>
           ) : (
             <>
-              Déjà un compte ?{' '}
+              {t('Déjà un compte ?')}{' '}
               <Link to="/login" className="font-semibold text-primary hover:underline">
-                Se connecter
+                {t('Se connecter')}
               </Link>
             </>
           )}
@@ -462,9 +465,9 @@ const Progress = ({ step }: { step: number }) => (
   <div>
     <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
       <span>
-        Étape {step + 1} sur {STEPS.length}
+        {t('Étape {{value}} sur {{length}}', { value: step + 1, length: STEPS.length })}
       </span>
-      <span>{STEPS[step].name}</span>
+      <span>{t(STEPS[step].name)}</span>
     </div>
     <div
       className="mt-2 grid grid-cols-3 gap-1.5"
@@ -472,7 +475,7 @@ const Progress = ({ step }: { step: number }) => (
       aria-valuemin={1}
       aria-valuemax={STEPS.length}
       aria-valuenow={step + 1}
-      aria-label="Progression de l'inscription"
+      aria-label={t('Progression de l\'inscription')}
     >
       {STEPS.map(({ name }, index) => (
         <span
