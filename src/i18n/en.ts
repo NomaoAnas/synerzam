@@ -901,4 +901,6 @@ export const en: Record<string, string> = {
   "Erreur lors du signalement du contenu": "Couldn't report the content",
   "Une erreur est survenue. Réessayez.": "Something went wrong. Try again.",
   "Aucun utilisateur connecté": "No user logged in",
+  "Conçu et développé par": "Designed and built by",
+  "Site personnel": "Website",
 };

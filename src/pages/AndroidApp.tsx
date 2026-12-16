@@ -25,7 +25,7 @@ import { locale, t } from '@/i18n';
  * « latest » mène toujours à la dernière version.
  */
 const MANIFEST_URL = 'https://synerzam.web.app/version.json';
-const DOWNLOADS = 'https://github.com/BosseKing/synerzam-android/releases/latest/download';
+const DOWNLOADS = 'https://github.com/NomaoAnas/synerzam-android/releases/latest/download';
 
 interface ApkFile {
   name: string;
