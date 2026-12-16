@@ -10,9 +10,9 @@ class AppConfig {
   static const appwriteEndpoint =
       String.fromEnvironment('APPWRITE_ENDPOINT', defaultValue: 'https://fra.cloud.appwrite.io/v1');
 
-  static const appwriteProjectId = String.fromEnvironment('APPWRITE_PROJECT_ID', defaultValue: '69825dcf000fd7634ef5');
+  static const appwriteProjectId = String.fromEnvironment('APPWRITE_PROJECT_ID', defaultValue: '6b22694e0007709e2614');
 
-  static const appwriteBucketId = String.fromEnvironment('APPWRITE_BUCKET_ID', defaultValue: '69825ddc003ada7dad73');
+  static const appwriteBucketId = String.fromEnvironment('APPWRITE_BUCKET_ID', defaultValue: '6b226965000d0bbd1a27');
 
   /// Adresse du site, pour les liens de partage et les pages légales.
   static const webBaseUrl = String.fromEnvironment('WEB_BASE_URL', defaultValue: 'https://synerzam.vercel.app');
