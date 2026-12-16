@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:synerzam/core/theme/app_colors.dart';
 
 /// Jetons de l'application accessibles partout : `context.colors.surface`.
@@ -87,7 +86,7 @@ class AppTheme {
 
   /// Titres de vignettes et grands titres : un empattement, comme une page imprimée.
   static TextStyle serif({double? fontSize, FontWeight? fontWeight, Color? color, double? height}) =>
-      GoogleFonts.sourceSerif4(fontSize: fontSize, fontWeight: fontWeight, color: color, height: height);
+      TextStyle(fontFamily: 'SourceSerif4', fontSize: fontSize, fontWeight: fontWeight, color: color, height: height);
 
   static ThemeData build({required Brightness brightness}) {
     final isDark = brightness == Brightness.dark;
@@ -126,8 +125,8 @@ class AppTheme {
       scrim: Colors.black54,
     );
 
-    final base = ThemeData(brightness: brightness, useMaterial3: true, colorScheme: scheme);
-    final sans = GoogleFonts.sourceSans3TextTheme(base.textTheme);
+    final base = ThemeData(brightness: brightness, useMaterial3: true, colorScheme: scheme, fontFamily: 'SourceSans3');
+    final sans = base.textTheme.apply(fontFamily: 'SourceSans3');
     final textTheme = sans.copyWith(
       displaySmall: serif(fontSize: 32, fontWeight: FontWeight.w600, height: 1.12),
       headlineMedium: serif(fontSize: 27, fontWeight: FontWeight.w600, height: 1.15),

@@ -181,6 +181,9 @@ void main() {
 
     await tester.enterText(find.byType(TextField).at(1), 'correct');
     await tapAndSettle(tester, find.widgetWithText(AppButton, 'Se connecter'));
+    // Le compte garde le défilement du formulaire : on remonte voir l’en-tête.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+    await settle(tester);
     expect(find.text('Awa Diallo'), findsOneWidget);
     expect(find.text('MON ESPACE'), findsOneWidget);
     expect(find.byType(LoginScreen), findsNothing, reason: 'l’écran de connexion ne doit pas revenir');

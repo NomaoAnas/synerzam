@@ -112,7 +112,14 @@ class Tag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 13, color: foreground), const SizedBox(width: 4)],
-          Text(label, style: context.text.labelSmall?.copyWith(color: foreground, letterSpacing: .2)),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelSmall?.copyWith(color: foreground, letterSpacing: .2),
+            ),
+          ),
         ],
       ),
     );
