@@ -6,6 +6,7 @@ import { BOOK_TYPES, SHARING_RIGHTS_HELP, SHARING_RIGHTS_LABEL, bookYears } from
 import type { BookInfo, BookType } from '@/types';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 /** Fiche d'un ouvrage en cours de saisie : tout en texte, comme les champs. */
 export interface BookDraft {
   type: BookType | '';
@@ -43,8 +44,8 @@ export const BookFields = ({ value, onChange, idPrefix = 'book' }: BookFieldsPro
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label>Type d'ouvrage *</Label>
-        <div role="radiogroup" aria-label="Type d'ouvrage" className="grid gap-2 sm:grid-cols-2">
+        <Label>{t('Type d\'ouvrage *')}</Label>
+        <div role="radiogroup" aria-label={t('Type d\'ouvrage')} className="grid gap-2 sm:grid-cols-2">
           {BOOK_TYPES.map((type) => (
             <label
               key={type.value}
@@ -72,35 +73,35 @@ export const BookFields = ({ value, onChange, idPrefix = 'book' }: BookFieldsPro
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-author`}>Auteur (optionnel)</Label>
+          <Label htmlFor={`${idPrefix}-author`}>{t('Auteur (optionnel)')}</Label>
           <Input
             id={`${idPrefix}-author`}
             value={value.author}
             onChange={(event) => set('author', event.target.value)}
-            placeholder="Ex : Victor Hugo"
+            placeholder={t('Ex : Victor Hugo')}
             maxLength={120}
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-publisher`}>Éditeur ou établissement (optionnel)</Label>
+          <Label htmlFor={`${idPrefix}-publisher`}>{t('Éditeur ou établissement (optionnel)')}</Label>
           <Input
             id={`${idPrefix}-publisher`}
             value={value.publisher}
             onChange={(event) => set('publisher', event.target.value)}
-            placeholder="Ex : Larousse, Université Abdou Moumouni"
+            placeholder={t('Ex : Larousse, Université Abdou Moumouni')}
             maxLength={120}
           />
         </div>
       </div>
 
       <div className="space-y-2 sm:max-w-[12rem]">
-        <Label htmlFor={`${idPrefix}-year`}>Année (optionnel)</Label>
+        <Label htmlFor={`${idPrefix}-year`}>{t('Année (optionnel)')}</Label>
         <Select value={value.year || 'none'} onValueChange={(next) => set('year', next === 'none' ? '' : next)}>
           <SelectTrigger id={`${idPrefix}-year`}>
-            <SelectValue placeholder="Année" />
+            <SelectValue placeholder={t('Année')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">Non précisée</SelectItem>
+            <SelectItem value="none">{t('Non précisée')}</SelectItem>
             {bookYears().map((year) => (
               <SelectItem key={year} value={String(year)}>
                 {year}
@@ -124,8 +125,8 @@ export const SharingRightsCheck = ({ checked, onChange, id = 'sharing-rights' }:
   <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/10 p-3">
     <Checkbox id={id} checked={checked} onCheckedChange={(next) => onChange(next === true)} className="mt-0.5" />
     <Label htmlFor={id} className="cursor-pointer font-normal">
-      <span className="block text-sm font-medium">{SHARING_RIGHTS_LABEL}</span>
-      <span className="mt-0.5 block text-xs text-muted-foreground">{SHARING_RIGHTS_HELP}</span>
+      <span className="block text-sm font-medium">{t(SHARING_RIGHTS_LABEL)}</span>
+      <span className="mt-0.5 block text-xs text-muted-foreground">{t(SHARING_RIGHTS_HELP)}</span>
     </Label>
   </div>
 );

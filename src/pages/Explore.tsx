@@ -11,6 +11,7 @@ import { countExamFacets } from '@/lib/facets';
 import { libraryPath } from '@/lib/library';
 import { formatCount } from '@/lib/content';
 
+import { plural, t } from '@/i18n';
 /**
  * Explorer : l'annuaire complet du fonds. Les quatre familles de documents,
  * toutes les matières avec ce qu'elles contiennent, les sujets rangés par
@@ -48,29 +49,29 @@ const Explore = () => {
   const families: { to: string; label: string; description: string; icon: LucideIcon; count: number }[] = [
     {
       to: libraryPath({ kinds: ['course'] }),
-      label: 'Cours',
-      description: 'Supports de leçon, synthèses, fiches de révision.',
+      label: t('Cours'),
+      description: t('Supports de leçon, synthèses, fiches de révision.'),
       icon: BookOpen,
       count: publicCourses.length,
     },
     {
       to: libraryPath({ kinds: ['exercise'] }),
-      label: 'Exercices',
-      description: 'Des énoncés à travailler, souvent avec leur correction.',
+      label: t('Exercices'),
+      description: t('Des énoncés à travailler, souvent avec leur correction.'),
       icon: FileEdit,
       count: exercisesOnly.length,
     },
     {
       to: libraryPath({ kinds: ['exam'] }),
-      label: 'Sujets',
-      description: 'Devoirs, interrogations, examens, concours, bac.',
+      label: t('Sujets'),
+      description: t('Devoirs, interrogations, examens, concours, bac.'),
       icon: GraduationCap,
       count: exams.length,
     },
     {
       to: libraryPath({ kinds: ['book'] }),
-      label: 'Ouvrages',
-      description: 'Livres, dictionnaires, œuvres, mémoires, modèles.',
+      label: t('Ouvrages'),
+      description: t('Livres, dictionnaires, œuvres, mémoires, modèles.'),
       icon: Library,
       count: publicBooks.length,
     },
@@ -78,27 +79,27 @@ const Explore = () => {
 
   return (
     <div className="page-container py-8 md:py-10">
-      <nav aria-label="Fil d'Ariane" className="text-sm text-muted-foreground">
+      <nav aria-label={t('Fil d\'Ariane')} className="text-sm text-muted-foreground">
         <Link to="/" className="transition-colors hover:text-foreground">
-          Accueil
+          {t('Accueil')}
         </Link>
         <span className="mx-2" aria-hidden>
           /
         </span>
-        <span className="text-foreground">Explorer</span>
+        <span className="text-foreground">{t('Explorer')}</span>
       </nav>
 
       <header className="mt-3">
-        <h1>Explorer</h1>
+        <h1>{t('Explorer')}</h1>
         <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
-          Tout le fonds, rangé par famille de documents, par matière, par épreuve et par type d'ouvrage.
+          {t('Tout le fonds, rangé par famille de documents, par matière, par épreuve et par type d\'ouvrage.')}
         </p>
       </header>
 
       {/* Familles de documents */}
       <section aria-labelledby="familles" className="mt-8">
         <h2 id="familles" className="sr-only">
-          Familles de documents
+          {t('Familles de documents')}
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {families.map(({ to, label, description, icon: Icon, count }) => (
@@ -129,12 +130,12 @@ const Explore = () => {
       <section aria-labelledby="matieres" className="mt-12">
         <div className="mb-5">
           <h2 id="matieres" className="text-lg md:text-xl">
-            Matières
+            {t('Matières')}
           </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {loading
-              ? 'Chargement des matières…'
-              : `${filled} ${filled > 1 ? 'matières contiennent' : 'matière contient'} déjà des documents.`}
+              ? t('Chargement des matières…')
+              : plural(filled, '{{count}} matière contient déjà des documents.', '{{count}} matières contiennent déjà des documents.')}
           </p>
         </div>
 
@@ -154,10 +155,10 @@ const Explore = () => {
         <section aria-labelledby="epreuves" className="mt-12">
           <div className="mb-5">
             <h2 id="epreuves" className="text-lg md:text-xl">
-              Sujets par épreuve
+              {t('Sujets par épreuve')}
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Les sujets des sessions passées, rangés par type d'examen.
+              {t('Les sujets des sessions passées, rangés par type d\'examen.')}
             </p>
           </div>
           <ul className="flex flex-wrap gap-2">
@@ -182,10 +183,10 @@ const Explore = () => {
         <section aria-labelledby="ouvrages-par-type" className="mt-12">
           <div className="mb-5">
             <h2 id="ouvrages-par-type" className="text-lg md:text-xl">
-              Ouvrages par type
+              {t('Ouvrages par type')}
             </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Livres, dictionnaires, œuvres, mémoires et modèles partagés par la communauté.
+              {t('Livres, dictionnaires, œuvres, mémoires et modèles partagés par la communauté.')}
             </p>
           </div>
           <ul className="flex flex-wrap gap-2">

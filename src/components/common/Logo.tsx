@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { BrandMark } from '@/components/common/BrandMark';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 interface LogoProps {
   className?: string;
   /** Masque le mot-symbole : utile sur très petits écrans. */
@@ -13,7 +14,7 @@ interface LogoProps {
 export const Logo = ({ className, markOnly = false, size = 'md' }: LogoProps) => (
   <Link
     to="/"
-    aria-label="SynerZam — accueil"
+    aria-label={t('SynerZam — accueil')}
     className={cn('group inline-flex items-center gap-2', className)}
   >
     <BrandMark
@@ -29,7 +30,7 @@ export const Logo = ({ className, markOnly = false, size = 'md' }: LogoProps) =>
           size === 'md' ? 'text-xl' : 'text-base',
         )}
       >
-        SynerZam
+        {t('SynerZam')}
       </span>
     )}
   </Link>

@@ -7,6 +7,7 @@ import { authErrorMessage } from '@/lib/authErrors';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Button } from '@/components/ui/button';
 
+import { t } from '@/i18n';
 /** Délai avant de pouvoir renvoyer le lien, pour ne pas inonder la boîte. */
 const RESEND_DELAY = 60;
 
@@ -42,10 +43,10 @@ export default function VerifyEmail() {
     setChecking(true);
     try {
       if (await refreshEmailVerification()) {
-        toast.success('Adresse confirmée. Bienvenue !');
+        toast.success(t('Adresse confirmée. Bienvenue !'));
         navigate('/studio', { replace: true });
       } else {
-        toast.error('Pas encore confirmée : cliquez le lien reçu par email.');
+        toast.error(t('Pas encore confirmée : cliquez le lien reçu par email.'));
       }
     } catch (error) {
       toast.error(authErrorMessage(error, 'Vérification impossible. Réessayez.'));
@@ -58,7 +59,7 @@ export default function VerifyEmail() {
     try {
       await sendVerificationEmail();
       setCooldown(RESEND_DELAY);
-      toast.success('Un nouveau lien vient de partir.');
+      toast.success(t('Un nouveau lien vient de partir.'));
     } catch (error) {
       toast.error(authErrorMessage(error, 'Envoi impossible pour le moment. Réessayez plus tard.'));
     }
@@ -66,11 +67,11 @@ export default function VerifyEmail() {
 
   return (
     <AuthLayout
-      title="Vérifiez votre adresse email"
-      description="Un dernier pas avant de publier : confirmez que cette adresse est bien la vôtre."
+      title={t('Vérifiez votre adresse email')}
+      description={t('Un dernier pas avant de publier : confirmez que cette adresse est bien la vôtre.')}
       footer={
         <button type="button" onClick={() => logout().then(() => navigate('/'))} className="font-semibold text-primary hover:underline">
-          Se déconnecter
+          {t('Se déconnecter')}
         </button>
       }
     >
@@ -79,15 +80,14 @@ export default function VerifyEmail() {
           <MailCheck className="h-5 w-5" aria-hidden />
         </span>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Nous avons envoyé un lien à <span className="font-semibold text-foreground">{firebaseUser.email}</span>.
-          Ouvrez-le, puis revenez ici. Pensez à regarder dans les courriers indésirables.
+          {t('Nous avons envoyé un lien à')}{' '}<span className="font-semibold text-foreground">{firebaseUser.email}</span>{t('. Ouvrez-le, puis revenez ici. Pensez à regarder dans les courriers indésirables.')}
         </p>
       </div>
 
       <div className="mt-6 space-y-3">
         <Button type="button" onClick={check} disabled={checking} className="h-12 w-full rounded-full text-base">
           {checking && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
-          J’ai confirmé mon adresse
+          {t('J’ai confirmé mon adresse')}
         </Button>
         <Button
           type="button"
@@ -96,7 +96,7 @@ export default function VerifyEmail() {
           disabled={cooldown > 0}
           className="h-12 w-full rounded-full text-base"
         >
-          {cooldown > 0 ? `Renvoyer le lien (${cooldown} s)` : 'Renvoyer le lien'}
+          {cooldown > 0 ? t('Renvoyer le lien ({{cooldown}} s)', { cooldown }) : t('Renvoyer le lien')}
         </Button>
       </div>
     </AuthLayout>

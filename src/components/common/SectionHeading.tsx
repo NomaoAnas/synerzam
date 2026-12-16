@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 interface SectionHeadingProps {
   title: string;
   description?: string;
@@ -23,7 +24,7 @@ export const SectionHeading = ({ title, description, linkTo, linkLabel, classNam
           to={linkTo}
           className="group inline-flex items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline"
         >
-          {linkLabel ?? 'Tout voir'}
+          {linkLabel ?? t('Tout voir')}
           <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </Link>
       )}

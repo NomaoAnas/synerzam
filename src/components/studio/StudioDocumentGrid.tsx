@@ -18,12 +18,13 @@ import type { ContentStatsMap } from '@/hooks/useContentStats';
 import type { Course, Exercise } from '@/types';
 import { cn } from '@/lib/utils';
 
+import { plural, t } from '@/i18n';
 type Visibility = 'all' | 'public' | 'private';
 
 const VISIBILITY: { value: Visibility; label: string }[] = [
-  { value: 'all', label: 'Tous' },
-  { value: 'public', label: 'Publics' },
-  { value: 'private', label: 'Privés' },
+  { value: 'all', get label() { return t('Tous'); } },
+  { value: 'public', get label() { return t('Publics'); } },
+  { value: 'private', get label() { return t('Privés'); } },
 ];
 
 interface StudioDocumentGridProps<T extends Course | Exercise> {
@@ -145,7 +146,7 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
           />
         </div>
 
-        <div role="radiogroup" aria-label="Visibilité" className="inline-flex w-fit rounded-full border border-border bg-card p-0.5">
+        <div role="radiogroup" aria-label={t('Visibilité')} className="inline-flex w-fit rounded-full border border-border bg-card p-0.5">
           {VISIBILITY.map(({ value, label }) => {
             const active = visibility === value;
             return (
@@ -167,14 +168,13 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
         </div>
 
         <p className="text-sm text-muted-foreground sm:ml-auto" aria-live="polite">
-          <span className="font-numeric font-semibold text-foreground">{visible.length}</span>{' '}
-          {visible.length > 1 ? 'documents' : 'document'}
+          {plural(visible.length, '{{count}} document', '{{count}} documents')}
         </p>
       </div>
 
       {visible.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center text-sm text-muted-foreground">
-          Aucun document ne correspond.{' '}
+          {t('Aucun document ne correspond.')}{' '}
           <button
             type="button"
             onClick={() => {
@@ -183,7 +183,7 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
             }}
             className="font-semibold text-primary hover:underline"
           >
-            Effacer les filtres
+            {t('Effacer les filtres')}
           </button>
         </div>
       ) : (
@@ -212,11 +212,11 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
       <AlertDialog open={pending !== null} onOpenChange={(open) => !open && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer « {pending?.title} » ?</AlertDialogTitle>
+            <AlertDialogTitle>{t('Supprimer « {{title}} » ?', { title: pending?.title })}</AlertDialogTitle>
             <AlertDialogDescription>{deleteWarning}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Annuler</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting}>{t('Annuler')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault();
@@ -225,7 +225,7 @@ export function StudioDocumentGrid<T extends Course | Exercise>({
               disabled={deleting}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleting ? 'Suppression…' : 'Supprimer définitivement'}
+              {deleting ? t('Suppression…') : t('Supprimer définitivement')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

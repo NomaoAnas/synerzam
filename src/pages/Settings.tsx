@@ -35,6 +35,7 @@ import { appwriteService } from '@/services/appwrite';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 
+import { t } from '@/i18n';
 const Settings = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
@@ -74,12 +75,12 @@ const Settings = () => {
     const file = e.target.files[0];
     
     if (!file.type.startsWith('image/')) {
-      toast.error('Veuillez sélectionner une image');
+      toast.error(t('Veuillez sélectionner une image'));
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('L\'image ne doit pas dépasser 5MB');
+      toast.error(t('L\'image ne doit pas dépasser 5MB'));
       return;
     }
 
@@ -95,10 +96,10 @@ const Settings = () => {
         user: { ...user, avatar: result.fileUrl }
       });
 
-      toast.success('Photo de profil mise à jour !');
+      toast.success(t('Photo de profil mise à jour !'));
     } catch (error) {
       console.error('Erreur upload avatar:', error);
-      toast.error('Erreur lors de la mise à jour de la photo');
+      toast.error(t('Erreur lors de la mise à jour de la photo'));
     } finally {
       setUploadingAvatar(false);
     }
@@ -110,12 +111,12 @@ const Settings = () => {
     const file = e.target.files[0];
     
     if (!file.type.startsWith('image/')) {
-      toast.error('Veuillez sélectionner une image');
+      toast.error(t('Veuillez sélectionner une image'));
       return;
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      toast.error('L\'image ne doit pas dépasser 10MB');
+      toast.error(t('L\'image ne doit pas dépasser 10MB'));
       return;
     }
 
@@ -131,10 +132,10 @@ const Settings = () => {
         user: { ...user, bannerImage: result.fileUrl }
       });
 
-      toast.success('Image de bannière mise à jour !');
+      toast.success(t('Image de bannière mise à jour !'));
     } catch (error) {
       console.error('Erreur upload banner:', error);
-      toast.error('Erreur lors de la mise à jour de la bannière');
+      toast.error(t('Erreur lors de la mise à jour de la bannière'));
     } finally {
       setUploadingBanner(false);
     }
@@ -142,7 +143,7 @@ const Settings = () => {
 
   const handleDeleteAccount = async () => {
     if (confirmText !== 'SUPPRIMER') {
-      toast.error('Veuillez saisir "SUPPRIMER" pour confirmer');
+      toast.error(t('Veuillez saisir "SUPPRIMER" pour confirmer'));
       return;
     }
 
@@ -172,7 +173,7 @@ const Settings = () => {
       } else if (providerId === 'password') {
         // Réauthentification avec email/password
         if (!password.trim()) {
-          toast.error('Veuillez saisir votre mot de passe');
+          toast.error(t('Veuillez saisir votre mot de passe'));
           setDeleting(false);
           return;
         }
@@ -220,7 +221,7 @@ const Settings = () => {
         await deleteUser(currentUser);
       }
 
-      toast.success('Votre compte a été supprimé avec succès');
+      toast.success(t('Votre compte a été supprimé avec succès'));
       
       // Déconnexion et redirection
       logout();
@@ -229,17 +230,17 @@ const Settings = () => {
       console.error('Erreur lors de la suppression du compte:', error);
       
       if (error.code === 'auth/wrong-password') {
-        toast.error('Mot de passe incorrect. Veuillez réessayer.');
+        toast.error(t('Mot de passe incorrect. Veuillez réessayer.'));
       } else if (error.code === 'auth/invalid-credential') {
-        toast.error('Identifiants invalides. Vérifiez votre mot de passe.');
+        toast.error(t('Identifiants invalides. Vérifiez votre mot de passe.'));
       } else if (error.code === 'auth/requires-recent-login') {
-        toast.error('Pour des raisons de sécurité, veuillez vous reconnecter puis réessayer');
+        toast.error(t('Pour des raisons de sécurité, veuillez vous reconnecter puis réessayer'));
         logout();
         navigate('/login');
       } else if (error.code === 'auth/too-many-requests') {
-        toast.error('Trop de tentatives. Veuillez réessayer plus tard');
+        toast.error(t('Trop de tentatives. Veuillez réessayer plus tard'));
       } else {
-        toast.error(`Erreur: ${error.message || 'Une erreur est survenue lors de la suppression du compte'}`);
+        toast.error(t('Erreur: {{value}}', { value: t(error.message || 'Une erreur est survenue lors de la suppression du compte') }));
       }
     } finally {
       setDeleting(false);
@@ -253,7 +254,7 @@ const Settings = () => {
     return (
       <PageWrapper>
         <div className="text-center py-20">
-          <p>Vous devez être connecté pour accéder aux paramètres.</p>
+          <p>{t('Vous devez être connecté pour accéder aux paramètres.')}</p>
         </div>
       </PageWrapper>
     );
@@ -263,25 +264,25 @@ const Settings = () => {
     <PageWrapper withWhiteContainer>
       <div className="max-w-4xl mx-auto space-y-6">
         <div>
-          <h1 className="text-3xl font-bold mb-2">Paramètres</h1>
+          <h1 className="text-3xl font-bold mb-2">{t('Paramètres')}</h1>
           <p className="text-muted-foreground">
-            Gérez votre compte et vos préférences
+            {t('Gérez votre compte et vos préférences')}
           </p>
         </div>
 
         {/* Apparence : réglages d'affichage propres à cet appareil */}
         <Card>
           <CardHeader>
-            <CardTitle>Apparence</CardTitle>
+            <CardTitle>{t('Apparence')}</CardTitle>
             <p className="text-sm text-muted-foreground">
-              Choisissez le thème du site. Ce réglage est enregistré sur cet appareil.
+              {t('Choisissez le thème du site. Ce réglage est enregistré sur cet appareil.')}
             </p>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex items-center justify-between">
               <div>
-                <Label className="block">Thème</Label>
-                <p className="mt-1 text-xs text-muted-foreground">Clair ou sombre</p>
+                <Label className="block">{t('Thème')}</Label>
+                <p className="mt-1 text-xs text-muted-foreground">{t('Clair ou sombre')}</p>
               </div>
               <ThemeToggle />
             </div>
@@ -291,12 +292,12 @@ const Settings = () => {
         {/* Informations du compte */}
         <Card>
           <CardHeader>
-            <CardTitle>Informations du compte</CardTitle>
+            <CardTitle>{t('Informations du compte')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             {/* Photo de profil */}
             <div>
-              <Label className="mb-3 block">Photo de profil</Label>
+              <Label className="mb-3 block">{t('Photo de profil')}</Label>
               <div className="flex items-center gap-4">
                 <Avatar className="h-24 w-24">
                   <AvatarImage src={user.avatar} alt={user.firstName} />
@@ -322,17 +323,17 @@ const Settings = () => {
                     {uploadingAvatar ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Upload...
+                        {t('Upload...')}
                       </>
                     ) : (
                       <>
                         <Camera className="h-4 w-4 mr-2" />
-                        Changer la photo
+                        {t('Changer la photo')}
                       </>
                     )}
                   </Button>
                   <p className="text-xs text-muted-foreground mt-2">
-                    JPG, PNG ou GIF (max. 5MB)
+                    {t('JPG, PNG ou GIF (max. 5MB)')}
                   </p>
                 </div>
               </div>
@@ -340,13 +341,13 @@ const Settings = () => {
 
             {/* Image de bannière */}
             <div>
-              <Label className="mb-3 block">Image de bannière</Label>
+              <Label className="mb-3 block">{t('Image de bannière')}</Label>
               <div className="space-y-3">
                 <div className="relative h-32 rounded-lg overflow-hidden border-2 border-dashed border-border">
                   {user.bannerImage ? (
                     <img
                       src={user.bannerImage}
-                      alt="Bannière"
+                      alt={t('Bannière')}
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -373,17 +374,17 @@ const Settings = () => {
                     {uploadingBanner ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Upload...
+                        {t('Upload...')}
                       </>
                     ) : (
                       <>
                         <Upload className="h-4 w-4 mr-2" />
-                        {user.bannerImage ? 'Changer la bannière' : 'Ajouter une bannière'}
+                        {user.bannerImage ? t('Changer la bannière') : t('Ajouter une bannière')}
                       </>
                     )}
                   </Button>
                   <p className="text-xs text-muted-foreground mt-2">
-                    JPG, PNG ou GIF (max. 10MB) - Recommandé: 1200x300px
+                    {t('JPG, PNG ou GIF (max. 10MB) - Recommandé: 1200x300px')}
                   </p>
                 </div>
               </div>
@@ -392,23 +393,23 @@ const Settings = () => {
             <div className="border-t pt-4 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Prénom</Label>
+                  <Label>{t('Prénom')}</Label>
                   <Input value={user.firstName} disabled />
                 </div>
                 <div>
-                  <Label>Nom</Label>
+                  <Label>{t('Nom')}</Label>
                   <Input value={user.lastName} disabled />
                 </div>
               </div>
               <div>
-                <Label>Email</Label>
+                <Label>{t('Email')}</Label>
                 <Input value={user.email} disabled />
               </div>
               <div>
-                <Label>Statut</Label>
+                <Label>{t('Statut')}</Label>
                 <Input
                   value={
-                    ({ teacher: 'Enseignant', enseignant: 'Enseignant', student: 'Étudiant', etudiant: 'Étudiant', pupil: 'Élève', eleve: 'Élève' } as Record<string, string>)[user.role] ?? 'Membre'
+                    t(({ teacher: 'Enseignant', enseignant: 'Enseignant', student: 'Étudiant', etudiant: 'Étudiant', pupil: 'Élève', eleve: 'Élève' } as Record<string, string>)[user.role] ?? 'Membre')
                   }
                   disabled
                 />
@@ -424,19 +425,19 @@ const Settings = () => {
           <CardHeader>
             <CardTitle className="text-destructive flex items-center gap-2">
               <AlertTriangle className="h-5 w-5" />
-              Zone de danger
+              {t('Zone de danger')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <h3 className="font-medium mb-2">Supprimer mon compte</h3>
+              <h3 className="font-medium mb-2">{t('Supprimer mon compte')}</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Cette action est irréversible. Toutes vos données seront définitivement supprimées :
+                {t('Cette action est irréversible. Toutes vos données seront définitivement supprimées :')}
               </p>
               <ul className="text-sm text-muted-foreground space-y-1 mb-4 ml-4">
-                <li>• Votre profil utilisateur</li>
-                <li>• Tous vos cours publiés</li>
-                <li>• Tous vos exercices et corrections</li>
+                <li>{t('• Votre profil utilisateur')}</li>
+                <li>{t('• Tous vos cours publiés')}</li>
+                <li>{t('• Tous vos exercices et corrections')}</li>
               </ul>
               <Button
                 variant="destructive"
@@ -444,7 +445,7 @@ const Settings = () => {
                 className="gap-2"
               >
                 <UserX className="h-4 w-4" />
-                Supprimer mon compte
+                {t('Supprimer mon compte')}
               </Button>
             </div>
           </CardContent>
@@ -457,24 +458,24 @@ const Settings = () => {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="h-5 w-5" />
-              Êtes-vous absolument sûr ?
+              {t('Êtes-vous absolument sûr ?')}
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <p>
-                Cette action est <strong>irréversible</strong> et supprimera définitivement :
+                {t('Cette action est')}{' '}<strong>{t('irréversible')}</strong>{' '}{t('et supprimera définitivement :')}
               </p>
               <ul className="list-disc ml-6 space-y-1">
-                <li>Votre compte utilisateur</li>
-                <li><strong>{courses.filter((c) => c.teacherId === user.id).length}</strong> cours et ouvrages</li>
-                <li><strong>{exercises.filter((e) => e.teacherId === user.id).length}</strong> exercices</li>
+                <li>{t('Votre compte utilisateur')}</li>
+                <li><strong>{courses.filter((c) => c.teacherId === user.id).length}</strong>{' '}{t('cours et ouvrages')}</li>
+                <li><strong>{exercises.filter((e) => e.teacherId === user.id).length}</strong>{' '}{t('exercices')}</li>
               </ul>
               <p className="text-destructive font-medium mt-4">
-                Vous ne pourrez pas récupérer ces données !
+                {t('Vous ne pourrez pas récupérer ces données !')}
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogCancel>{t('Annuler')}</AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={() => {
@@ -482,7 +483,7 @@ const Settings = () => {
                 setShowConfirmDialog(true);
               }}
             >
-              Je comprends, continuer
+              {t('Je comprends, continuer')}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -494,34 +495,34 @@ const Settings = () => {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2 text-destructive">
               <Trash2 className="h-5 w-5" />
-              Confirmation finale
+              {t('Confirmation finale')}
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-4">
               <p>
-                Pour confirmer la suppression, veuillez saisir{' '}
-                <strong className="text-foreground">SUPPRIMER</strong>
-                {!isGoogleUser && ' et votre mot de passe'} :
+                {t('Pour confirmer la suppression, veuillez saisir')}{' '}
+                <strong className="text-foreground">{t('SUPPRIMER')}</strong>
+                {!isGoogleUser && t(' et votre mot de passe')} :
               </p>
               <div className="space-y-2">
-                <Label htmlFor="confirm-text">Saisir SUPPRIMER</Label>
+                <Label htmlFor="confirm-text">{t('Saisir SUPPRIMER')}</Label>
                 <Input
                   id="confirm-text"
                   value={confirmText}
                   onChange={(e) => setConfirmText(e.target.value)}
-                  placeholder="SUPPRIMER"
+                  placeholder={t('SUPPRIMER')}
                   className="font-mono"
                   autoComplete="off"
                 />
               </div>
               {!isGoogleUser && (
                 <div className="space-y-2">
-                  <Label htmlFor="password">Mot de passe actuel</Label>
+                  <Label htmlFor="password">{t('Mot de passe actuel')}</Label>
                   <Input
                     id="password"
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Votre mot de passe"
+                    placeholder={t('Votre mot de passe')}
                     autoComplete="current-password"
                   />
                 </div>
@@ -529,18 +530,17 @@ const Settings = () => {
               {isGoogleUser && (
                 <div className="bg-accent border border-border rounded-lg p-3">
                   <p className="text-sm text-primary">
-                    ℹ️ Vous serez invité à vous reconnecter avec Google pour confirmer la suppression.
+                    {t('ℹ️ Vous serez invité à vous reconnecter avec Google pour confirmer la suppression.')}
                   </p>
                 </div>
               )}
               <p className="text-xs text-muted-foreground">
-                ⚠️ Cette action supprimera immédiatement et définitivement votre compte
-                et toutes vos données associées.
+                {t('⚠️ Cette action supprimera immédiatement et définitivement votre compte et toutes vos données associées.')}
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Annuler</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting}>{t('Annuler')}</AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={handleDeleteAccount}
@@ -550,12 +550,12 @@ const Settings = () => {
               {deleting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Suppression...
+                  {t('Suppression...')}
                 </>
               ) : (
                 <>
                   <Trash2 className="h-4 w-4" />
-                  Supprimer définitivement
+                  {t('Supprimer définitivement')}
                 </>
               )}
             </Button>

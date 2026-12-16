@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Download, ExternalLink, X } from 'lucide-react';
 
+import { t } from '@/i18n';
 interface FileViewerModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -46,7 +47,7 @@ export function FileViewerModal({
                   onClick={onDownload}
                 >
                   <Download className="h-4 w-4 mr-2" />
-                  Télécharger
+                  {t('Télécharger')}
                 </Button>
               )}
               <Button
@@ -55,7 +56,7 @@ export function FileViewerModal({
                 onClick={() => window.open(fileUrl, '_blank', 'noopener,noreferrer')}
               >
                 <ExternalLink className="h-4 w-4 mr-2" />
-                Ouvrir
+                {t('Ouvrir')}
               </Button>
             </div>
           </div>
@@ -72,11 +73,11 @@ export function FileViewerModal({
             <div className="flex items-center justify-center h-full bg-muted/20">
               <div className="text-center space-y-4">
                 <p className="text-muted-foreground">
-                  Aperçu non disponible pour ce type de fichier
+                  {t('Aperçu non disponible pour ce type de fichier')}
                 </p>
                 <Button onClick={() => window.open(fileUrl, '_blank', 'noopener,noreferrer')}>
                   <ExternalLink className="h-4 w-4 mr-2" />
-                  Ouvrir dans un nouvel onglet
+                  {t('Ouvrir dans un nouvel onglet')}
                 </Button>
               </div>
             </div>

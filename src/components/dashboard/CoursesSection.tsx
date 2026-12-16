@@ -8,6 +8,7 @@ import { bookLabel, coursePath, isBook } from '@/lib/books';
 import type { ContentStatsMap } from '@/hooks/useContentStats';
 import type { Course } from '@/types';
 
+import { t } from '@/i18n';
 interface CoursesSectionProps {
   courses: Course[];
   loading: boolean;
@@ -20,22 +21,20 @@ interface CoursesSectionProps {
 
 const COPY = {
   course: {
-    label: 'Mes cours',
+    get label() { return t('Mes cours'); },
     search: 'Rechercher dans mes cours',
-    emptyTitle: "Vous n'avez pas encore publié de cours",
-    emptyDescription:
-      'Déposez un support de leçon, une synthèse ou une fiche de révision : il apparaîtra dans la bibliothèque.',
-    emptyAction: 'Publier mon premier cours',
-    deleteWarning: 'Le cours et ses statistiques seront définitivement supprimés. Cette action est irréversible.',
+    get emptyTitle() { return t('Vous n\'avez pas encore publié de cours'); },
+    get emptyDescription() { return t('Déposez un support de leçon, une synthèse ou une fiche de révision : il apparaîtra dans la bibliothèque.'); },
+    get emptyAction() { return t('Publier mon premier cours'); },
+    get deleteWarning() { return t('Le cours et ses statistiques seront définitivement supprimés. Cette action est irréversible.'); },
   },
   book: {
-    label: 'Mes ouvrages',
+    get label() { return t('Mes ouvrages'); },
     search: 'Rechercher dans mes ouvrages',
-    emptyTitle: "Vous n'avez pas encore d'ouvrage",
-    emptyDescription:
-      'Livres, dictionnaires, mémoires, lettres types : partagez ceux que vous avez le droit de diffuser.',
-    emptyAction: 'Ajouter mon premier ouvrage',
-    deleteWarning: "L'ouvrage et ses statistiques seront définitivement supprimés. Cette action est irréversible.",
+    get emptyTitle() { return t('Vous n\'avez pas encore d\'ouvrage'); },
+    get emptyDescription() { return t('Livres, dictionnaires, mémoires, lettres types : partagez ceux que vous avez le droit de diffuser.'); },
+    get emptyAction() { return t('Ajouter mon premier ouvrage'); },
+    get deleteWarning() { return t('L\'ouvrage et ses statistiques seront définitivement supprimés. Cette action est irréversible.'); },
   },
 };
 
@@ -60,7 +59,7 @@ export function CoursesSection({
         stats={stats}
         hrefFor={coursePath}
         examLabelFor={(course) => (isBook(course) ? bookLabel(course.book) : undefined)}
-        searchPlaceholder={copy.search}
+        searchPlaceholder={t(copy.search)}
         emptyIcon={variant === 'book' ? Library : BookOpen}
         emptyTitle={copy.emptyTitle}
         emptyDescription={copy.emptyDescription}

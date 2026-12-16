@@ -9,6 +9,7 @@ import { useContentStats, type ContentStatsMap } from '@/hooks/useContentStats';
 import type { Course, Exercise } from '@/types';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 type CourseGrid = { kind: 'course'; items: Course[] };
 type ExerciseGrid = { kind: 'exercise'; items: Exercise[] };
 
@@ -60,7 +61,7 @@ export const ContentGrid = (props: ContentGridProps) => {
     return (
       <EmptyState
         icon={props.kind === 'course' ? BookOpen : FileEdit}
-        title={emptyTitle ?? 'Aucun document pour le moment'}
+        title={emptyTitle ?? t('Aucun document pour le moment')}
         description={emptyDescription}
         action={emptyAction}
       />

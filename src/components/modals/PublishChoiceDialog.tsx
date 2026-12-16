@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+import { t } from '@/i18n';
 export type PublishKind = 'course' | 'exercise' | 'exam' | 'book';
 
 interface PublishChoiceDialogProps {
@@ -19,26 +20,26 @@ const CHOICES = [
   {
     kind: 'course' as const,
     icon: BookOpen,
-    title: 'Un cours',
-    description: 'Support de leçon, synthèse, fiche de révision.',
+    get title() { return t('Un cours'); },
+    get description() { return t('Support de leçon, synthèse, fiche de révision.'); },
   },
   {
     kind: 'exercise' as const,
     icon: FileEdit,
-    title: 'Un exercice',
-    description: 'Un énoncé, avec ou sans correction — jointe ou dans un fichier à part.',
+    get title() { return t('Un exercice'); },
+    get description() { return t('Un énoncé, avec ou sans correction — jointe ou dans un fichier à part.'); },
   },
   {
     kind: 'exam' as const,
     icon: GraduationCap,
-    title: 'Un sujet',
-    description: 'Devoir, interrogation, examen, concours ou bac, avec son corrigé.',
+    get title() { return t('Un sujet'); },
+    get description() { return t('Devoir, interrogation, examen, concours ou bac, avec son corrigé.'); },
   },
   {
     kind: 'book' as const,
     icon: Library,
-    title: 'Un ouvrage',
-    description: 'Livre, manuel, dictionnaire, roman, mémoire, modèle de lettre…',
+    get title() { return t('Un ouvrage'); },
+    get description() { return t('Livre, manuel, dictionnaire, roman, mémoire, modèle de lettre…'); },
   },
 ];
 
@@ -47,9 +48,9 @@ export const PublishChoiceDialog = ({ open, onOpenChange, onChoose }: PublishCho
   <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="sm:max-w-2xl">
       <DialogHeader>
-        <DialogTitle>Que souhaitez-vous ajouter ?</DialogTitle>
+        <DialogTitle>{t('Que souhaitez-vous ajouter ?')}</DialogTitle>
         <DialogDescription>
-          Vous choisirez ensuite de le publier dans la bibliothèque, ou de le réserver à ceux qui ont le code.
+          {t('Vous choisirez ensuite de le publier dans la bibliothèque, ou de le réserver à ceux qui ont le code.')}
         </DialogDescription>
       </DialogHeader>
 

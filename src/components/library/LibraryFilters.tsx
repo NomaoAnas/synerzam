@@ -8,6 +8,7 @@ import { BOOK_TYPES } from '@/lib/books';
 import { countFor, KINDS, type FilterKey, type FilterState, type LibraryEntry } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 interface LibraryFiltersProps {
   /** Tout le fonds : les décomptes se calculent dessus. */
   entries: LibraryEntry[];
@@ -59,7 +60,7 @@ export const LibraryFilters = ({ entries, filters, onToggle, onSearch, onClear, 
   const years = [...new Set([...Object.keys(counts.years), ...filters.years])].sort((a, b) => Number(b) - Number(a));
 
   return (
-    <aside className={cn('space-y-6', className)} aria-label="Filtres">
+    <aside className={cn('space-y-6', className)} aria-label={t('Filtres')}>
       <div className="relative">
         <Search
           className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
@@ -69,14 +70,14 @@ export const LibraryFilters = ({ entries, filters, onToggle, onSearch, onClear, 
           type="search"
           value={term}
           onChange={(event) => setTerm(event.target.value)}
-          placeholder="Titre, auteur, mot-clé…"
-          aria-label="Rechercher dans la bibliothèque"
+          placeholder={t('Titre, auteur, mot-clé…')}
+          aria-label={t('Rechercher dans la bibliothèque')}
           className="h-9 bg-surface pl-9"
         />
       </div>
 
       {kinds.length > 1 && (
-        <Group title="Type de document" selected={filters.kinds.length} onClear={() => onClear('kinds')}>
+        <Group title={t('Type de document')} selected={filters.kinds.length} onClear={() => onClear('kinds')}>
           {kinds.map(({ value, plural, icon: Icon }) => (
             <Row
               key={value}
@@ -91,7 +92,7 @@ export const LibraryFilters = ({ entries, filters, onToggle, onSearch, onClear, 
       )}
 
       {disciplines.length > 0 && (
-        <Group title="Matière" selected={filters.disciplines.length} onClear={() => onClear('disciplines')}>
+        <Group title={t('Matière')} selected={filters.disciplines.length} onClear={() => onClear('disciplines')}>
           {disciplines.map(({ value, label, solid }) => (
             <Row
               key={value}
@@ -106,7 +107,7 @@ export const LibraryFilters = ({ entries, filters, onToggle, onSearch, onClear, 
       )}
 
       {formats.length > 0 && (
-        <Group title="Format" selected={filters.formats.length} onClear={() => onClear('formats')}>
+        <Group title={t('Format')} selected={filters.formats.length} onClear={() => onClear('formats')}>
           {formats.map(({ value, label, icon: Icon }) => (
             <Row
               key={value}
@@ -122,7 +123,7 @@ export const LibraryFilters = ({ entries, filters, onToggle, onSearch, onClear, 
 
       {/* Les deux groupes suivants n'existent que si le fonds contient des sujets */}
       {examTypes.length > 0 && (
-        <Group title="Épreuve" selected={filters.examTypes.length} onClear={() => onClear('examTypes')}>
+        <Group title={t('Épreuve')} selected={filters.examTypes.length} onClear={() => onClear('examTypes')}>
           {examTypes.map(({ value, label }) => (
             <Row
               key={value}
@@ -137,7 +138,7 @@ export const LibraryFilters = ({ entries, filters, onToggle, onSearch, onClear, 
 
       {years.length > 0 && (
         <div>
-          <GroupTitle title="Année" selected={filters.years.length} onClear={() => onClear('years')} />
+          <GroupTitle title={t('Année')} selected={filters.years.length} onClear={() => onClear('years')} />
           <ul className="flex flex-wrap gap-1.5">
             {years.map((year) => {
               const checked = filters.years.includes(year);
@@ -167,7 +168,7 @@ export const LibraryFilters = ({ entries, filters, onToggle, onSearch, onClear, 
       )}
 
       {bookTypes.length > 0 && (
-        <Group title="Type d'ouvrage" selected={filters.bookTypes.length} onClear={() => onClear('bookTypes')}>
+        <Group title={t('Type d\'ouvrage')} selected={filters.bookTypes.length} onClear={() => onClear('bookTypes')}>
           {bookTypes.map(({ value, short }) => (
             <Row
               key={value}
@@ -188,7 +189,7 @@ const GroupTitle = ({ title, selected, onClear }: { title: string; selected: num
     <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{title}</h2>
     {selected > 0 && (
       <button type="button" onClick={onClear} className="text-xs text-primary hover:underline">
-        Effacer
+        {t('Effacer')}
       </button>
     )}
   </div>

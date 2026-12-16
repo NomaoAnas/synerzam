@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { Plus, X, Upload, Link as LinkIcon, FileText } from 'lucide-react';
 
+import { t } from '@/i18n';
 // Fonction pour générer un code d'accès aléatoire
 const generateAccessCode = (): string => {
   const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -81,7 +82,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
     if (next === 'private' && !invitationCode) {
       const newCode = generateAccessCode();
       setInvitationCode(newCode);
-      toast.info(`Code d'accès généré : ${newCode}`);
+      toast.info(t('Code d\'accès généré : {{newCode}}', { newCode }));
     }
   };
 
@@ -90,7 +91,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
     const hasYoutubeLinks = exercise.youtubeLinks && exercise.youtubeLinks.length > 0;
 
     if (totalFiles <= 1 && !hasYoutubeLinks) {
-      toast.error('Vous devez avoir au moins un fichier ou lien externe');
+      toast.error(t('Vous devez avoir au moins un fichier ou lien externe'));
       return;
     }
     setExistingFiles(existingFiles.filter((_, i) => i !== index));
@@ -101,7 +102,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
     const hasYoutubeLinks = exercise.youtubeLinks && exercise.youtubeLinks.length > 0;
 
     if (totalFiles <= 1 && !hasYoutubeLinks) {
-      toast.error('Vous devez avoir au moins un fichier ou lien externe');
+      toast.error(t('Vous devez avoir au moins un fichier ou lien externe'));
       return;
     }
     setNewFiles(newFiles.filter((_, i) => i !== index));
@@ -112,7 +113,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
     const hasYoutubeLinks = exercise.youtubeLinks && exercise.youtubeLinks.length > 0;
 
     if (totalFiles <= 1 && !hasYoutubeLinks) {
-      toast.error('Vous devez avoir au moins un fichier ou lien externe');
+      toast.error(t('Vous devez avoir au moins un fichier ou lien externe'));
       return;
     }
     setExistingLinks(existingLinks.filter((_, i) => i !== index));
@@ -135,7 +136,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
     e.preventDefault();
 
     if (!title.trim()) {
-      toast.error('Le titre est requis');
+      toast.error(t('Le titre est requis'));
       return;
     }
 
@@ -167,16 +168,16 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
       await updateExercise(exercise.id, updates);
       toast.success(
         visibility === exercise.visibility
-          ? examMode ? 'Sujet modifié' : 'Exercice modifié'
+          ? examMode ? t('Sujet modifié') : t('Exercice modifié')
           : visibility === 'private'
-            ? 'Désormais accessible avec un code'
-            : 'Publié dans la bibliothèque'
+            ? t('Désormais accessible avec un code')
+            : t('Publié dans la bibliothèque')
       );
       onOpenChange(false);
       onSuccess?.();
     } catch (error) {
       console.error('Error updating exercise:', error);
-      toast.error('Erreur lors de la modification de l\'exercice');
+      toast.error(t('Erreur lors de la modification de l\'exercice'));
     } finally {
       setLoading(false);
     }
@@ -186,30 +187,30 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{examMode ? 'Modifier le sujet' : "Modifier l'exercice"}</DialogTitle>
+          <DialogTitle>{examMode ? t('Modifier le sujet') : t('Modifier l\'exercice')}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Title */}
           <div className="space-y-2">
-            <Label htmlFor="title">Titre *</Label>
+            <Label htmlFor="title">{t('Titre *')}</Label>
             <Input
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Titre de l'exercice"
+              placeholder={t('Titre de l\'exercice')}
               required
             />
           </div>
 
           {/* Description */}
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="description">{t('Description')}</Label>
             <Textarea
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Description de l'exercice..."
+              placeholder={t('Description de l\'exercice...')}
               rows={4}
             />
           </div>
@@ -217,10 +218,10 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
           {examMode && (
             <div className="grid gap-4 rounded-lg border border-border bg-surface p-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="examType">Épreuve</Label>
+                <Label htmlFor="examType">{t('Épreuve')}</Label>
                 <Select value={examType} onValueChange={(value) => setExamType(value as ExamType)}>
                   <SelectTrigger id="examType">
-                    <SelectValue placeholder="Bac, concours…" />
+                    <SelectValue placeholder={t('Bac, concours…')} />
                   </SelectTrigger>
                   <SelectContent>
                     {EXAM_TYPES.map((type) => (
@@ -232,10 +233,10 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="examYear">Année</Label>
+                <Label htmlFor="examYear">{t('Année')}</Label>
                 <Select value={examYear} onValueChange={setExamYear}>
                   <SelectTrigger id="examYear">
-                    <SelectValue placeholder="Année de l'épreuve" />
+                    <SelectValue placeholder={t('Année de l\'épreuve')} />
                   </SelectTrigger>
                   <SelectContent>
                     {examYears().map((year) => (
@@ -247,28 +248,28 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="examSession">Session</Label>
+                <Label htmlFor="examSession">{t('Session')}</Label>
                 <Select value={examSession} onValueChange={setExamSession}>
                   <SelectTrigger id="examSession">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Non précisée</SelectItem>
+                    <SelectItem value="none">{t('Non précisée')}</SelectItem>
                     {EXAM_SESSIONS.map((session) => (
                       <SelectItem key={session} value={session}>
-                        {session}
+                        {t(session)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="examTrack">Section ou série</Label>
+                <Label htmlFor="examTrack">{t('Section ou série')}</Label>
                 <Input
                   id="examTrack"
                   value={examTrack}
                   onChange={(event) => setExamTrack(event.target.value)}
-                  placeholder="Ex : Sciences expérimentales"
+                  placeholder={t('Ex : Sciences expérimentales')}
                 />
               </div>
             </div>
@@ -276,7 +277,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
 
           {/* Diffusion : publique, privée avec code, ou personnelle */}
           <div className="space-y-2">
-            <Label>Diffusion *</Label>
+            <Label>{t('Diffusion *')}</Label>
             <RadioGroup value={visibility} onValueChange={handleVisibilityChange} className="gap-3">
               {VISIBILITY_OPTIONS.map((option) => (
                 <div key={option.value} className="flex items-start space-x-2">
@@ -292,7 +293,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
             {/* Afficher le code d'invitation si privé */}
             {visibility === 'private' && invitationCode && (
               <div className="mt-3 p-3 bg-warning/10 border border-warning/25 rounded-lg">
-                <Label className="text-sm font-semibold text-warning">Code d'invitation</Label>
+                <Label className="text-sm font-semibold text-warning">{t('Code d\'invitation')}</Label>
                 <div className="flex items-center gap-2 mt-2">
                   <Input
                     value={invitationCode}
@@ -305,14 +306,14 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
                     size="sm"
                     onClick={() => {
                       navigator.clipboard.writeText(invitationCode);
-                      toast.success('Code copié dans le presse-papier');
+                      toast.success(t('Code copié dans le presse-papier'));
                     }}
                   >
-                    Copier
+                    {t('Copier')}
                   </Button>
                 </div>
                 <p className="text-xs text-warning mt-2">
-                  Partagez ce code avec les personnes qui doivent accéder à cet exercice
+                  {t('Partagez ce code avec les personnes qui doivent accéder à cet exercice')}
                 </p>
               </div>
             )}
@@ -326,14 +327,14 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
               onCheckedChange={(checked) => setIsDownloadable(checked as boolean)}
             />
             <Label htmlFor="isDownloadable" className="font-normal cursor-pointer">
-              Autoriser le téléchargement
+              {t('Autoriser le téléchargement')}
             </Label>
           </div>
 
           {/* Existing Files */}
           {existingFiles.length > 0 && (
             <div className="space-y-2">
-              <Label>Fichiers existants</Label>
+              <Label>{t('Fichiers existants')}</Label>
               <div className="space-y-2">
                 {existingFiles.map((file, index) => (
                   <div key={index} className="flex items-center justify-between p-2 bg-muted rounded">
@@ -358,7 +359,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
 
           {/* New Files */}
           <div className="space-y-2">
-            <Label>Ajouter des fichiers</Label>
+            <Label>{t('Ajouter des fichiers')}</Label>
             <div className="flex items-center gap-2">
               <Input
                 type="file"
@@ -393,7 +394,7 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
 
           {/* External Links */}
           <div className="space-y-2">
-            <Label>Liens externes</Label>
+            <Label>{t('Liens externes')}</Label>
             <div className="flex gap-2">
               <Input
                 value={newLink}
@@ -435,10 +436,10 @@ export const EditExerciseModal = ({ open, onOpenChange, exercise, onSuccess }: E
 
           <div className="flex justify-end gap-2 pt-4">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
-              Annuler
+              {t('Annuler')}
             </Button>
             <Button type="submit" disabled={loading} className="bg-primary hover:bg-primary/90">
-              {loading ? 'Modification...' : 'Modifier'}
+              {loading ? t('Modification...') : t('Modifier')}
             </Button>
           </div>
         </form>

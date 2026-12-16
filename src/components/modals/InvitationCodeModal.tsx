@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Lock } from 'lucide-react';
 
+import { t } from '@/i18n';
 interface InvitationCodeModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -30,7 +31,7 @@ export const InvitationCodeModal = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!code.trim()) {
-      setError('Veuillez entrer un code');
+      setError(t('Veuillez entrer un code'));
       return;
     }
     onSubmit(code);
@@ -44,20 +45,20 @@ export const InvitationCodeModal = ({
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-warning/10">
               <Lock className="h-5 w-5 text-warning" />
             </div>
-            <DialogTitle>Contenu privé</DialogTitle>
+            <DialogTitle>{t('Contenu privé')}</DialogTitle>
           </div>
           <DialogDescription>
-            "{contentTitle}" est un contenu privé. Entrez le code d'invitation pour y accéder.
+            {t('"{{contentTitle}}" est un contenu privé. Entrez le code d\'invitation pour y accéder.', { contentTitle })}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="invitation-code">Code d'invitation</Label>
+            <Label htmlFor="invitation-code">{t('Code d\'invitation')}</Label>
             <Input
               id="invitation-code"
               type="text"
-              placeholder="Ex: ABC123"
+              placeholder={t('Ex: ABC123')}
               value={code}
               onChange={(e) => {
                 setCode(e.target.value.toUpperCase());
@@ -70,10 +71,10 @@ export const InvitationCodeModal = ({
 
           <div className="flex justify-end gap-3">
             <Button type="button" variant="outline" onClick={onClose}>
-              Annuler
+              {t('Annuler')}
             </Button>
             <Button type="submit" className="">
-              Accéder
+              {t('Accéder')}
             </Button>
           </div>
         </form>

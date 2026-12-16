@@ -8,6 +8,7 @@ import { examLabel, exercisePath } from '@/lib/exams';
 import type { ContentStatsMap } from '@/hooks/useContentStats';
 import type { Exercise } from '@/types';
 
+import { t } from '@/i18n';
 interface ExercisesSectionProps {
   exercises: Exercise[];
   loading: boolean;
@@ -20,25 +21,22 @@ interface ExercisesSectionProps {
 
 const COPY = {
   exercise: {
-    label: 'Mes exercices',
+    get label() { return t('Mes exercices'); },
     icon: FileEdit,
     search: 'Rechercher dans mes exercices',
-    emptyTitle: "Vous n'avez pas encore publié d'exercice",
-    emptyDescription: 'Un énoncé accompagné de sa correction est le document le plus recherché sur le site.',
-    emptyAction: 'Publier mon premier exercice',
-    deleteWarning:
-      "L'exercice, sa correction et ses statistiques seront définitivement supprimés. Cette action est irréversible.",
+    get emptyTitle() { return t('Vous n\'avez pas encore publié d\'exercice'); },
+    get emptyDescription() { return t('Un énoncé accompagné de sa correction est le document le plus recherché sur le site.'); },
+    get emptyAction() { return t('Publier mon premier exercice'); },
+    get deleteWarning() { return t('L\'exercice, sa correction et ses statistiques seront définitivement supprimés. Cette action est irréversible.'); },
   },
   exam: {
-    label: 'Mes sujets',
+    get label() { return t('Mes sujets'); },
     icon: GraduationCap,
     search: 'Rechercher dans mes sujets',
-    emptyTitle: "Vous n'avez pas encore publié de sujet",
-    emptyDescription:
-      "Devoirs, interrogations, examens, concours, bac : les sujets des années passées, avec leur corrigé, sont parmi les documents les plus utiles avant une épreuve.",
-    emptyAction: 'Publier mon premier sujet',
-    deleteWarning:
-      'Le sujet, son corrigé et ses statistiques seront définitivement supprimés. Cette action est irréversible.',
+    get emptyTitle() { return t('Vous n\'avez pas encore publié de sujet'); },
+    get emptyDescription() { return t('Devoirs, interrogations, examens, concours, bac : les sujets des années passées, avec leur corrigé, sont parmi les documents les plus utiles avant une épreuve.'); },
+    get emptyAction() { return t('Publier mon premier sujet'); },
+    get deleteWarning() { return t('Le sujet, son corrigé et ses statistiques seront définitivement supprimés. Cette action est irréversible.'); },
   },
 };
 
@@ -63,7 +61,7 @@ export function ExercisesSection({
         stats={stats}
         hrefFor={exercisePath}
         examLabelFor={variant === 'exam' ? (exercise) => examLabel(exercise.exam) : undefined}
-        searchPlaceholder={copy.search}
+        searchPlaceholder={t(copy.search)}
         emptyIcon={copy.icon}
         emptyTitle={copy.emptyTitle}
         emptyDescription={copy.emptyDescription}

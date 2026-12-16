@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { collection, addDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/services/firebase';
 
+import { t } from '@/i18n';
 const Contact = () => {
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -23,7 +24,7 @@ const Contact = () => {
     e.preventDefault();
 
     if (!formData.name || !formData.email || !formData.subject || !formData.message) {
-      toast.error('Veuillez remplir tous les champs');
+      toast.error(t('Veuillez remplir tous les champs'));
       return;
     }
 
@@ -35,7 +36,7 @@ const Contact = () => {
         status: 'nouveau'
       });
 
-      toast.success('Message envoyé avec succès !');
+      toast.success(t('Message envoyé avec succès !'));
       setFormData({
         name: '',
         email: '',
@@ -44,7 +45,7 @@ const Contact = () => {
       });
     } catch (error) {
       console.error(error);
-      toast.error("Erreur lors de l'envoi du message");
+      toast.error(t('Erreur lors de l\'envoi du message'));
     } finally {
       setLoading(false);
     }
@@ -59,11 +60,11 @@ const Contact = () => {
           <header className="mb-12 border-b border-border pb-8">
             <div className="mb-3 flex items-center gap-3">
               <span className="rule-accent" aria-hidden />
-              <span className="eyebrow">Nous écrire</span>
+              <span className="eyebrow">{t('Nous écrire')}</span>
             </div>
-            <h1>Contact</h1>
+            <h1>{t('Contact')}</h1>
             <p className="mt-3 text-sm text-muted-foreground">
-              Une question, une suggestion, un signalement : nous répondons sous quelques jours.
+              {t('Une question, une suggestion, un signalement : nous répondons sous quelques jours.')}
             </p>
           </header>
 
@@ -79,8 +80,8 @@ const Contact = () => {
                       <Mail className="h-6 w-6 text-primary" />
                     </div>
                     <div>
-                      <h3 className="font-semibold">Email</h3>
-                      <p className="text-sm text-muted-foreground">synerzam@gmail.com</p>
+                      <h3 className="font-semibold">{t('Email')}</h3>
+                      <p className="text-sm text-muted-foreground">{t('synerzam@gmail.com')}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -93,7 +94,7 @@ const Contact = () => {
                       <Phone className="h-6 w-6 text-primary" />
                     </div>
                     <div>
-                      <h3 className="font-semibold">Téléphone</h3>
+                      <h3 className="font-semibold">{t('Téléphone')}</h3>
                       <p className="text-sm text-muted-foreground">+216 52098223</p>
                     </div>
                   </div>
@@ -107,9 +108,9 @@ const Contact = () => {
                       <MapPin className="h-6 w-6 text-primary" />
                     </div>
                     <div>
-                      <h3 className="font-semibold">Adresse</h3>
+                      <h3 className="font-semibold">{t('Adresse')}</h3>
                       <p className="text-sm text-muted-foreground">
-                        Monatir, Tunisie
+                        {t('Monatir, Tunisie')}
                       </p>
                     </div>
                   </div>
@@ -121,7 +122,7 @@ const Contact = () => {
             {/* Formulaire */}
             <Card className="md:col-span-2 border-border shadow-lg">
               <CardHeader>
-                <CardTitle className="text-2xl">Envoyez-nous un message</CardTitle>
+                <CardTitle className="text-2xl">{t('Envoyez-nous un message')}</CardTitle>
               </CardHeader>
 
               <CardContent>
@@ -130,9 +131,9 @@ const Contact = () => {
                   <div className="grid md:grid-cols-2 gap-4">
 
                     <div className="space-y-2">
-                      <Label>Nom complet *</Label>
+                      <Label>{t('Nom complet *')}</Label>
                       <Input
-                        placeholder="Votre nom"
+                        placeholder={t('Votre nom')}
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         className="border-border hover:border-primary focus:border-primary focus:ring-ring transition-colors"
@@ -141,10 +142,10 @@ const Contact = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Email *</Label>
+                      <Label>{t('Email *')}</Label>
                       <Input
                         type="email"
-                        placeholder="votre@email.com"
+                        placeholder={t('votre@email.com')}
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         className="border-border hover:border-primary focus:border-primary focus:ring-ring transition-colors"
@@ -155,9 +156,9 @@ const Contact = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Sujet *</Label>
+                    <Label>{t('Sujet *')}</Label>
                     <Input
-                      placeholder="Objet de votre message"
+                      placeholder={t('Objet de votre message')}
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                       className="border-border hover:border-primary focus:border-primary focus:ring-ring transition-colors"
@@ -166,10 +167,10 @@ const Contact = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Message *</Label>
+                    <Label>{t('Message *')}</Label>
                     <Textarea
                       rows={6}
-                      placeholder="Décrivez votre demande..."
+                      placeholder={t('Décrivez votre demande...')}
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       className="border-border hover:border-primary focus:border-primary focus:ring-ring transition-colors"
@@ -191,11 +192,11 @@ const Contact = () => {
                    "
                   >
                     {loading ? (
-                      "Envoi en cours..."
+                      t('Envoi en cours...')
                     ) : (
                       <>
                         <Send className="h-4 w-4 mr-2" />
-                        Envoyer le message
+                        {t('Envoyer le message')}
                       </>
                     )}
                   </Button>

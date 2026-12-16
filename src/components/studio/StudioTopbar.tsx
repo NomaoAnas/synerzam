@@ -15,6 +15,7 @@ import {
 import { ThemeToggle } from '@/components/common/ThemeToggle';
 import { initials } from '@/lib/content';
 
+import { t } from '@/i18n';
 interface StudioTopbarProps {
   title: string;
   subtitle?: string;
@@ -31,7 +32,7 @@ export const StudioTopbar = ({ title, subtitle, publishLabel, onPublish, onOpenM
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
       <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-10">
-        <Button variant="ghost" size="icon" className="-ml-1 lg:hidden" onClick={onOpenMenu} aria-label="Ouvrir le menu">
+        <Button variant="ghost" size="icon" className="-ml-1 lg:hidden" onClick={onOpenMenu} aria-label={t('Ouvrir le menu')}>
           <Menu className="h-5 w-5" aria-hidden />
         </Button>
 
@@ -43,15 +44,15 @@ export const StudioTopbar = ({ title, subtitle, publishLabel, onPublish, onOpenM
         <div className="ml-auto flex items-center gap-1.5">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Apparence" className="hidden sm:inline-flex">
+              <Button variant="ghost" size="icon" aria-label={t('Apparence')} className="hidden sm:inline-flex">
                 <Palette className="h-[1.15rem] w-[1.15rem]" aria-hidden />
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-64">
-              <p className="text-sm font-semibold">Apparence</p>
-              <p className="mt-1 text-xs text-muted-foreground">Ces réglages ne valent que sur cet appareil.</p>
+              <p className="text-sm font-semibold">{t('Apparence')}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t('Ces réglages ne valent que sur cet appareil.')}</p>
               <div className="mt-4 flex items-center justify-between">
-                <span className="text-sm">Thème</span>
+                <span className="text-sm">{t('Thème')}</span>
                 <ThemeToggle />
               </div>
             </PopoverContent>
@@ -66,7 +67,7 @@ export const StudioTopbar = ({ title, subtitle, publishLabel, onPublish, onOpenM
           {user && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="ml-1 rounded-full transition-opacity hover:opacity-85" aria-label="Menu du compte">
+                <button className="ml-1 rounded-full transition-opacity hover:opacity-85" aria-label={t('Menu du compte')}>
                   <Avatar className="h-9 w-9 border border-border">
                     <AvatarImage src={user.avatar} alt="" />
                     <AvatarFallback className="bg-secondary text-xs font-semibold text-secondary-foreground">
@@ -86,25 +87,25 @@ export const StudioTopbar = ({ title, subtitle, publishLabel, onPublish, onOpenM
                 <DropdownMenuItem asChild>
                   <Link to={`/profile/${user.id}`}>
                     <UserIcon className="h-4 w-4" aria-hidden />
-                    Mon profil public
+                    {t('Mon profil public')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link to="/settings">
                     <SettingsIcon className="h-4 w-4" aria-hidden />
-                    Paramètres
+                    {t('Paramètres')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link to="/">
                     <ExternalLink className="h-4 w-4" aria-hidden />
-                    Voir le site
+                    {t('Voir le site')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
                   <LogOut className="h-4 w-4" aria-hidden />
-                  Déconnexion
+                  {t('Déconnexion')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

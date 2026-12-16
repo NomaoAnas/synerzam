@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { PdfDocument } from './usePdf';
 
+import { t } from '@/i18n';
 interface PdfPageProps {
   doc: PdfDocument;
   pageNumber: number;
@@ -79,7 +80,7 @@ export const PdfPage = ({ doc, pageNumber, width, eager = false, className }: Pd
       <canvas
         ref={canvas}
         className={cn('block h-full w-full transition-opacity duration-300', drawn ? 'opacity-100' : 'opacity-0')}
-        aria-label={`Page ${pageNumber}`}
+        aria-label={t('Page {{pageNumber}}', { pageNumber })}
       />
     </div>
   );

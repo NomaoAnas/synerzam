@@ -9,6 +9,7 @@ import { getFileType } from '@/lib/content';
 import { collectMedia, hostname } from '@/lib/media';
 import type { MediaItem } from '@/types';
 
+import { t } from '@/i18n';
 interface MediaDisplayProps {
   mediaItems?: MediaItem[];
   externalLinks?: string[];
@@ -41,7 +42,7 @@ export function MediaDisplay(props: MediaDisplayProps) {
     return (
       <div className="flex items-center gap-3 rounded-lg border border-dashed border-border bg-surface/60 p-5 text-sm text-muted-foreground">
         <FileX2 className="h-5 w-5 shrink-0" aria-hidden />
-        Aucun fichier n'est associé à ce document.
+        {t('Aucun fichier n\'est associé à ce document.')}
       </div>
     );
   }
@@ -83,9 +84,9 @@ export function MediaDisplay(props: MediaDisplayProps) {
                   <span className="block truncate text-sm font-medium">{item.name}</span>
                   <span className="block text-xs text-muted-foreground">
                     {item.sourceType === 'external_link'
-                      ? `Lien externe · ${hostname(item.url)}`
+                      ? t('Lien externe · {{url}}', { url: hostname(item.url) })
                       : item.sourceType === 'youtube'
-                        ? 'Vidéo YouTube'
+                        ? t('Vidéo YouTube')
                         : file.label}
                   </span>
                 </span>
@@ -96,7 +97,7 @@ export function MediaDisplay(props: MediaDisplayProps) {
                   {!isUploadedVideo && (
                     <Button size="sm" variant="outline" onClick={() => openItem(item)}>
                       <ExternalLink className="h-4 w-4" aria-hidden />
-                      Ouvrir
+                      {t('Ouvrir')}
                     </Button>
                   )}
                   {isDownloadable && item.sourceType === 'upload' && (
@@ -104,7 +105,7 @@ export function MediaDisplay(props: MediaDisplayProps) {
                       size="sm"
                       variant="ghost"
                       onClick={() => download(item)}
-                      aria-label={`Télécharger ${item.name}`}
+                      aria-label={t('Télécharger {{name}}', { name: item.name })}
                     >
                       <Download className="h-4 w-4" aria-hidden />
                     </Button>

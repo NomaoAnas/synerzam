@@ -1,5 +1,6 @@
 import type { ContentVisibility } from '@/types';
 
+import { t } from '@/i18n';
 /**
  * Diffusion d'un document.
  *
@@ -13,11 +14,11 @@ import type { ContentVisibility } from '@/types';
 export const SHARED_VISIBILITIES: ContentVisibility[] = ['public', 'private'];
 
 export const VISIBILITY_OPTIONS: { value: ContentVisibility; label: string; description: string }[] = [
-  { value: 'public', label: 'Public', description: 'Dans la bibliothèque, pour tout le monde.' },
+  { value: 'public', get label() { return t('Public'); }, get description() { return t('Dans la bibliothèque, pour tout le monde.'); } },
   {
     value: 'private',
-    label: 'Privé',
-    description: 'Absent des listes : il s’ouvre avec un code d’accès que vous partagez.',
+    get label() { return t('Privé'); },
+    get description() { return t('Absent des listes : il s’ouvre avec un code d’accès que vous partagez.'); },
   },
 ];
 

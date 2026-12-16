@@ -9,6 +9,7 @@ import { isExam } from '@/lib/exams';
 import type { Course, Exercise } from '@/types';
 import { cn } from '@/lib/utils';
 
+import { plural, t } from '@/i18n';
 interface HeroSectionProps {
   /** Cours et ouvrages publics : comptent dans les matières et les familles. */
   courses?: Course[];
@@ -57,11 +58,11 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
     <section className="border-b border-border bg-[#fdfbf8] dark:bg-background">
       <div className="page-container flex flex-col items-center py-14 text-center md:py-20">
         <h1 className="max-w-5xl animate-fade-in text-[2.2rem] font-bold leading-[1.08] tracking-tight md:text-[3.25rem]">
-          Cours, exercices et sujets d’examen, <span className="text-primary">partagés par des étudiants</span>
+          {t('Cours, exercices et sujets d’examen,')}{' '}<span className="text-primary">{t('partagés par des étudiants')}</span>
         </h1>
 
         <p className="mt-5 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-          Trouvez le document qu’il vous faut, lisez-le en ligne, et déposez les vôtres pour aider les suivants.
+          {t('Trouvez le document qu’il vous faut, lisez-le en ligne, et déposez les vôtres pour aider les suivants.')}
         </p>
 
         <form onSubmit={submit} className="mt-8 w-full max-w-4xl" role="search">
@@ -74,17 +75,17 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
               type="search"
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              placeholder="Un chapitre, un sujet de bac, une matière, un auteur…"
-              aria-label="Chercher un document"
+              placeholder={t('Un chapitre, un sujet de bac, une matière, un auteur…')}
+              aria-label={t('Chercher un document')}
               className="min-w-0 flex-1 bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted-foreground md:text-lg"
             />
             <button
               type="submit"
-              aria-label="Rechercher"
+              aria-label={t('Rechercher')}
               className="inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground transition-[filter,transform] duration-200 hover:brightness-110 active:scale-95"
             >
               <Search className="h-4 w-4" aria-hidden />
-              <span className="hidden sm:inline">Rechercher</span>
+              <span className="hidden sm:inline">{t('Rechercher')}</span>
             </button>
           </div>
         </form>
@@ -92,9 +93,9 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
         {/* Matières les mieux fournies, en raccourcis */}
         <nav
           className="mt-5 flex max-w-full flex-wrap items-center justify-center gap-2"
-          aria-label="Matières populaires"
+          aria-label={t('Matières populaires')}
         >
-          <span className="text-sm text-muted-foreground">Populaires :</span>
+          <span className="text-sm text-muted-foreground">{t('Populaires :')}</span>
           {disciplines.map(({ value, label, solid }) => (
             <Link
               key={value}
@@ -108,8 +109,8 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
         </nav>
 
         {/* Familles de documents : les quatre portes de la bibliothèque */}
-        <ul className="mt-10 grid w-full max-w-5xl grid-cols-2 gap-3 md:grid-cols-4" aria-label="Parcourir par type">
-          {KINDS.map(({ value, plural, icon: Icon }) => {
+        <ul className="mt-10 grid w-full max-w-5xl grid-cols-2 gap-3 md:grid-cols-4" aria-label={t('Parcourir par type')}>
+          {KINDS.map(({ value, plural: kindLabel, icon: Icon }) => {
             const count = kindCounts[value];
             return (
               <li key={value}>
@@ -121,9 +122,9 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
                     <Icon className="h-[18px] w-[18px]" aria-hidden />
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-semibold leading-tight">{plural}</span>
+                    <span className="block font-semibold leading-tight">{kindLabel}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {loading ? '…' : count > 0 ? `${count} document${count > 1 ? 's' : ''}` : 'Parcourir'}
+                      {loading ? '…' : count > 0 ? plural(count, '{{count}} document', '{{count}} documents') : t('Parcourir')}
                     </span>
                   </span>
                 </Link>
@@ -137,7 +138,7 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
           className="group mt-8 inline-flex items-center gap-2 text-sm font-semibold text-foreground underline-offset-4 hover:underline"
         >
           <Upload className="h-4 w-4" aria-hidden />
-          {isAuthenticated ? 'Publier un document' : 'Vous avez des cours à partager ? Créez un compte gratuit'}
+          {isAuthenticated ? t('Publier un document') : t('Vous avez des cours à partager ? Créez un compte gratuit')}
           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
         </Link>
       </div>

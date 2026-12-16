@@ -1,5 +1,6 @@
 import type { BookInfo, BookType } from '@/types';
 
+import { t } from '@/i18n';
 /**
  * Ouvrages : livres, manuels, dictionnaires, œuvres, mémoires, modèles…
  *
@@ -17,12 +18,12 @@ export interface BookTypeMeta {
 }
 
 export const BOOK_TYPES: BookTypeMeta[] = [
-  { value: 'livre', label: 'Livre ou manuel', short: 'Livre', description: 'Manuels scolaires, livres de cours, ouvrages de référence' },
-  { value: 'dictionnaire', label: 'Dictionnaire', short: 'Dictionnaire', description: 'Dictionnaires, lexiques, encyclopédies' },
-  { value: 'oeuvre', label: 'Roman ou œuvre', short: 'Œuvre', description: 'Romans, œuvres au programme, poésie, théâtre' },
-  { value: 'memoire', label: 'Mémoire ou rapport', short: 'Mémoire', description: 'Mémoires, thèses, rapports de stage, exposés' },
-  { value: 'modele', label: 'Modèle', short: 'Modèle', description: 'Lettres types, plans et structures exemplaires' },
-  { value: 'autre', label: 'Autre', short: 'Ouvrage', description: 'Tout autre document utile' },
+  { value: 'livre', get label() { return t('Livre ou manuel'); }, get short() { return t('Livre'); }, get description() { return t('Manuels scolaires, livres de cours, ouvrages de référence'); } },
+  { value: 'dictionnaire', get label() { return t('Dictionnaire'); }, get short() { return t('Dictionnaire'); }, get description() { return t('Dictionnaires, lexiques, encyclopédies'); } },
+  { value: 'oeuvre', get label() { return t('Roman ou œuvre'); }, get short() { return t('Œuvre'); }, get description() { return t('Romans, œuvres au programme, poésie, théâtre'); } },
+  { value: 'memoire', get label() { return t('Mémoire ou rapport'); }, get short() { return t('Mémoire'); }, get description() { return t('Mémoires, thèses, rapports de stage, exposés'); } },
+  { value: 'modele', get label() { return t('Modèle'); }, get short() { return t('Modèle'); }, get description() { return t('Lettres types, plans et structures exemplaires'); } },
+  { value: 'autre', get label() { return t('Autre'); }, get short() { return t('Ouvrage'); }, get description() { return t('Tout autre document utile'); } },
 ];
 
 export const getBookType = (value?: string | null): BookTypeMeta =>

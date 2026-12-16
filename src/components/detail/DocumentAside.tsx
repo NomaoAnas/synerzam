@@ -32,6 +32,7 @@ import type { DocumentFact } from '@/components/detail/DocumentPanels';
 import type { MediaItem } from '@/types';
 import { cn } from '@/lib/utils';
 
+import { plural, t } from '@/i18n';
 interface DocumentAsideProps {
   id: string;
   kind: DocumentKind;
@@ -102,43 +103,43 @@ export const DocumentAside = ({
     if (!main) return null;
     if (main.sourceType === 'youtube')
       return {
-        label: 'Regarder sur YouTube',
+        label: t('Regarder sur YouTube'),
         icon: PlayCircle,
         run: () => window.open(main.url, '_blank', 'noopener,noreferrer'),
-        hint: 'La vidéo se lit aussi sur cette page',
+        hint: t('La vidéo se lit aussi sur cette page'),
       };
     if (main.sourceType === 'external_link')
       return {
-        label: 'Ouvrir le lien',
+        label: t('Ouvrir le lien'),
         icon: ExternalLink,
         run: () => window.open(main.url, '_blank', 'noopener,noreferrer'),
         hint: hostname(main.url),
       };
-    if (main.type === 'pdf') return { label: 'Lire le document', icon: BookOpen, run: () => setReader(main) };
-    if (isDownloadable) return { label: 'Télécharger', icon: Download, run: onDownload };
+    if (main.type === 'pdf') return { label: t('Lire le document'), icon: BookOpen, run: () => setReader(main) };
+    if (isDownloadable) return { label: t('Télécharger'), icon: Download, run: onDownload };
     return {
-      label: 'Ouvrir le document',
+      label: t('Ouvrir le document'),
       icon: ExternalLink,
       run: () => window.open(main.url, '_blank', 'noopener,noreferrer'),
     };
   }, [main, isDownloadable, onDownload]);
 
   // Télécharger reste proposé à côté de la lecture, seulement pour un fichier déposé.
-  const showDownload = canAccess && isDownloadable && isUpload && primary?.label !== 'Télécharger';
+  const showDownload = canAccess && isDownloadable && isUpload && primary?.label !== t('Télécharger');
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-border bg-card p-5 shadow-warm" aria-label="Ce document">
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-warm" aria-label={t('Ce document')}>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           <kindMeta.icon className="h-4 w-4 text-primary" aria-hidden />
-          {main?.sourceType === 'youtube' ? `${kindMeta.label} · vidéo` : main?.sourceType === 'external_link' ? `${kindMeta.label} · lien` : kindMeta.label}
+          {main?.sourceType === 'youtube' ? t('{{label}} · vidéo', { label: kindMeta.label }) : main?.sourceType === 'external_link' ? t('{{label}} · lien', { label: kindMeta.label }) : kindMeta.label}
         </p>
 
         <div className="mt-4 space-y-2">
           {!canAccess && isPrivate ? (
             <Button onClick={onUnlock} className="h-12 w-full rounded-full text-base">
               <Lock className="h-4 w-4" aria-hidden />
-              Saisir le code d'accès
+              {t('Saisir le code d\'accès')}
             </Button>
           ) : primary ? (
             <>
@@ -153,11 +154,11 @@ export const DocumentAside = ({
           {showDownload && (
             <Button variant="outline" onClick={onDownload} className="h-11 w-full rounded-full">
               <Download className="h-4 w-4" aria-hidden />
-              Télécharger
+              {t('Télécharger')}
             </Button>
           )}
           {canAccess && isUpload && !isDownloadable && (
-            <p className="text-center text-xs text-muted-foreground">Lecture en ligne seulement</p>
+            <p className="text-center text-xs text-muted-foreground">{t('Lecture en ligne seulement')}</p>
           )}
         </div>
 
@@ -166,7 +167,7 @@ export const DocumentAside = ({
             variant="outline"
             onClick={onLike}
             aria-pressed={isLiked}
-            aria-label={isLiked ? 'Retirer des favoris' : 'Aimer ce document'}
+            aria-label={isLiked ? t('Retirer des favoris') : t('Aimer ce document')}
             className="h-10 flex-1 rounded-full"
           >
             <Heart className={cn('h-4 w-4', isLiked && 'fill-current text-primary')} aria-hidden />
@@ -175,13 +176,13 @@ export const DocumentAside = ({
           {onShare && (
             <Button variant="outline" onClick={onShare} className="h-10 flex-1 rounded-full">
               <Share2 className="h-4 w-4" aria-hidden />
-              Partager
+              {t('Partager')}
             </Button>
           )}
           {(onOpen || onReport) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Plus d'actions" className="h-10 w-10 shrink-0 rounded-full">
+                <Button variant="ghost" size="icon" aria-label={t('Plus d\'actions')} className="h-10 w-10 shrink-0 rounded-full">
                   <MoreHorizontal className="h-5 w-5" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
@@ -189,13 +190,13 @@ export const DocumentAside = ({
                 {onOpen && (
                   <DropdownMenuItem onClick={onOpen}>
                     <ExternalLink className="h-4 w-4" aria-hidden />
-                    Ouvrir dans un nouvel onglet
+                    {t('Ouvrir dans un nouvel onglet')}
                   </DropdownMenuItem>
                 )}
                 {onReport && (
                   <DropdownMenuItem onClick={onReport} className="text-destructive focus:text-destructive">
                     <Flag className="h-4 w-4" aria-hidden />
-                    Signaler ce document
+                    {t('Signaler ce document')}
                   </DropdownMenuItem>
                 )}
               </DropdownMenuContent>
@@ -210,12 +211,12 @@ export const DocumentAside = ({
             </Fact>
           ))}
           {canAccess && pdf && (
-            <Fact label="Pages">
+            <Fact label={t('Pages')}>
               <PageCount url={pdf.url} />
             </Fact>
           )}
           {isUpload && isDownloadable && (
-            <Fact label="Téléchargements">
+            <Fact label={t('Téléchargements')}>
               <span className="font-numeric">{formatCount(downloads)}</span>
             </Fact>
           )}
@@ -269,7 +270,7 @@ export const AuthorCard = ({ id, author }: { id: string; author: DocumentAsidePr
   return (
     <section className="rounded-2xl border border-border bg-card p-5" aria-labelledby="partage-par">
       <h2 id="partage-par" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Partagé par
+        {t('Partagé par')}
       </h2>
       <Link to={`/profile/${author.id}`} className="group mt-3 flex items-center gap-3">
         <Avatar className="h-11 w-11 border border-border">
@@ -282,7 +283,7 @@ export const AuthorCard = ({ id, author }: { id: string; author: DocumentAsidePr
           <span className="block truncate font-semibold transition-colors group-hover:text-primary">{author.name}</span>
           {count > 0 && (
             <span className="block text-sm text-muted-foreground">
-              <span className="font-numeric">{count}</span> document{count > 1 ? 's' : ''} partagé{count > 1 ? 's' : ''}
+              {plural(count, '{{count}} document partagé', '{{count}} documents partagés')}
             </span>
           )}
         </span>
@@ -290,7 +291,7 @@ export const AuthorCard = ({ id, author }: { id: string; author: DocumentAsidePr
 
       {others.length > 0 && (
         <>
-          <h3 className="mt-5 text-sm font-semibold">Du même auteur</h3>
+          <h3 className="mt-5 text-sm font-semibold">{t('Du même auteur')}</h3>
           <ul className="mt-3 space-y-3">
             {others.map((entry) => (
               <li key={entry.id}>
@@ -310,7 +311,7 @@ export const AuthorCard = ({ id, author }: { id: string; author: DocumentAsidePr
       )}
 
       <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-full">
-        <Link to={`/profile/${author.id}`}>Voir le profil</Link>
+        <Link to={`/profile/${author.id}`}>{t('Voir le profil')}</Link>
       </Button>
     </section>
   );

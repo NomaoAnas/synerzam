@@ -5,10 +5,11 @@ import { DISCIPLINES } from '@/lib/content';
 import { LIBRARY_PARAMS, LIBRARY_PATH, libraryPath } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 const SECTIONS: { to: string; label: string; icon: LucideIcon; isActive: (path: string) => boolean }[] = [
-  { to: '/', label: 'Accueil', icon: Home, isActive: (path) => path === '/' },
-  { to: LIBRARY_PATH, label: 'Bibliothèque', icon: Library, isActive: (path) => path.startsWith(LIBRARY_PATH) },
-  { to: '/explore', label: 'Explorer', icon: Compass, isActive: (path) => path.startsWith('/explore') },
+  { to: '/', get label() { return t('Accueil'); }, icon: Home, isActive: (path) => path === '/' },
+  { to: LIBRARY_PATH, get label() { return t('Bibliothèque'); }, icon: Library, isActive: (path) => path.startsWith(LIBRARY_PATH) },
+  { to: '/explore', get label() { return t('Explorer'); }, icon: Compass, isActive: (path) => path.startsWith('/explore') },
 ];
 
 const BAR_DISCIPLINES = DISCIPLINES.filter((d) => d.value !== 'autre');
@@ -79,7 +80,7 @@ export const CategoryBar = () => {
   })`;
 
   return (
-    <nav aria-label="Rubriques" className="bg-surface">
+    <nav aria-label={t('Rubriques')} className="bg-surface">
       <div className="page-container flex items-center gap-2 py-2 text-sm">
         {/* Pages du site : toujours visibles. Icône seule jusqu'aux grands écrans. */}
         <ul className="flex shrink-0 items-center gap-1">
@@ -112,7 +113,7 @@ export const CategoryBar = () => {
           <ul
             ref={scroller}
             onScroll={measure}
-            aria-label="Matières"
+            aria-label={t('Matières')}
             className="flex items-center gap-1 overflow-x-auto scrollbar-none"
             style={{ maskImage: fade, WebkitMaskImage: fade }}
           >
@@ -153,7 +154,7 @@ const ScrollButton = ({ direction, onClick }: { direction: 1 | -1; onClick: () =
     <button
       type="button"
       onClick={onClick}
-      aria-label={direction < 0 ? 'Matières précédentes' : 'Matières suivantes'}
+      aria-label={direction < 0 ? t('Matières précédentes') : t('Matières suivantes')}
       className={cn(
         'absolute top-1/2 hidden h-7 w-7 -translate-y-1/2 place-items-center rounded-full border border-border bg-background text-foreground shadow-warm transition-colors hover:bg-muted md:grid',
         direction < 0 ? 'left-0' : 'right-0',

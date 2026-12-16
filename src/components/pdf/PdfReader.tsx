@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { PdfPage } from './PdfPages';
 import { usePdfDocument, useWidth } from './usePdf';
 
+import { t } from '@/i18n';
 interface PdfReaderProps {
   url: string;
   name: string;
@@ -61,7 +62,7 @@ export const PdfReader = ({ url, name, onClose, onDownload }: PdfReaderProps) =>
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Lecture de ${name}`}
+      aria-label={t('Lecture de {{name}}', { name })}
       className="fixed inset-0 z-[80] flex animate-page-in flex-col bg-ink text-ink-foreground"
     >
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-ink-foreground/10 px-3 sm:px-5">
@@ -69,7 +70,7 @@ export const PdfReader = ({ url, name, onClose, onDownload }: PdfReaderProps) =>
           <p className="truncate text-sm font-semibold">{name}</p>
           {doc && (
             <p className="font-numeric text-xs text-ink-foreground/60">
-              Page {page} sur {doc.numPages}
+              {t('Page {{page}} sur {{numPages}}', { page, numPages: doc.numPages })}
             </p>
           )}
         </div>
@@ -77,7 +78,7 @@ export const PdfReader = ({ url, name, onClose, onDownload }: PdfReaderProps) =>
           <Button
             size="icon"
             variant="ghost"
-            aria-label="Réduire"
+            aria-label={t('Réduire')}
             disabled={zoomIndex <= 0}
             onClick={() => setZoom(ZOOMS[zoomIndex - 1])}
             className="h-9 w-9 rounded-full text-ink-foreground hover:bg-ink-foreground/10 hover:text-ink-foreground"
@@ -88,7 +89,7 @@ export const PdfReader = ({ url, name, onClose, onDownload }: PdfReaderProps) =>
           <Button
             size="icon"
             variant="ghost"
-            aria-label="Agrandir"
+            aria-label={t('Agrandir')}
             disabled={zoomIndex >= ZOOMS.length - 1}
             onClick={() => setZoom(ZOOMS[zoomIndex + 1])}
             className="h-9 w-9 rounded-full text-ink-foreground hover:bg-ink-foreground/10 hover:text-ink-foreground"
@@ -104,13 +105,13 @@ export const PdfReader = ({ url, name, onClose, onDownload }: PdfReaderProps) =>
             className="h-9 rounded-full text-ink-foreground hover:bg-ink-foreground/10 hover:text-ink-foreground"
           >
             <Download className="h-4 w-4" aria-hidden />
-            <span className="hidden sm:inline">Télécharger</span>
+            <span className="hidden sm:inline">{t('Télécharger')}</span>
           </Button>
         )}
         <Button
           size="icon"
           onClick={onClose}
-          aria-label="Fermer"
+          aria-label={t('Fermer')}
           className="h-9 w-9 rounded-full bg-ink-foreground/10 text-ink-foreground hover:bg-ink-foreground/20"
         >
           <X className="h-5 w-5" aria-hidden />
@@ -122,13 +123,13 @@ export const PdfReader = ({ url, name, onClose, onDownload }: PdfReaderProps) =>
           {error ? (
             <div className="m-auto flex flex-col items-center gap-3 text-center">
               <FileWarning className="h-8 w-8 text-ink-foreground/60" aria-hidden />
-              <p className="text-sm text-ink-foreground/75">Ce document n’a pas pu être affiché.</p>
+              <p className="text-sm text-ink-foreground/75">{t('Ce document n’a pas pu être affiché.')}</p>
               <Button variant="secondary" className="rounded-full" onClick={retry}>
-                Réessayer
+                {t('Réessayer')}
               </Button>
             </div>
           ) : !doc ? (
-            <Loader2 className="m-auto h-8 w-8 animate-spin text-ink-foreground/60" aria-label="Chargement du document" />
+            <Loader2 className="m-auto h-8 w-8 animate-spin text-ink-foreground/60" aria-label={t('Chargement du document')} />
           ) : (
             width > 0 &&
             Array.from({ length: doc.numPages }, (_, index) => (

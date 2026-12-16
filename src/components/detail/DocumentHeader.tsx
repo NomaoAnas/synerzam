@@ -6,6 +6,7 @@ import { formatCount, formatDate, getDiscipline, initials } from '@/lib/content'
 import { getKind, libraryPath, type DocumentKind } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
+import { plural, t } from '@/i18n';
 interface DocumentHeaderProps {
   title: string;
   /** Famille du document, pour le fil d'Ariane. */
@@ -51,9 +52,9 @@ export const DocumentHeader = ({
   return (
     <header>
       {/* Fil d'Ariane : où l'on se trouve dans la bibliothèque */}
-      <nav aria-label="Fil d'Ariane" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+      <nav aria-label={t('Fil d\'Ariane')} className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
         <Link to={libraryPath()} className="hover:text-foreground hover:underline">
-          Bibliothèque
+          {t('Bibliothèque')}
         </Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         <Link to={libraryPath({ kinds: [kind] })} className="hover:text-foreground hover:underline">
@@ -79,13 +80,13 @@ export const DocumentHeader = ({
         {hasCorrection && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-success">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-            {badgeKind === 'exam' && badge ? 'Avec corrigé' : 'Corrigé'}
+            {badgeKind === 'exam' && badge ? t('Avec corrigé') : t('Corrigé')}
           </span>
         )}
         {isPrivate && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
             <Lock className="h-3.5 w-3.5" aria-hidden />
-            Accès sur code
+            {t('Accès sur code')}
           </span>
         )}
       </div>
@@ -111,7 +112,7 @@ export const DocumentHeader = ({
         <span aria-hidden>·</span>
         <span className="inline-flex items-center gap-1 font-numeric">
           <Eye className="h-4 w-4" aria-hidden />
-          {formatCount(views)} {views > 1 ? 'vues' : 'vue'}
+          {plural(views, '{{count}} vue', '{{count}} vues', { count: formatCount(views) })}
         </span>
       </div>
 

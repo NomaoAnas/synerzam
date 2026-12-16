@@ -23,6 +23,7 @@ import { getDiscipline, getFileType } from '@/lib/content';
 import { libraryPath } from '@/lib/library';
 import type { ExerciseStatistics } from '@/types';
 
+import { t } from '@/i18n';
 /**
  * Fiche d'un exercice ou d'un sujet, sur une seule colonne : l'en-tête et le
  * geste attendu, l'énoncé en grand, la correction juste dessous, quelques
@@ -83,11 +84,11 @@ const ExerciseDetail = () => {
       <div className="page-container py-20">
         <EmptyState
           icon={FileQuestion}
-          title="Ce document est introuvable"
-          description="Il a peut-être été retiré par son auteur, ou l'adresse est incorrecte."
+          title={t('Ce document est introuvable')}
+          description={t('Il a peut-être été retiré par son auteur, ou l\'adresse est incorrecte.')}
           action={
             <Button asChild>
-              <Link to={libraryPath()}>Retour à la bibliothèque</Link>
+              <Link to={libraryPath()}>{t('Retour à la bibliothèque')}</Link>
             </Button>
           }
         />
@@ -96,7 +97,7 @@ const ExerciseDetail = () => {
   }
 
   const exam = isExam(exercise);
-  const correctionWord = exam ? 'Corrigé' : 'Correction';
+  const correctionWord = exam ? t('Corrigé') : t('Correction');
   const isPrivate = exercise.visibility === 'private';
   const isOwner = user?.id === exercise.teacherId;
   const canAccess = !isPrivate || unlocked || isOwner;
@@ -115,7 +116,7 @@ const ExerciseDetail = () => {
 
   const facts: DocumentFact[] = [
     {
-      label: 'Matière',
+      label: t('Matière'),
       value: (
         <Link to={libraryPath({ disciplines: [subject.value] })} className="hover:text-primary hover:underline">
           {subject.label}
@@ -124,22 +125,22 @@ const ExerciseDetail = () => {
     },
     ...(exam && exercise.exam
       ? [
-          { label: 'Épreuve', value: getExamType(exercise.exam.type).label },
-          { label: 'Année', value: <span className="font-numeric">{exercise.exam.year}</span> },
-          ...(exercise.exam.session ? [{ label: 'Session', value: exercise.exam.session }] : []),
-          ...(exercise.exam.track ? [{ label: 'Section', value: exercise.exam.track }] : []),
+          { label: t('Épreuve'), value: getExamType(exercise.exam.type).label },
+          { label: t('Année'), value: <span className="font-numeric">{exercise.exam.year}</span> },
+          ...(exercise.exam.session ? [{ label: t('Session'), value: exercise.exam.session }] : []),
+          ...(exercise.exam.track ? [{ label: t('Section'), value: exercise.exam.track }] : []),
         ]
       : []),
-    { label: 'Format', value: getFileType(exercise.typeFile).label },
+    { label: t('Format'), value: getFileType(exercise.typeFile).label },
   ];
 
   const handleCodeSubmit = (code: string) => {
     if (code === exercise.invitationCode) {
       setUnlocked(true);
       setCodeModalOpen(false);
-      toast.success('Accès autorisé');
+      toast.success(t('Accès autorisé'));
     } else {
-      toast.error('Code incorrect');
+      toast.error(t('Code incorrect'));
     }
   };
 
@@ -149,7 +150,7 @@ const ExerciseDetail = () => {
       return;
     }
     if (!exercise.isDownloadable) {
-      toast.error("L'auteur n'autorise pas le téléchargement de ce document");
+      toast.error(t('L\'auteur n\'autorise pas le téléchargement de ce document'));
       return;
     }
     const ok = await downloadDocument(exercise, exercise.title);
@@ -163,7 +164,7 @@ const ExerciseDetail = () => {
 
   const handleLike = async () => {
     if (!user) {
-      toast.error('Connectez-vous pour ajouter ce document à vos favoris');
+      toast.error(t('Connectez-vous pour ajouter ce document à vos favoris'));
       return;
     }
     try {
@@ -180,7 +181,7 @@ const ExerciseDetail = () => {
           : current,
       );
     } catch {
-      toast.error('La mise à jour a échoué');
+      toast.error(t('La mise à jour a échoué'));
     }
   };
 
@@ -228,7 +229,7 @@ const ExerciseDetail = () => {
         </aside>
 
         {/* L'énoncé, posé sur un fond gris comme sur une table */}
-        <section className="min-w-0 lg:col-start-1" aria-label={exam ? 'Sujet' : 'Énoncé'}>
+        <section className="min-w-0 lg:col-start-1" aria-label={exam ? t('Sujet') : t('Énoncé')}>
           <div className="rounded-2xl border border-border bg-surface p-2 sm:p-4">
             {canAccess ? (
               <MediaDisplay
@@ -245,9 +246,9 @@ const ExerciseDetail = () => {
             ) : (
               <EmptyState
                 icon={Lock}
-                title="Document réservé"
-                description="Ce document n'est accessible qu'avec le code communiqué par son auteur."
-                action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
+                title={t('Document réservé')}
+                description={t('Ce document n\'est accessible qu\'avec le code communiqué par son auteur.')}
+                action={<Button onClick={() => setCodeModalOpen(true)}>{t('Saisir le code d\'accès')}</Button>}
                 className="border-none bg-transparent"
               />
             )}
@@ -265,8 +266,8 @@ const ExerciseDetail = () => {
               {exercise.correctionIncluded ? (
                 <p className="rounded-xl border border-success/25 bg-success/5 p-4 text-sm">
                   {exam
-                    ? 'Le corrigé est compris dans le fichier du sujet ci-dessus.'
-                    : "La correction est comprise dans le fichier de l'énoncé ci-dessus."}
+                    ? t('Le corrigé est compris dans le fichier du sujet ci-dessus.')
+                    : t('La correction est comprise dans le fichier de l\'énoncé ci-dessus.')}
                 </p>
               ) : separateCorrection && currentCorrection ? (
                 <div className="rounded-2xl border border-success/25 bg-surface p-2 sm:p-4">
@@ -283,7 +284,7 @@ const ExerciseDetail = () => {
                   />
                 </div>
               ) : (
-                <div className="h-24 animate-pulse rounded-xl bg-muted" aria-label="Chargement de la correction" />
+                <div className="h-24 animate-pulse rounded-xl bg-muted" aria-label={t('Chargement de la correction')} />
               )}
             </div>
           </section>

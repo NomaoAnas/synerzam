@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+import { t } from '@/i18n';
 const messageFor = authErrorMessage;
 
 export default function Login() {
@@ -40,11 +41,11 @@ export default function Login() {
       await loginWithEmail(form.email, form.password);
       if (useAuthStore.getState().profileRequired) {
         // Inscription restée inachevée : on termine le profil.
-        toast.info('Il manque quelques informations à votre profil.');
+        toast.info(t('Il manque quelques informations à votre profil.'));
         navigate('/register');
         return;
       }
-      toast.success('Connexion réussie');
+      toast.success(t('Connexion réussie'));
       navigate('/');
     } catch (error) {
       toast.error(messageFor(error, 'Connexion impossible. Réessayez.'));
@@ -58,10 +59,10 @@ export default function Login() {
     try {
       const { isNewUser } = await loginWithGoogle();
       if (isNewUser) {
-        toast.info('Complétez votre profil pour terminer');
+        toast.info(t('Complétez votre profil pour terminer'));
         navigate('/register');
       } else {
-        toast.success('Connexion réussie');
+        toast.success(t('Connexion réussie'));
         navigate('/');
       }
     } catch (error) {
@@ -75,13 +76,13 @@ export default function Login() {
   const handleReset = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!resetEmail.trim()) {
-      toast.error('Saisissez votre adresse email');
+      toast.error(t('Saisissez votre adresse email'));
       return;
     }
     setResetLoading(true);
     try {
       await sendPasswordResetEmail(auth, resetEmail);
-      toast.success('Email envoyé. Vérifiez votre boîte de réception');
+      toast.success(t('Email envoyé. Vérifiez votre boîte de réception'));
       setResetOpen(false);
       setResetEmail('');
     } catch (error) {
@@ -93,24 +94,24 @@ export default function Login() {
 
   return (
     <AuthLayout
-      title="Bon retour parmi nous"
-      description="Connectez-vous pour publier et retrouver vos documents."
+      title={t('Bon retour parmi nous')}
+      description={t('Connectez-vous pour publier et retrouver vos documents.')}
       footer={
         <>
-          Pas encore de compte ?{' '}
+          {t('Pas encore de compte ?')}{' '}
           <Link to="/register" className="font-semibold text-primary hover:underline">
-            Créer un compte
+            {t('Créer un compte')}
           </Link>
         </>
       }
     >
-      <GoogleButton onClick={handleGoogle} disabled={loading} label="Continuer avec Google" />
+      <GoogleButton onClick={handleGoogle} disabled={loading} label={t('Continuer avec Google')} />
 
-      <AuthDivider label="ou avec votre email" />
+      <AuthDivider label={t('ou avec votre email')} />
 
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-1.5">
-          <Label htmlFor="email">Adresse email</Label>
+          <Label htmlFor="email">{t('Adresse email')}</Label>
           <Input
             id="email"
             type="email"
@@ -118,20 +119,20 @@ export default function Login() {
             required
             value={form.email}
             onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
-            placeholder="vous@exemple.com"
+            placeholder={t('vous@exemple.com')}
             className="h-11"
           />
         </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Mot de passe</Label>
+            <Label htmlFor="password">{t('Mot de passe')}</Label>
             <button
               type="button"
               onClick={() => setResetOpen(true)}
               className="text-xs font-medium text-primary hover:underline"
             >
-              Mot de passe oublié ?
+              {t('Mot de passe oublié ?')}
             </button>
           </div>
           <div className="relative">
@@ -147,7 +148,7 @@ export default function Login() {
             <button
               type="button"
               onClick={() => setShowPassword((visible) => !visible)}
-              aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+              aria-label={showPassword ? t('Masquer le mot de passe') : t('Afficher le mot de passe')}
               className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               {showPassword ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
@@ -157,36 +158,36 @@ export default function Login() {
 
         <Button type="submit" className="h-11 w-full rounded-full text-base" disabled={loading}>
           {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-          Se connecter
+          {t('Se connecter')}
         </Button>
       </form>
 
       <Dialog open={resetOpen} onOpenChange={setResetOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Réinitialiser le mot de passe</DialogTitle>
-            <DialogDescription>Nous vous enverrons un lien pour définir un nouveau mot de passe.</DialogDescription>
+            <DialogTitle>{t('Réinitialiser le mot de passe')}</DialogTitle>
+            <DialogDescription>{t('Nous vous enverrons un lien pour définir un nouveau mot de passe.')}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleReset} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="reset-email">Adresse email</Label>
+              <Label htmlFor="reset-email">{t('Adresse email')}</Label>
               <Input
                 id="reset-email"
                 type="email"
                 required
                 value={resetEmail}
                 onChange={(event) => setResetEmail(event.target.value)}
-                placeholder="vous@exemple.com"
+                placeholder={t('vous@exemple.com')}
                 className="h-11"
               />
             </div>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setResetOpen(false)}>
-                Annuler
+                {t('Annuler')}
               </Button>
               <Button type="submit" disabled={resetLoading}>
                 {resetLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-                Envoyer le lien
+                {t('Envoyer le lien')}
               </Button>
             </DialogFooter>
           </form>

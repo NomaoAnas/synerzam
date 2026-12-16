@@ -16,6 +16,7 @@ import { reportService, ContentType } from '@/services/reportService';
 import { useAuthStore } from '@/store/authStore';
 import { toast } from 'sonner';
 
+import { t } from '@/i18n';
 interface ReportModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,11 +26,11 @@ interface ReportModalProps {
 }
 
 const REPORT_REASONS = [
-  { value: 'inappropriate', label: 'Contenu inapproprié' },
-  { value: 'incorrect', label: 'Informations incorrectes' },
-  { value: 'spam', label: 'Spam ou publicité' },
-  { value: 'copyright', label: 'Violation de droits d\'auteur' },
-  { value: 'other', label: 'Autre raison' },
+  { value: 'inappropriate', get label() { return t('Contenu inapproprié'); } },
+  { value: 'incorrect', get label() { return t('Informations incorrectes'); } },
+  { value: 'spam', get label() { return t('Spam ou publicité'); } },
+  { value: 'copyright', get label() { return t('Violation de droits d\'auteur'); } },
+  { value: 'other', get label() { return t('Autre raison'); } },
 ];
 
 export const ReportModal = ({
@@ -46,17 +47,17 @@ export const ReportModal = ({
 
   const handleSubmit = async () => {
     if (!user) {
-      toast.error('Vous devez être connecté pour signaler un contenu');
+      toast.error(t('Vous devez être connecté pour signaler un contenu'));
       return;
     }
 
     if (!selectedReason) {
-      toast.error('Veuillez sélectionner une raison');
+      toast.error(t('Veuillez sélectionner une raison'));
       return;
     }
 
     if (selectedReason === 'other' && !customReason.trim()) {
-      toast.error('Veuillez décrire la raison du signalement');
+      toast.error(t('Veuillez décrire la raison du signalement'));
       return;
     }
 
@@ -74,12 +75,12 @@ export const ReportModal = ({
         reason
       );
 
-      toast.success('Signalement envoyé avec succès');
+      toast.success(t('Signalement envoyé avec succès'));
       onOpenChange(false);
       setSelectedReason('');
       setCustomReason('');
     } catch (error) {
-      toast.error('Erreur lors de l\'envoi du signalement');
+      toast.error(t('Erreur lors de l\'envoi du signalement'));
     } finally {
       setLoading(false);
     }
@@ -91,16 +92,16 @@ export const ReportModal = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-warning" />
-            Signaler ce contenu
+            {t('Signaler ce contenu')}
           </DialogTitle>
           <DialogDescription>
-            Vous êtes sur le point de signaler : <strong>{contentTitle}</strong>
+            {t('Vous êtes sur le point de signaler :')}{' '}<strong>{contentTitle}</strong>
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="space-y-3">
-            <Label>Raison du signalement</Label>
+            <Label>{t('Raison du signalement')}</Label>
             <RadioGroup value={selectedReason} onValueChange={setSelectedReason}>
               {REPORT_REASONS.map((reason) => (
                 <div key={reason.value} className="flex items-center space-x-2">
@@ -115,10 +116,10 @@ export const ReportModal = ({
 
           {selectedReason === 'other' && (
             <div className="space-y-2">
-              <Label htmlFor="customReason">Précisez la raison</Label>
+              <Label htmlFor="customReason">{t('Précisez la raison')}</Label>
               <Textarea
                 id="customReason"
-                placeholder="Décrivez la raison du signalement..."
+                placeholder={t('Décrivez la raison du signalement...')}
                 value={customReason}
                 onChange={(e) => setCustomReason(e.target.value)}
                 rows={4}
@@ -134,7 +135,7 @@ export const ReportModal = ({
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            Annuler
+            {t('Annuler')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -142,7 +143,7 @@ export const ReportModal = ({
             className="bg-warning hover:bg-warning"
           >
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Envoyer le signalement
+            {t('Envoyer le signalement')}
           </Button>
         </DialogFooter>
       </DialogContent>

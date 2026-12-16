@@ -7,6 +7,7 @@ import { useExerciseStore } from '@/store/exerciseStore';
 import { isExam } from '@/lib/exams';
 import type { Course, Exercise } from '@/types';
 
+import { t } from '@/i18n';
 interface SimilarDocumentsProps {
   kind: 'course' | 'exercise';
   /** Exercices : des exercices ou des sujets. Cours : des cours ou des ouvrages. */
@@ -59,7 +60,7 @@ export const SimilarDocuments = ({
   if (items.length === 0) return null;
 
   return (
-    <Shelf title={HEADINGS[variant]}>
+    <Shelf title={t(HEADINGS[variant])}>
       {items.map((doc) => (
         <ShelfItem key={doc.id}>
           {kind === 'course' ? <CourseCard course={doc as Course} /> : <ExerciseCard exercise={doc as Exercise} />}

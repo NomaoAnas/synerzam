@@ -12,6 +12,7 @@ import type { ContentStatsMap } from '@/hooks/useContentStats';
 import type { Course, Exercise } from '@/types';
 import { cn } from '@/lib/utils';
 
+import { plural, t } from '@/i18n';
 interface OverviewSectionProps {
   userName?: string;
   /** Cours et ouvrages confondus. */
@@ -24,10 +25,10 @@ interface OverviewSectionProps {
 }
 
 const QUICK_PUBLISH: { kind: PublishKind; label: string; description: string; icon: LucideIcon }[] = [
-  { kind: 'course', label: 'Un cours', description: 'Leçon, synthèse, fiche de révision', icon: BookOpen },
-  { kind: 'exercise', label: 'Un exercice', description: 'Un énoncé, avec sa correction', icon: FileEdit },
-  { kind: 'exam', label: 'Un sujet', description: 'Devoir, interrogation, examen, concours', icon: GraduationCap },
-  { kind: 'book', label: 'Un ouvrage', description: 'Livre, dictionnaire, mémoire, modèle', icon: Library },
+  { kind: 'course', get label() { return t('Un cours'); }, get description() { return t('Leçon, synthèse, fiche de révision'); }, icon: BookOpen },
+  { kind: 'exercise', get label() { return t('Un exercice'); }, get description() { return t('Un énoncé, avec sa correction'); }, icon: FileEdit },
+  { kind: 'exam', get label() { return t('Un sujet'); }, get description() { return t('Devoir, interrogation, examen, concours'); }, icon: GraduationCap },
+  { kind: 'book', get label() { return t('Un ouvrage'); }, get description() { return t('Livre, dictionnaire, mémoire, modèle'); }, icon: Library },
 ];
 
 const sum = (stats: ContentStatsMap, key: 'viewsCount' | 'downloadCount' | 'likeCount') =>
@@ -72,26 +73,26 @@ export function OverviewSection({
   return (
     <div className="space-y-10">
       <div>
-        <h2 className="text-2xl md:text-[1.75rem]">Bonjour{userName ? `, ${userName}` : ''}</h2>
+        <h2 className="text-2xl md:text-[1.75rem]">{t('Bonjour')}{userName ? `, ${userName}` : ''}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {totals.documents > 0
-            ? `Vous avez ${totals.documents} ${totals.documents > 1 ? 'documents' : 'document'} dans votre studio.`
-            : "Votre studio est prêt : il n'attend que votre premier document."}
+            ? plural(totals.documents, 'Vous avez {{count}} document dans votre studio.', 'Vous avez {{count}} documents dans votre studio.')
+            : t('Votre studio est prêt : il n\'attend que votre premier document.')}
         </p>
       </div>
 
       {/* Chiffres clés */}
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile icon={BookOpen} label="Documents" value={totals.documents} />
-        <StatTile icon={Eye} label="Consultations" value={totals.views} />
-        <StatTile icon={Download} label="Téléchargements" value={totals.downloads} />
-        <StatTile icon={Heart} label="Mentions j'aime" value={totals.likes} />
+        <StatTile icon={BookOpen} label={t('Documents')} value={totals.documents} />
+        <StatTile icon={Eye} label={t('Consultations')} value={totals.views} />
+        <StatTile icon={Download} label={t('Téléchargements')} value={totals.downloads} />
+        <StatTile icon={Heart} label={t('Mentions j\'aime')} value={totals.likes} />
       </dl>
 
       {/* Publication rapide */}
       <section aria-labelledby="publier">
         <h3 id="publier" className="mb-3 text-base font-semibold">
-          Ajouter
+          {t('Ajouter')}
         </h3>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {QUICK_PUBLISH.map(({ kind, label, description, icon: Icon }) => (
@@ -117,17 +118,17 @@ export function OverviewSection({
       {/* Documents qui marchent */}
       <section aria-labelledby="plus-consultes">
         <h3 id="plus-consultes" className="mb-3 text-base font-semibold">
-          Vos documents les plus consultés
+          {t('Vos documents les plus consultés')}
         </h3>
 
         {highlights.length === 0 ? (
           <EmptyState
             icon={FileEdit}
-            title="Rien à afficher pour l'instant"
-            description="Dès votre premier document publié, vous verrez ici ce qui intéresse le plus les visiteurs."
+            title={t('Rien à afficher pour l\'instant')}
+            description={t('Dès votre premier document publié, vous verrez ici ce qui intéresse le plus les visiteurs.')}
             action={
               <Button onClick={() => onPublish()} className="rounded-full">
-                Ajouter un document
+                {t('Ajouter un document')}
               </Button>
             }
             className="bg-card"

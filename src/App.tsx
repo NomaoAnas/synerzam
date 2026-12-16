@@ -13,6 +13,7 @@ import { BootScreen } from "@/components/common/BootScreen";
 import { libraryPath, type DocumentKind } from "@/lib/library";
 import { useAuthStore } from "@/store/authStore";
 import { viewSyncService } from "@/services/viewSyncService";
+import { useLang } from "@/i18n";
 
 import Index from "./pages/Index";
 import Library from "./pages/Library";
@@ -73,6 +74,8 @@ const LegacyDashboard = () => {
 
 const App = () => {
   const initialized = useAuthStore((state) => state.initialized);
+  // Changer de langue remonte les pages : chaque texte est recalculé.
+  const lang = useLang();
 
   useEffect(() => {
     useAuthStore.getState().initAuth();
@@ -95,7 +98,7 @@ const App = () => {
             {!initialized ? (
               <BootScreen />
             ) : (
-              <BrowserRouter>
+              <BrowserRouter key={lang}>
                 <Layout>
                   <Routes>
                     <Route path="/" element={<Index />} />

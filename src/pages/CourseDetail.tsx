@@ -23,6 +23,7 @@ import { getDiscipline, getFileType } from '@/lib/content';
 import { libraryPath } from '@/lib/library';
 import type { CourseStatistics } from '@/types';
 
+import { t } from '@/i18n';
 /**
  * Fiche d'un cours ou d'un ouvrage, sur une seule colonne : l'en-tête et le
  * geste attendu, le document en grand, quelques repères, puis de quoi
@@ -68,11 +69,11 @@ const CourseDetail = () => {
       <div className="page-container py-20">
         <EmptyState
           icon={FileQuestion}
-          title="Ce document est introuvable"
-          description="Il a peut-être été retiré par son auteur, ou l'adresse est incorrecte."
+          title={t('Ce document est introuvable')}
+          description={t('Il a peut-être été retiré par son auteur, ou l\'adresse est incorrecte.')}
           action={
             <Button asChild>
-              <Link to={libraryPath()}>Retour à la bibliothèque</Link>
+              <Link to={libraryPath()}>{t('Retour à la bibliothèque')}</Link>
             </Button>
           }
         />
@@ -98,7 +99,7 @@ const CourseDetail = () => {
 
   const facts: DocumentFact[] = [
     {
-      label: 'Matière',
+      label: t('Matière'),
       value: (
         <Link to={libraryPath({ disciplines: [subject.value] })} className="hover:text-primary hover:underline">
           {subject.label}
@@ -107,22 +108,22 @@ const CourseDetail = () => {
     },
     ...(book && course.book
       ? [
-          { label: 'Type', value: getBookType(course.book.type).label },
-          ...(course.book.author ? [{ label: 'Auteur', value: course.book.author }] : []),
-          ...(course.book.publisher ? [{ label: 'Éditeur', value: course.book.publisher }] : []),
-          ...(course.book.year ? [{ label: 'Année', value: <span className="font-numeric">{course.book.year}</span> }] : []),
+          { label: t('Type'), value: getBookType(course.book.type).label },
+          ...(course.book.author ? [{ label: t('Auteur'), value: course.book.author }] : []),
+          ...(course.book.publisher ? [{ label: t('Éditeur'), value: course.book.publisher }] : []),
+          ...(course.book.year ? [{ label: t('Année'), value: <span className="font-numeric">{course.book.year}</span> }] : []),
         ]
       : []),
-    { label: 'Format', value: getFileType(course.typeFile).label },
+    { label: t('Format'), value: getFileType(course.typeFile).label },
   ];
 
   const handleCodeSubmit = (code: string) => {
     if (code === course.invitationCode) {
       setUnlocked(true);
       setCodeModalOpen(false);
-      toast.success('Accès autorisé');
+      toast.success(t('Accès autorisé'));
     } else {
-      toast.error('Code incorrect');
+      toast.error(t('Code incorrect'));
     }
   };
 
@@ -132,7 +133,7 @@ const CourseDetail = () => {
       return;
     }
     if (!course.isDownloadable) {
-      toast.error("L'auteur n'autorise pas le téléchargement de ce document");
+      toast.error(t('L\'auteur n\'autorise pas le téléchargement de ce document'));
       return;
     }
     const ok = await downloadDocument(course, course.title);
@@ -146,7 +147,7 @@ const CourseDetail = () => {
 
   const handleLike = async () => {
     if (!user) {
-      toast.error('Connectez-vous pour ajouter ce document à vos favoris');
+      toast.error(t('Connectez-vous pour ajouter ce document à vos favoris'));
       return;
     }
     try {
@@ -163,7 +164,7 @@ const CourseDetail = () => {
           : current,
       );
     } catch {
-      toast.error('La mise à jour a échoué');
+      toast.error(t('La mise à jour a échoué'));
     }
   };
 
@@ -226,9 +227,9 @@ const CourseDetail = () => {
           ) : (
             <EmptyState
               icon={Lock}
-              title="Document réservé"
-              description="Ce document n'est accessible qu'avec le code communiqué par son auteur."
-              action={<Button onClick={() => setCodeModalOpen(true)}>Saisir le code d'accès</Button>}
+              title={t('Document réservé')}
+              description={t('Ce document n\'est accessible qu\'avec le code communiqué par son auteur.')}
+              action={<Button onClick={() => setCodeModalOpen(true)}>{t('Saisir le code d\'accès')}</Button>}
               className="border-none bg-transparent"
             />
           )}

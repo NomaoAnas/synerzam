@@ -9,6 +9,7 @@ import type { ContentStatsMap } from '@/hooks/useContentStats';
 import type { LibraryEntry } from '@/lib/library';
 import { cn } from '@/lib/utils';
 
+import { t } from '@/i18n';
 interface LibraryGridProps {
   entries: LibraryEntry[];
   /** Compteurs des deux collections, réunis par la page. */
@@ -43,7 +44,7 @@ export const LibraryGrid = ({
     return (
       <EmptyState
         icon={Library}
-        title={emptyTitle ?? 'Aucun document pour le moment'}
+        title={emptyTitle ?? t('Aucun document pour le moment')}
         description={emptyDescription}
         action={emptyAction}
       />
