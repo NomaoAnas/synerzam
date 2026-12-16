@@ -89,8 +89,6 @@ flutter:
           weight: 600
         - asset: assets/fonts/SourceSans3-Bold.ttf
           weight: 700
-        - asset: assets/fonts/SourceSans3-ExtraBold.ttf
-          weight: 800
     - family: SourceSerif4
       fonts:
         - asset: assets/fonts/SourceSerif4-Regular.ttf
