@@ -52,25 +52,20 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
     return counts;
   }, [courses, exercises]);
 
+  // Fond uni, papier clair : la recherche et les portes d'entrée suffisent.
   return (
-    <section className="relative isolate overflow-hidden border-b border-border bg-surface">
-      {/* Trame de papier très discrète, pour rappeler la page sans la dessiner. */}
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 opacity-60 [background-image:radial-gradient(hsl(var(--border))_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,black,transparent)]"
-      />
-
+    <section className="border-b border-border bg-[#fdfbf8] dark:bg-background">
       <div className="page-container flex flex-col items-center py-14 text-center md:py-20">
-        <h1 className="max-w-3xl animate-fade-in text-[2.2rem] font-bold leading-[1.08] tracking-tight md:text-[3.25rem]">
+        <h1 className="max-w-5xl animate-fade-in text-[2.2rem] font-bold leading-[1.08] tracking-tight md:text-[3.25rem]">
           Cours, exercices et sujets d’examen, <span className="text-primary">partagés par des étudiants</span>
         </h1>
 
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-5 max-w-3xl text-lg leading-relaxed text-muted-foreground">
           Trouvez le document qu’il vous faut, lisez-le en ligne, et déposez les vôtres pour aider les suivants.
         </p>
 
-        <form onSubmit={submit} className="mt-8 w-full max-w-2xl" role="search">
-          <div className="group/search flex items-center rounded-full border-2 border-border bg-card p-1.5 shadow-warm-md transition-colors duration-300 focus-within:border-primary">
+        <form onSubmit={submit} className="mt-8 w-full max-w-4xl" role="search">
+          <div className="group/search flex items-center rounded-full border-2 border-border bg-card p-1.5 transition-colors duration-300 focus-within:border-primary">
             <Search
               className="ml-4 h-5 w-5 shrink-0 text-muted-foreground transition-colors group-focus-within/search:text-primary"
               aria-hidden
@@ -104,7 +99,7 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
             <Link
               key={value}
               to={libraryPath({ disciplines: [value] })}
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-sm font-medium transition-[border-color,box-shadow] duration-200 hover:border-foreground/25 hover:shadow-warm-md"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-sm font-medium transition-colors duration-200 hover:border-foreground/30"
             >
               <span aria-hidden className={cn('h-2 w-2 rounded-full', solid)} />
               {label}
@@ -113,14 +108,14 @@ export const HeroSection = ({ courses = [], exercises = [], loading = false }: H
         </nav>
 
         {/* Familles de documents : les quatre portes de la bibliothèque */}
-        <ul className="mt-10 grid w-full max-w-3xl grid-cols-2 gap-3 md:grid-cols-4" aria-label="Parcourir par type">
+        <ul className="mt-10 grid w-full max-w-5xl grid-cols-2 gap-3 md:grid-cols-4" aria-label="Parcourir par type">
           {KINDS.map(({ value, plural, icon: Icon }) => {
             const count = kindCounts[value];
             return (
               <li key={value}>
                 <Link
                   to={libraryPath({ kinds: [value] })}
-                  className="group flex h-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-warm-md"
+                  className="group flex h-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left transition-colors duration-200 hover:border-primary/40 hover:bg-accent/40"
                 >
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/[0.08] text-primary">
                     <Icon className="h-[18px] w-[18px]" aria-hidden />
