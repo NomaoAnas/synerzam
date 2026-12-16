@@ -6,6 +6,7 @@ import { FileViewerModal } from './FileViewerModal';
 import { PdfPreview } from './pdf/PdfPreview';
 import { PdfReader } from './pdf/PdfReader';
 import { getFileType } from '@/lib/content';
+import { collectMedia, hostname } from '@/lib/media';
 import type { MediaItem } from '@/types';
 
 interface MediaDisplayProps {
@@ -16,45 +17,16 @@ interface MediaDisplayProps {
   isDownloadable?: boolean;
   canAccess: boolean;
   onDownload?: (url: string, name: string) => void;
+  /** Format déclaré du document : donne leur nature aux anciens `mediaUrls`. */
+  typeFile?: string;
+  /** Titre du document : nomme une source unique mieux que « Fichier 1 ». */
+  title?: string;
 }
 
 /** Transforme une URL YouTube, quelle que soit sa forme, en URL d'intégration. */
 const toEmbedUrl = (url: string): string => {
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^&?\s]+)/);
   return match ? `https://www.youtube.com/embed/${match[1]}` : url;
-};
-
-/**
- * Rassemble les sources d'un document en une liste unique.
- *
- * Les contenus ont été enregistrés selon plusieurs schémas au fil du temps —
- * `mediaItems` aujourd'hui, `mediaUrls`, `externalLinks` et `youtubeLinks`
- * auparavant. Tout est ramené ici à une seule forme.
- */
-const collectMedia = ({ mediaItems, mediaUrls, externalLinks, youtubeLinks }: MediaDisplayProps): MediaItem[] => {
-  if (mediaItems?.length) return mediaItems;
-
-  const collected: MediaItem[] = [];
-
-  mediaUrls?.forEach((url, index) =>
-    collected.push({
-      id: `file-${index}`,
-      sourceType: 'upload',
-      url,
-      name: `Fichier ${index + 1}`,
-      type: 'document',
-    }),
-  );
-
-  externalLinks?.forEach((url, index) =>
-    collected.push({ id: `link-${index}`, sourceType: 'external_link', url, name: url, type: 'link' }),
-  );
-
-  youtubeLinks?.forEach((url, index) =>
-    collected.push({ id: `yt-${index}`, sourceType: 'youtube', url, name: `Vidéo ${index + 1}`, type: 'video' }),
-  );
-
-  return collected;
 };
 
 export function MediaDisplay(props: MediaDisplayProps) {
@@ -111,7 +83,7 @@ export function MediaDisplay(props: MediaDisplayProps) {
                   <span className="block truncate text-sm font-medium">{item.name}</span>
                   <span className="block text-xs text-muted-foreground">
                     {item.sourceType === 'external_link'
-                      ? 'Lien externe'
+                      ? `Lien externe · ${hostname(item.url)}`
                       : item.sourceType === 'youtube'
                         ? 'Vidéo YouTube'
                         : file.label}

@@ -7,7 +7,8 @@ import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
 import { DocumentHeader } from '@/components/detail/DocumentHeader';
-import { DocumentAbout, DocumentActions, type DocumentFact } from '@/components/detail/DocumentPanels';
+import { DocumentDescription, type DocumentFact } from '@/components/detail/DocumentPanels';
+import { AuthorCard, DocumentAside } from '@/components/detail/DocumentAside';
 import { SimilarDocuments } from '@/components/detail/SimilarDocuments';
 import { DetailSkeleton } from '@/components/detail/DetailSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -103,6 +104,15 @@ const ExerciseDetail = () => {
   const separateCorrection = exercise.hasCorrection && !exercise.correctionIncluded;
   const subject = getDiscipline(exercise.discipline);
 
+  const source = {
+    mediaItems: exercise.mediaItems,
+    mediaUrls: exercise.mediaUrls,
+    externalLinks: exercise.externalLinks,
+    youtubeLinks: exercise.youtubeLinks,
+    typeFile: exercise.typeFile,
+    title: exercise.title,
+  };
+
   const facts: DocumentFact[] = [
     {
       label: 'Matière',
@@ -176,8 +186,9 @@ const ExerciseDetail = () => {
 
   return (
     <div className="page-container py-6 md:py-10">
-      <article className="mx-auto max-w-5xl">
+      <article className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <DocumentHeader
+          kind={exam ? 'exam' : 'exercise'}
           title={exercise.title}
           discipline={exercise.discipline}
           publishedAt={exercise.publishedAt || exercise.createdAt}
@@ -189,25 +200,35 @@ const ExerciseDetail = () => {
           authorName={exercise.teacherName}
           authorAvatar={exercise.teacherAvatar}
           views={statistics?.viewsCount}
-          actions={
-            <DocumentActions
+        />
+
+        {/* À droite sur grand écran, sous le titre sur mobile : le geste qui convient */}
+        <aside className="lg:col-start-2 lg:row-span-4 lg:row-start-1">
+          <div className="lg:sticky lg:top-24">
+            <DocumentAside
+              id={exercise.id}
+              kind={exam ? 'exam' : 'exercise'}
+              source={source}
               canAccess={canAccess}
               isPrivate={isPrivate}
               isDownloadable={exercise.isDownloadable}
               isLiked={isLiked}
               likes={statistics?.likeCount}
+              downloads={statistics?.downloadCount}
+              facts={facts}
+              author={{ id: exercise.teacherId, name: exercise.teacherName, avatar: exercise.teacherAvatar }}
               onUnlock={() => setCodeModalOpen(true)}
               onDownload={handleDownload}
               onLike={handleLike}
-              onShare={() => shareCurrentPage(exercise.title, exercise.description)}
+              onShare={isPrivate ? undefined : () => shareCurrentPage(exercise.title, exercise.description)}
               onOpen={canAccess ? () => openDocument(exercise) : undefined}
               onReport={() => setReportOpen(true)}
             />
-          }
-        />
+          </div>
+        </aside>
 
         {/* L'énoncé, posé sur un fond gris comme sur une table */}
-        <section className="mt-8" aria-label={exam ? 'Sujet' : 'Énoncé'}>
+        <section className="min-w-0 lg:col-start-1" aria-label={exam ? 'Sujet' : 'Énoncé'}>
           <div className="rounded-2xl border border-border bg-surface p-2 sm:p-4">
             {canAccess ? (
               <MediaDisplay
@@ -215,6 +236,8 @@ const ExerciseDetail = () => {
                 externalLinks={exercise.externalLinks}
                 youtubeLinks={exercise.youtubeLinks}
                 mediaUrls={exercise.mediaUrls}
+                typeFile={exercise.typeFile}
+                title={exercise.title}
                 isDownloadable={exercise.isDownloadable}
                 canAccess={canAccess}
                 onDownload={handleMediaDownload}
@@ -233,7 +256,7 @@ const ExerciseDetail = () => {
 
         {/* La correction, juste sous l'énoncé : dans le même fichier, ou à part */}
         {exercise.hasCorrection && canAccess && (
-          <section className="mt-10" aria-labelledby="correction">
+          <section className="min-w-0 lg:col-start-1" aria-labelledby="correction">
             <h2 id="correction" className="flex items-center gap-2 text-lg">
               <CheckCircle2 className="h-5 w-5 text-success" aria-hidden />
               {correctionWord}
@@ -252,6 +275,8 @@ const ExerciseDetail = () => {
                     externalLinks={currentCorrection.externalLinks}
                     youtubeLinks={currentCorrection.youtubeLinks}
                     mediaUrls={currentCorrection.mediaUrls}
+                    typeFile={currentCorrection.typeFile}
+                    title={currentCorrection.title}
                     isDownloadable={currentCorrection.isDownloadable}
                     canAccess={canAccess}
                     onDownload={handleMediaDownload}
@@ -264,19 +289,23 @@ const ExerciseDetail = () => {
           </section>
         )}
 
-        <div className="mt-12">
-          <DocumentAbout description={exercise.description} facts={facts} />
+        <div className="lg:col-start-1">
+          <DocumentDescription description={exercise.description} />
         </div>
 
-        <div className="mt-16">
-          <SimilarDocuments
-            kind="exercise"
-            variant={exam ? 'exam' : 'exercise'}
-            discipline={exercise.discipline}
-            excludeId={exercise.id}
-          />
+        <div className="lg:hidden">
+          <AuthorCard id={exercise.id} author={{ id: exercise.teacherId, name: exercise.teacherName, avatar: exercise.teacherAvatar }} />
         </div>
       </article>
+
+      <div className="mt-16">
+        <SimilarDocuments
+          kind="exercise"
+          variant={exam ? 'exam' : 'exercise'}
+          discipline={exercise.discipline}
+          excludeId={exercise.id}
+        />
+      </div>
 
       <InvitationCodeModal
         isOpen={codeModalOpen}

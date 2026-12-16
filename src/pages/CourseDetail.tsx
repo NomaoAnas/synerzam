@@ -7,7 +7,8 @@ import { InvitationCodeModal } from '@/components/modals/InvitationCodeModal';
 import { ReportModal } from '@/components/modals/ReportModal';
 import { MediaDisplay } from '@/components/MediaDisplay';
 import { DocumentHeader } from '@/components/detail/DocumentHeader';
-import { DocumentAbout, DocumentActions, type DocumentFact } from '@/components/detail/DocumentPanels';
+import { DocumentDescription, type DocumentFact } from '@/components/detail/DocumentPanels';
+import { AuthorCard, DocumentAside } from '@/components/detail/DocumentAside';
 import { SimilarDocuments } from '@/components/detail/SimilarDocuments';
 import { DetailSkeleton } from '@/components/detail/DetailSkeleton';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -86,6 +87,15 @@ const CourseDetail = () => {
   const isLiked = Boolean(user && statistics?.likedBy?.includes(user.id));
   const subject = getDiscipline(course.discipline);
 
+  const source = {
+    mediaItems: course.mediaItems,
+    mediaUrls: course.mediaUrls,
+    externalLinks: course.externalLinks,
+    youtubeLinks: course.youtubeLinks,
+    typeFile: course.typeFile,
+    title: course.title,
+  };
+
   const facts: DocumentFact[] = [
     {
       label: 'Matière',
@@ -159,8 +169,9 @@ const CourseDetail = () => {
 
   return (
     <div className="page-container py-6 md:py-10">
-      <article className="mx-auto max-w-5xl">
+      <article className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <DocumentHeader
+          kind={book ? 'book' : 'course'}
           title={course.title}
           discipline={course.discipline}
           publishedAt={course.publishedAt || course.createdAt}
@@ -171,31 +182,43 @@ const CourseDetail = () => {
           authorName={course.teacherName}
           authorAvatar={course.teacherAvatar}
           views={statistics?.viewsCount}
-          actions={
-            <DocumentActions
+        />
+
+        {/* À droite sur grand écran, sous le titre sur mobile : le geste qui convient */}
+        <aside className="lg:col-start-2 lg:row-span-4 lg:row-start-1">
+          <div className="lg:sticky lg:top-24">
+            <DocumentAside
+              id={course.id}
+              kind={book ? 'book' : 'course'}
+              source={source}
               canAccess={canAccess}
               isPrivate={isPrivate}
               isDownloadable={course.isDownloadable}
               isLiked={isLiked}
               likes={statistics?.likeCount}
+              downloads={statistics?.downloadCount}
+              facts={facts}
+              author={{ id: course.teacherId, name: course.teacherName, avatar: course.teacherAvatar }}
               onUnlock={() => setCodeModalOpen(true)}
               onDownload={handleDownload}
               onLike={handleLike}
-              onShare={() => shareCurrentPage(course.title, course.description)}
+              onShare={isPrivate ? undefined : () => shareCurrentPage(course.title, course.description)}
               onOpen={canAccess ? () => openDocument(course) : undefined}
               onReport={() => setReportOpen(true)}
             />
-          }
-        />
+          </div>
+        </aside>
 
         {/* Le document, posé sur un fond gris comme sur une table */}
-        <div className="mt-8 rounded-2xl border border-border bg-surface p-2 sm:p-4">
+        <div className="min-w-0 rounded-2xl border border-border bg-surface p-2 sm:p-4 lg:col-start-1">
           {canAccess ? (
             <MediaDisplay
               mediaItems={course.mediaItems}
               externalLinks={course.externalLinks}
               youtubeLinks={course.youtubeLinks}
               mediaUrls={course.mediaUrls}
+              typeFile={course.typeFile}
+              title={course.title}
               isDownloadable={course.isDownloadable}
               canAccess={canAccess}
               onDownload={handleMediaDownload}
@@ -211,19 +234,23 @@ const CourseDetail = () => {
           )}
         </div>
 
-        <div className="mt-12">
-          <DocumentAbout description={course.description} facts={facts} />
+        <div className="lg:col-start-1">
+          <DocumentDescription description={course.description} />
         </div>
 
-        <div className="mt-16">
-          <SimilarDocuments
-            kind="course"
-            variant={book ? 'book' : 'course'}
-            discipline={course.discipline}
-            excludeId={course.id}
-          />
+        <div className="lg:hidden">
+          <AuthorCard id={course.id} author={{ id: course.teacherId, name: course.teacherName, avatar: course.teacherAvatar }} />
         </div>
       </article>
+
+      <div className="mt-16">
+        <SimilarDocuments
+          kind="course"
+          variant={book ? 'book' : 'course'}
+          discipline={course.discipline}
+          excludeId={course.id}
+        />
+      </div>
 
       <InvitationCodeModal
         isOpen={codeModalOpen}
