@@ -32,6 +32,12 @@ class AuthRepositoryImpl implements AuthRepository, UserRepository {
   Future<void> sendPasswordReset(String email) => guard(() => _remote.sendPasswordReset(email));
 
   @override
+  Future<void> sendEmailVerification() => guard(_remote.sendEmailVerification);
+
+  @override
+  Future<void> refreshEmailVerification() => guard(_remote.refreshEmailVerification);
+
+  @override
   Future<void> signOut() => guard(_remote.signOut);
 
   @override

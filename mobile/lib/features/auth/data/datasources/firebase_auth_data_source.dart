@@ -63,7 +63,9 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
         lastName: names.length > 1 ? names.sublist(1).join(' ') : '',
       );
     }
-    return SignedIn(UserMapper.fromFirestore(account.uid, data));
+    // Un compte Google arrive déjà confirmé ; seule l'inscription par email attend le lien.
+    final byPassword = account.providerData.any((info) => info.providerId == 'password');
+    return SignedIn(UserMapper.fromFirestore(account.uid, data), emailVerified: account.emailVerified || !byPassword);
   }
 
   @override
@@ -86,6 +88,11 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
       await _users
           .doc(account.uid)
           .set(UserMapper.newProfile(id: account.uid, email: account.email ?? data.email, profile: data.profile));
+      // Le lien de confirmation, comme sur le site. Un échec d'envoi ne doit pas
+      // annuler l'inscription : l'écran de vérification permet de le renvoyer.
+      try {
+        await account.sendEmailVerification();
+      } catch (_) {}
     } finally {
       _registering = false;
       _profileChanged.add(null);
@@ -102,6 +109,23 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
 
   @override
   Future<void> sendPasswordReset(String email) => _auth.sendPasswordResetEmail(email: email);
+
+  @override
+  Future<void> sendEmailVerification() async {
+    final account = _auth.currentUser;
+    if (account == null) throw StateError('Aucun compte connecté');
+    await account.sendEmailVerification();
+  }
+
+  @override
+  Future<void> refreshEmailVerification() async {
+    final account = _auth.currentUser;
+    if (account == null) return;
+    await account.reload();
+    // Jeton renouvelé : les règles Firestore voient aussitôt l'adresse confirmée.
+    await account.getIdToken(true);
+    _profileChanged.add(null);
+  }
 
   @override
   Future<void> signOut() => _auth.signOut();

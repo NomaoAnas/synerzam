@@ -17,6 +17,10 @@ abstract interface class AuthRemoteDataSource {
 
   Future<void> sendPasswordReset(String email);
 
+  Future<void> sendEmailVerification();
+
+  Future<void> refreshEmailVerification();
+
   Future<void> signOut();
 
   Future<AppUser?> fetchUser(String id);

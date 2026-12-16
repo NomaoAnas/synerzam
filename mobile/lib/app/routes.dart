@@ -15,6 +15,7 @@ class Routes {
   static const login = '/login';
   static const register = '/register';
   static const completeProfile = '/complete-profile';
+  static const verifyEmail = '/verify-email';
   static const publish = '/studio/publish';
 
   static String libraryOf(DocumentKind kind) => '$library?kind=${kind.name}';

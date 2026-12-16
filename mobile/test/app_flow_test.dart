@@ -25,12 +25,12 @@ void main() {
     expect(find.text('Nouveautés'), findsOneWidget);
     expect(find.text('Les fonctions dérivées'), findsWidgets);
     expect(find.text('Devoir réservé à la classe'), findsNothing);
-    // Chiffres du haut de l'accueil : cinq documents publics, dont un sujet.
-    final figures = find.ancestor(of: find.text('documents'), matching: find.byType(Row)).first;
-    expect(find.descendant(of: figures, matching: find.text('5')), findsOneWidget);
-    expect(find.descendant(of: figures, matching: find.text('sujet')), findsOneWidget);
-    // La fiche posée sur le bureau : le document le plus récent.
-    expect(find.textContaining('NOUVEAU'), findsOneWidget);
+    // Haut de l'accueil, comme le site : la promesse, puis les familles avec
+    // leur nombre réel de documents publics (un seul sujet, le privé exclu).
+    expect(find.textContaining('partagés par des étudiants', findRichText: true), findsOneWidget);
+    expect(find.text('Populaires :'), findsOneWidget);
+    final exams = find.ancestor(of: find.text('Sujets').first, matching: find.byType(Row)).first;
+    expect(find.descendant(of: exams, matching: find.text('1 document')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -86,7 +86,7 @@ void main() {
 
     expect(find.text('Cours complet sur la dérivation.'), findsOneWidget);
     expect(find.text('42'), findsOneWidget, reason: 'les vues, reprises du fonds sans nouvelle lecture');
-    expect(find.text('Lire'), findsOneWidget);
+    expect(find.text('Lire le document'), findsOneWidget);
 
     await tapAndSettle(tester, find.byType(LikeButton));
     expect(find.text('Connectez-vous pour garder vos documents préférés.'), findsOneWidget);

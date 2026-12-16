@@ -63,6 +63,20 @@ class SendPasswordReset {
   }
 }
 
+class SendEmailVerification {
+  const SendEmailVerification(this._auth);
+  final AuthRepository _auth;
+
+  Future<void> call() => _auth.sendEmailVerification();
+}
+
+class RefreshEmailVerification {
+  const RefreshEmailVerification(this._auth);
+  final AuthRepository _auth;
+
+  Future<void> call() => _auth.refreshEmailVerification();
+}
+
 class SignOut {
   const SignOut(this._auth);
   final AuthRepository _auth;

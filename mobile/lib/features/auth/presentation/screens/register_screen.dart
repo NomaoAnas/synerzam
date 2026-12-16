@@ -93,8 +93,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       if (!mounted) return;
       // Après l'image en cours : le routeur, rafraîchi par la nouvelle session,
       // rejouerait sinon l'adresse de cet écran (voir LoginScreen._leave).
+      // Le compte attend la confirmation de son adresse, comme sur le site.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.canPop() ? context.pop() : context.go(Routes.home);
+        if (mounted) context.go(Routes.verifyEmail);
       });
     } catch (error) {
       if (mounted) setState(() => _error = describeError(error));

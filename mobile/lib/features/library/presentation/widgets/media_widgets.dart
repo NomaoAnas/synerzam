@@ -30,8 +30,8 @@ extension MediaItemLabels on MediaItem {
     if (format == DocumentFormat.audio) return 'Écouter';
     if (source == MediaSource.externalLink) return 'Ouvrir le lien';
     if (isImage) return 'Voir';
-    if (isPdf) return 'Lire';
-    return 'Ouvrir';
+    if (isPdf) return 'Lire le document';
+    return 'Ouvrir le document';
   }
 
   IconData get actionIcon {
