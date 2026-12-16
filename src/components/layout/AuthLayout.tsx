@@ -46,9 +46,6 @@ export const AuthLayout = ({ title, description, children, footer }: AuthLayoutP
         decoding="async"
       />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-transparent" />
-      <p className="absolute right-4 top-3 text-[11px] text-white/90 [text-shadow:0_1px_3px_rgb(0_0_0/0.6)]">
-        Photo : Ilia Bronskiy, Unsplash
-      </p>
 
       <div className="absolute inset-x-10 bottom-10 rounded-2xl border border-border bg-background/90 p-6 shadow-warm-lg backdrop-blur-md">
         <p className="text-xl font-bold leading-snug">La bibliothèque de ceux qui apprennent.</p>
