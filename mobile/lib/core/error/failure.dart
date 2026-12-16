@@ -1,3 +1,5 @@
+import 'package:synerzam/core/i18n/i18n.dart';
+
 /// Erreur métier.
 ///
 /// Les couches de données traduisent les erreurs propres à chaque technologie
@@ -42,5 +44,6 @@ final class UnknownFailure extends Failure {
   const UnknownFailure([super.message = 'Une erreur inattendue est survenue.']);
 }
 
-/// Message affichable pour n'importe quelle erreur remontée jusqu'à l'écran.
-String describeError(Object error) => error is Failure ? error.message : const UnknownFailure().message;
+/// Message affichable pour n'importe quelle erreur remontée jusqu'à l'écran,
+/// dans la langue de l'application : les messages sont écrits en français.
+String describeError(Object error) => t(error is Failure ? error.message : const UnknownFailure().message);

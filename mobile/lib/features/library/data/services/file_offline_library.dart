@@ -7,6 +7,7 @@ import 'package:synerzam/core/error/failure.dart';
 import 'package:synerzam/features/library/data/mappers/document_mapper.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/domain/repositories/offline_library.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Bibliothèque hors ligne : les fichiers dans le dossier privé de
 /// l'application (aucune permission de stockage, invisibles des autres
@@ -103,11 +104,11 @@ class FileOfflineLibrary implements OfflineLibrary {
       throw switch (error.type) {
         DioExceptionType.connectionError || DioExceptionType.connectionTimeout || DioExceptionType.receiveTimeout =>
           const NetworkFailure(),
-        _ => const StorageFailure('L’enregistrement a échoué. Réessayez.'),
+        _ => StorageFailure(t('L’enregistrement a échoué. Réessayez.')),
       };
     } on FileSystemException {
       if (folder.existsSync()) await folder.delete(recursive: true);
-      throw const StorageFailure('Plus assez de place sur l’appareil.');
+      throw StorageFailure(t('Plus assez de place sur l’appareil.'));
     }
 
     final savedAt = DateTime.now();

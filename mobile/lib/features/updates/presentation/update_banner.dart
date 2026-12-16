@@ -5,6 +5,7 @@ import 'package:synerzam/core/presentation/launch.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/updates/domain/entities/app_release.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Version plus récente que celle installée, vérifiée une fois par lancement.
 final availableUpdateProvider = FutureProvider<AppRelease?>((ref) => ref.watch(checkForUpdateProvider).call());
@@ -43,9 +44,9 @@ class _UpdateBannerState extends ConsumerState<UpdateBanner> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Nouvelle version ${release.version}', style: context.text.titleSmall?.copyWith(color: onInk)),
+                    Text(t('Nouvelle version {0}', [release.version]), style: context.text.titleSmall?.copyWith(color: onInk)),
                     Text(
-                      release.notes.isEmpty ? 'Installez-la par-dessus : vos données sont conservées.' : release.notes,
+                      release.notes.isEmpty ? t('Installez-la par-dessus : vos données sont conservées.') : release.notes,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.text.bodySmall?.copyWith(color: onInk.withValues(alpha: .75)),
@@ -55,13 +56,13 @@ class _UpdateBannerState extends ConsumerState<UpdateBanner> {
               ),
               const SizedBox(width: 8),
               AppButton(
-                label: 'Installer',
+                label: t('Installer'),
                 variant: AppButtonVariant.inverse,
                 size: AppButtonSize.small,
                 onPressed: () => openExternal(context, release.url),
               ),
               AppIconButton(
-                tooltip: 'Plus tard',
+                tooltip: t('Plus tard'),
                 size: 38,
                 color: onInk.withValues(alpha: .7),
                 onPressed: () => setState(() => _dismissed = true),

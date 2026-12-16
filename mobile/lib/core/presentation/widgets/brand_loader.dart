@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Attente aux couleurs de SynerZam : le monogramme qui respire, trois pages
 /// qui se soulèvent tour à tour, et quelques mots qui changent. Même dessin
@@ -10,6 +11,7 @@ import 'package:synerzam/core/theme/app_theme.dart';
 class BrandLoader extends StatefulWidget {
   const BrandLoader({super.key, this.captions = defaultCaptions});
 
+  // Traduites à l'affichage : une constante ne peut pas appeler `t()`.
   static const defaultCaptions = ['Ouverture…', 'On range les fiches…', 'Presque prêt…'];
 
   /// Le dernier mot reste affiché si l'attente se prolonge.
@@ -54,7 +56,7 @@ class _BrandLoaderState extends State<BrandLoader> with SingleTickerProviderStat
 
     return Center(
       child: Semantics(
-        label: 'Chargement',
+        label: t('Chargement'),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -113,7 +115,7 @@ class _BrandLoaderState extends State<BrandLoader> with SingleTickerProviderStat
             AnimatedSwitcher(
               duration: Motion.quick,
               child: Text(
-                widget.captions[_caption],
+                t(widget.captions[_caption]),
                 key: ValueKey(_caption),
                 style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
               ),

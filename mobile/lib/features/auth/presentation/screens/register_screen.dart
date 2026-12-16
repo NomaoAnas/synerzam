@@ -8,6 +8,7 @@ import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/presentation/widgets/profile_fields.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Inscription en trois étapes, une question par écran :
 /// le profil, puis l'identité, puis le genre et le mot de passe.
@@ -19,10 +20,10 @@ class RegisterScreen extends ConsumerStatefulWidget {
 }
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  static const _steps = [
-    ('Vous êtes…', 'Pour vous proposer les documents qui vous correspondent.'),
-    ('Faisons connaissance', 'Votre nom apparaîtra sur les documents que vous partagez.'),
-    ('Dernière étape', 'Choisissez un mot de passe pour protéger votre compte.'),
+  static List<(String, String)> get _steps => [
+    (t('Vous êtes…'), t('Pour vous proposer les documents qui vous correspondent.')),
+    (t('Faisons connaissance'), t('Votre nom apparaîtra sur les documents que vous partagez.')),
+    (t('Dernière étape'), t('Choisissez un mot de passe pour protéger votre compte.')),
   ];
 
   static final _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
@@ -51,14 +52,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   /// Ce qui manque pour passer à l'étape suivante, ou `null`.
   String? _missing() => switch (_step) {
-        0 when _role == null => 'Choisissez votre profil',
-        0 when _role != UserRole.teacher && _level.isEmpty => 'Sélectionnez votre niveau',
-        1 when _firstName.text.trim().isEmpty => 'Indiquez votre prénom',
-        1 when _lastName.text.trim().isEmpty => 'Indiquez votre nom',
-        1 when !_emailPattern.hasMatch(_email.text.trim()) => 'Adresse email invalide',
-        2 when _gender == null => 'Sélectionnez votre genre',
-        2 when _password.text.length < 6 => 'Le mot de passe doit contenir au moins 6 caractères',
-        2 when _confirm.text != _password.text => 'Les mots de passe ne correspondent pas',
+        0 when _role == null => t('Choisissez votre profil'),
+        0 when _role != UserRole.teacher && _level.isEmpty => t('Sélectionnez votre niveau'),
+        1 when _firstName.text.trim().isEmpty => t('Indiquez votre prénom'),
+        1 when _lastName.text.trim().isEmpty => t('Indiquez votre nom'),
+        1 when !_emailPattern.hasMatch(_email.text.trim()) => t('Adresse email invalide'),
+        2 when _gender == null => t('Sélectionnez votre genre'),
+        2 when _password.text.length < 6 => t('Le mot de passe doit contenir au moins 6 caractères'),
+        2 when _confirm.text != _password.text => t('Les mots de passe ne correspondent pas'),
         _ => null,
       };
 
@@ -118,14 +119,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         appBar: AppBar(
           leading: Center(
             child: AppIconButton(
-              tooltip: _step == 0 ? 'Fermer' : 'Retour',
+              tooltip: _step == 0 ? t('Fermer') : t('Retour'),
               icon: _step == 0 ? Icons.close_rounded : Icons.arrow_back_rounded,
               onPressed: () => _step == 0
                   ? (context.canPop() ? context.pop() : context.go(Routes.home))
                   : _go(_step - 1),
             ),
           ),
-          title: Text('Étape ${_step + 1} sur ${_steps.length}', style: context.text.titleSmall),
+          title: Text(t('Étape {0} sur {1}', [_step + 1, _steps.length]), style: context.text.titleSmall),
         ),
         body: Column(
           children: [
@@ -201,7 +202,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             ),
                     ),
                     AppButton(
-                      label: _step == _steps.length - 1 ? 'Créer mon compte' : 'Continuer',
+                      label: _step == _steps.length - 1 ? t('Créer mon compte') : t('Continuer'),
                       trailingIcon: _step == _steps.length - 1 ? Icons.check_rounded : Icons.arrow_forward_rounded,
                       expand: true,
                       loading: _busy,
@@ -212,9 +213,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text('Déjà un compte ?', style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
+                        Text(t('Déjà un compte ?'), style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
                         AppButton.ghost(
-                          label: 'Se connecter',
+                          label: t('Se connecter'),
                           size: AppButtonSize.small,
                           onPressed: () => context.pushReplacement(Routes.login),
                         ),
@@ -251,7 +252,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.givenName],
-              decoration: const InputDecoration(labelText: 'Prénom'),
+              decoration: InputDecoration(labelText: t('Prénom')),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -259,7 +260,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.familyName],
-              decoration: const InputDecoration(labelText: 'Nom'),
+              decoration: InputDecoration(labelText: t('Nom')),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -269,11 +270,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.email],
               onSubmitted: (_) => _next(),
-              decoration: const InputDecoration(labelText: 'Adresse email', prefixIcon: Icon(Icons.mail_outline_rounded)),
+              decoration: InputDecoration(labelText: t('Adresse email'), prefixIcon: Icon(Icons.mail_outline_rounded)),
             ),
           ],
         _ => [
-            Text('GENRE', style: context.text.labelSmall?.copyWith(color: context.colors.mutedForeground)),
+            Text(t('GENRE'), style: context.text.labelSmall?.copyWith(color: context.colors.mutedForeground)),
             const SizedBox(height: 10),
             GenderPicker(value: _gender, onChanged: (gender) => setState(() => _gender = gender)),
             const SizedBox(height: 22),
@@ -283,11 +284,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               textInputAction: TextInputAction.next,
               autofillHints: const [AutofillHints.newPassword],
               decoration: InputDecoration(
-                labelText: 'Mot de passe',
-                helperText: '6 caractères minimum',
+                labelText: t('Mot de passe'),
+                helperText: t('6 caractères minimum'),
                 prefixIcon: const Icon(Icons.lock_outline_rounded),
                 suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Afficher' : 'Masquer',
+                  tooltip: _obscure ? t('Afficher') : t('Masquer'),
                   onPressed: () => setState(() => _obscure = !_obscure),
                   icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                 ),
@@ -299,7 +300,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               obscureText: _obscure,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _next(),
-              decoration: const InputDecoration(labelText: 'Confirmer le mot de passe', prefixIcon: Icon(Icons.lock_outline_rounded)),
+              decoration: InputDecoration(labelText: t('Confirmer le mot de passe'), prefixIcon: Icon(Icons.lock_outline_rounded)),
             ),
           ],
       };

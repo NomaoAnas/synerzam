@@ -13,6 +13,7 @@ import 'package:synerzam/features/auth/presentation/labels.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/settings/domain/preferences.dart';
 import 'package:synerzam/features/settings/presentation/preferences_controller.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Compte : le profil, l'apparence de l'application, et le reste.
 class AccountScreen extends ConsumerWidget {
@@ -23,42 +24,42 @@ class AccountScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Compte')),
+      appBar: AppBar(title: Text(t('Compte'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
         children: [
           if (user != null) _ProfileCard(user: user) else const _SignInCard(),
           const SizedBox(height: 28),
-          _Heading('Lecture'),
+          _Heading(t('Lecture')),
           Panel(
             padding: EdgeInsets.zero,
             child: _MenuRow(
               icon: Icons.download_for_offline_outlined,
-              title: 'Documents hors ligne',
-              subtitle: 'À lire sans connexion',
+              title: t('Documents hors ligne'),
+              subtitle: t('À lire sans connexion'),
               onTap: () => context.push(Routes.offline),
             ),
           ),
           const SizedBox(height: 28),
-          _Heading('Apparence'),
+          _Heading(t('Apparence')),
           const _Appearance(),
           if (user != null) ...[
             const SizedBox(height: 28),
-            _Heading('Mon espace'),
+            _Heading(t('Mon espace')),
             Panel(
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
                   _MenuRow(
                     icon: Icons.edit_document,
-                    title: 'Studio',
-                    subtitle: 'Publier et gérer mes documents',
+                    title: t('Studio'),
+                    subtitle: t('Publier et gérer mes documents'),
                     onTap: () => context.go(Routes.studio),
                   ),
                   const Divider(indent: 68),
                   _MenuRow(
                     icon: Icons.badge_outlined,
-                    title: 'Mon profil public',
+                    title: t('Mon profil public'),
                     onTap: () => context.push(Routes.author(user.id)),
                   ),
                 ],
@@ -66,41 +67,41 @@ class AccountScreen extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 28),
-          _Heading('À propos'),
+          _Heading(t('À propos')),
           Panel(
             padding: EdgeInsets.zero,
             child: Column(
               children: [
                 _MenuRow(
                   icon: Icons.language_rounded,
-                  title: 'SynerZam sur le web',
+                  title: t('SynerZam sur le web'),
                   external: true,
                   onTap: () => openExternal(context, AppConfig.webBaseUrl),
                 ),
                 const Divider(indent: 68),
                 _MenuRow(
                   icon: Icons.mail_outline_rounded,
-                  title: 'Nous écrire',
+                  title: t('Nous écrire'),
                   subtitle: AppConfig.contactEmail,
                   onTap: () => openExternal(context, 'mailto:${AppConfig.contactEmail}'),
                 ),
                 const Divider(indent: 68),
-                const _MenuRow(icon: Icons.info_outline_rounded, title: 'Version', value: AppConfig.appVersion),
+                _MenuRow(icon: Icons.info_outline_rounded, title: t('Version'), value: AppConfig.appVersion),
               ],
             ),
           ),
           if (user != null) ...[
             const SizedBox(height: 28),
             AppButton.secondary(
-              label: 'Se déconnecter',
+              label: t('Se déconnecter'),
               icon: Icons.logout_rounded,
               expand: true,
               onPressed: () async {
                 final confirmed = await confirmAction(
                   context,
-                  title: 'Se déconnecter ?',
-                  message: 'Vous pourrez vous reconnecter à tout moment.',
-                  confirmLabel: 'Se déconnecter',
+                  title: t('Se déconnecter ?'),
+                  message: t('Vous pourrez vous reconnecter à tout moment.'),
+                  confirmLabel: t('Se déconnecter'),
                 );
                 if (!confirmed) return;
                 try {
@@ -167,12 +168,12 @@ class _SignInCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Rejoignez SynerZam',
-            style: AppTheme.serif(fontSize: 22, fontWeight: FontWeight.w600, color: colors.inkForeground),
+            t('Rejoignez SynerZam'),
+            style: AppTheme.display(fontSize: 22, fontWeight: FontWeight.w700, color: colors.inkForeground),
           ),
           const SizedBox(height: 6),
           Text(
-            'Aimez des documents, signalez un contenu, et publiez les vôtres depuis le Studio.',
+            t('Aimez des documents, signalez un contenu, et publiez les vôtres depuis le Studio.'),
             style: context.text.bodyMedium?.copyWith(color: colors.inkForeground.withValues(alpha: .75)),
           ),
           const SizedBox(height: 18),
@@ -180,7 +181,7 @@ class _SignInCard extends StatelessWidget {
             children: [
               Expanded(
                 child: AppButton(
-                  label: 'Se connecter',
+                  label: t('Se connecter'),
                   variant: AppButtonVariant.inverse,
                   size: AppButtonSize.medium,
                   expand: true,
@@ -190,7 +191,7 @@ class _SignInCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: AppButton(
-                  label: 'Créer un compte',
+                  label: t('Créer un compte'),
                   size: AppButtonSize.medium,
                   expand: true,
                   onPressed: () => context.push(Routes.register),
@@ -204,7 +205,7 @@ class _SignInCard extends StatelessWidget {
   }
 }
 
-/// Thème et couleur d'accent, appliqués à l'instant.
+/// Thème et langue, appliqués à l'instant.
 class _Appearance extends ConsumerWidget {
   const _Appearance();
 
@@ -217,7 +218,7 @@ class _Appearance extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Thème', style: context.text.titleSmall),
+          Text(t('Thème'), style: context.text.titleSmall),
           const SizedBox(height: 10),
           SlidingChoices<AppThemeMode>(
             expand: true,
@@ -227,6 +228,19 @@ class _Appearance extends ConsumerWidget {
             ],
             selected: preferences.themeMode,
             onChanged: controller.setThemeMode,
+          ),
+          const SizedBox(height: 18),
+          Text(t('Langue'), style: context.text.titleSmall),
+          const SizedBox(height: 10),
+          SlidingChoices<AppLanguage>(
+            expand: true,
+            padding: EdgeInsets.zero,
+            options: [
+              for (final language in AppLanguage.values)
+                ChoiceOption(value: language, icon: Icons.translate_rounded, label: language.label),
+            ],
+            selected: preferences.effectiveLanguage,
+            onChanged: controller.setLanguage,
           ),
         ],
       ),

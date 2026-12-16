@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
-import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/domain/services/document_query.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Filtres et tri, dans une feuille qui monte du bas.
 /// Le bouton annonce le nombre de résultats avant même de valider.
@@ -94,9 +94,9 @@ class _FilterSheetState extends State<_FilterSheet> {
             padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
             child: Row(
               children: [
-                Expanded(child: Text('Filtrer et trier', style: context.text.titleLarge)),
+                Expanded(child: Text(t('Filtrer et trier'), style: context.text.titleLarge)),
                 AppButton.ghost(
-                  label: 'Réinitialiser',
+                  label: t('Réinitialiser'),
                   size: AppButtonSize.small,
                   icon: Icons.restart_alt_rounded,
                   onPressed: _query.hasFilters || _query.sort != DocumentSort.recent
@@ -112,7 +112,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               children: [
                 _Section(
-                  title: 'Trier par',
+                  title: t('Trier par'),
                   // Choix unique : la pastille glisse d'un tri à l'autre.
                   child: SlidingChoices<DocumentSort>(
                     padding: EdgeInsets.zero,
@@ -123,7 +123,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 ),
                 if (kinds.length > 1)
                   _Section(
-                    title: 'Type de document',
+                    title: t('Type de document'),
                     selected: _query.kinds.length,
                     onClear: () => setState(() => _query = _query.copyWith(kinds: const {})),
                     children: [
@@ -139,7 +139,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 if (widget.showDisciplines && disciplines.length > 1)
                   _Section(
-                    title: 'Matière',
+                    title: t('Matière'),
                     selected: _query.disciplines.length,
                     onClear: () => setState(() => _query = _query.copyWith(disciplines: const {})),
                     children: [
@@ -157,7 +157,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 if (formats.length > 1)
                   _Section(
-                    title: 'Format',
+                    title: t('Format'),
                     selected: _query.formats.length,
                     onClear: () => setState(() => _query = _query.copyWith(formats: const {})),
                     children: [
@@ -175,7 +175,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 // Les deux sections suivantes n'existent que s'il y a des sujets
                 if (examTypes.isNotEmpty)
                   _Section(
-                    title: 'Épreuve',
+                    title: t('Épreuve'),
                     selected: _query.examTypes.length,
                     onClear: () => setState(() => _query = _query.copyWith(examTypes: const {})),
                     children: [
@@ -191,7 +191,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 if (years.isNotEmpty)
                   _Section(
-                    title: 'Année',
+                    title: t('Année'),
                     selected: _query.years.length,
                     onClear: () => setState(() => _query = _query.copyWith(years: const {})),
                     children: [
@@ -206,7 +206,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                 if (bookTypes.isNotEmpty)
                   _Section(
-                    title: 'Type d’ouvrage',
+                    title: t('Type d’ouvrage'),
                     selected: _query.bookTypes.length,
                     onClear: () => setState(() => _query = _query.copyWith(bookTypes: const {})),
                     children: [
@@ -231,7 +231,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                 child: AppButton(
-                  label: results == 0 ? 'Aucun résultat' : 'Afficher ${plural(results, 'résultat', 'résultats')}',
+                  label: results == 0 ? t('Aucun résultat') : t('Afficher {0}', [plural(results, 'résultat', 'résultats')]),
                   trailingIcon: Icons.arrow_forward_rounded,
                   expand: true,
                   onPressed: () => Navigator.pop(context, _query),
@@ -273,7 +273,7 @@ class _Section extends StatelessWidget {
                   ),
                 ),
                 if (selected > 0 && onClear != null)
-                  AppButton.ghost(label: 'Effacer', size: AppButtonSize.small, onPressed: onClear)
+                  AppButton.ghost(label: t('Effacer'), size: AppButtonSize.small, onPressed: onClear)
                 else
                   const SizedBox(height: 38),
               ],

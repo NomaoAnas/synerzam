@@ -9,6 +9,7 @@ import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/library/presentation/providers/offline_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Documents hors ligne : ce qui est gardé sur le téléphone, lisible sans
 /// connexion, et la place que cela occupe.
@@ -24,24 +25,24 @@ class OfflineScreen extends ConsumerWidget {
     Future<void> remove(SavedDocument entry) async {
       final confirmed = await confirmAction(
         context,
-        title: 'Retirer ce document ?',
-        message: '« ${entry.document.title} » ne sera plus lisible sans connexion. Vous pourrez l’enregistrer à nouveau.',
-        confirmLabel: 'Retirer',
+        title: t('Retirer ce document ?'),
+        message: t('« {0} » ne sera plus lisible sans connexion. Vous pourrez l’enregistrer à nouveau.', [entry.document.title]),
+        confirmLabel: t('Retirer'),
         destructive: true,
       );
       if (!confirmed) return;
       await ref.read(offlineProvider.notifier).remove(entry.key);
-      if (context.mounted) showMessage(context, 'Document retiré · ${formatFileSize(entry.bytes)} libérés');
+      if (context.mounted) showMessage(context, t('Document retiré · {0} libérés', [formatFileSize(entry.bytes)]));
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Hors ligne')),
+      appBar: AppBar(title: Text(t('Hors ligne'))),
       body: saved.isEmpty
           ? EmptyState(
               icon: Icons.download_for_offline_outlined,
-              title: 'Aucun document hors ligne',
-              message: 'Sur la fiche d’un document, touchez « Enregistrer » pour pouvoir le lire sans connexion.',
-              actionLabel: 'Parcourir la bibliothèque',
+              title: t('Aucun document hors ligne'),
+              message: t('Sur la fiche d’un document, touchez « Enregistrer » pour pouvoir le lire sans connexion.'),
+              actionLabel: t('Parcourir la bibliothèque'),
               onAction: () => context.go(Routes.library),
             )
           : ListView(
@@ -64,7 +65,7 @@ class OfflineScreen extends ConsumerWidget {
                                 style: context.text.titleSmall,
                               ),
                               Text(
-                                '${formatFileSize(offline.totalBytes)} sur ce téléphone',
+                                t('{0} sur ce téléphone', [formatFileSize(offline.totalBytes)]),
                                 style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                               ),
                             ],
@@ -84,7 +85,7 @@ class OfflineScreen extends ConsumerWidget {
                       onTap: () => context.push(Routes.document(entry.document)),
                       trailing: AppIconButton(
                         icon: Icons.delete_outline_rounded,
-                        tooltip: 'Retirer',
+                        tooltip: t('Retirer'),
                         size: 40,
                         onPressed: () => remove(entry),
                       ),

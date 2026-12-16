@@ -16,6 +16,7 @@ import 'package:synerzam/features/library/presentation/widgets/discipline_widget
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 import 'package:synerzam/features/library/presentation/widgets/home_hero.dart';
 import 'package:synerzam/features/updates/presentation/update_banner.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Accueil, comme celui du site : la recherche et les quatre familles de
 /// documents, puis les nouveautés, les sujets, les ouvrages et les matières.
@@ -46,13 +47,13 @@ class HomeScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(right: 12),
                   child: user == null
                       ? AppButton.ghost(
-                          label: 'Se connecter',
+                          label: t('Se connecter'),
                           size: AppButtonSize.small,
                           onPressed: () => context.push(Routes.login),
                         )
                       : AppIconButton(
                           icon: Icons.person_rounded,
-                          tooltip: 'Mon compte',
+                          tooltip: t('Mon compte'),
                           onPressed: () => context.go(Routes.account),
                           child: InitialsAvatar(initials: user.initials, size: 34, imageUrl: user.avatarUrl),
                         ),
@@ -66,11 +67,11 @@ class HomeScreen extends ConsumerWidget {
               if (recent.isNotEmpty)
                 SliverToBoxAdapter(
                   child: _Shelf(
-                    title: 'Reprendre la lecture',
-                    subtitle: 'Vos derniers documents ouverts',
+                    title: t('Reprendre la lecture'),
+                    subtitle: t('Vos derniers documents ouverts'),
                     documents: recent,
                     stats: stats,
-                    actionLabel: 'Effacer',
+                    actionLabel: t('Effacer'),
                     onMore: () => ref.read(readingHistoryProvider.notifier).clear(),
                     top: 20,
                   ),
@@ -78,8 +79,8 @@ class HomeScreen extends ConsumerWidget {
               if (documents.isNotEmpty)
                 SliverToBoxAdapter(
                   child: _Shelf(
-                    title: 'Nouveautés',
-                    subtitle: 'Les derniers documents partagés',
+                    title: t('Nouveautés'),
+                    subtitle: t('Les derniers documents partagés'),
                     documents: documents.take(12).toList(),
                     stats: stats,
                     onMore: () => context.go(Routes.library),
@@ -97,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
                     // Sans connexion, les documents enregistrés restent lisibles.
                     if (ref.watch(offlineProvider).saved.isNotEmpty)
                       AppButton(
-                        label: 'Mes documents hors ligne',
+                        label: t('Mes documents hors ligne'),
                         icon: Icons.download_for_offline_outlined,
                         onPressed: () => context.push(Routes.offline),
                       ),
@@ -118,11 +119,11 @@ class HomeScreen extends ConsumerWidget {
   List<Widget> _content(BuildContext context, List<LibraryDocument> documents, Map<String, DocumentStats> stats) {
     if (documents.isEmpty) {
       return [
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: EmptyState(
             icon: Icons.auto_stories_outlined,
-            title: 'La bibliothèque est encore vide',
-            message: 'Les premiers documents partagés apparaîtront ici.',
+            title: t('La bibliothèque est encore vide'),
+            message: t('Les premiers documents partagés apparaîtront ici.'),
           ),
         ),
       ];
@@ -139,8 +140,8 @@ class HomeScreen extends ConsumerWidget {
       if (exams.isNotEmpty)
         SliverToBoxAdapter(
           child: _Shelf(
-            title: 'Sujets',
-            subtitle: 'Devoirs, interrogations, examens, concours et bac',
+            title: t('Sujets'),
+            subtitle: t('Devoirs, interrogations, examens, concours et bac'),
             documents: exams,
             stats: stats,
             onMore: () => context.go(Routes.libraryOf(DocumentKind.exam)),
@@ -149,7 +150,7 @@ class HomeScreen extends ConsumerWidget {
       if (books.isNotEmpty)
         SliverToBoxAdapter(
           child: _Shelf(
-            title: 'Ouvrages',
+            title: t('Ouvrages'),
             subtitle: DocumentKind.book.tagline,
             documents: books,
             stats: stats,
@@ -159,8 +160,8 @@ class HomeScreen extends ConsumerWidget {
       if (corrected.isNotEmpty)
         SliverToBoxAdapter(
           child: _Shelf(
-            title: 'Exercices corrigés',
-            subtitle: 'Pour s’entraîner et vérifier',
+            title: t('Exercices corrigés'),
+            subtitle: t('Pour s’entraîner et vérifier'),
             documents: corrected,
             stats: stats,
             onMore: () => context.go(Routes.libraryOf(DocumentKind.exercise)),
@@ -169,8 +170,8 @@ class HomeScreen extends ConsumerWidget {
       if (popular.length >= 3)
         SliverToBoxAdapter(
           child: _Shelf(
-            title: 'Les plus consultés',
-            subtitle: 'Ce que les autres lisent en ce moment',
+            title: t('Les plus consultés'),
+            subtitle: t('Ce que les autres lisent en ce moment'),
             documents: popular.take(12).toList(),
             stats: stats,
             onMore: () => context.go(Routes.library),
@@ -190,7 +191,7 @@ class _Shelf extends StatelessWidget {
     required this.documents,
     required this.stats,
     required this.onMore,
-    this.actionLabel = 'Tout voir',
+    this.actionLabel,
     this.top = 28,
   });
 
@@ -199,7 +200,7 @@ class _Shelf extends StatelessWidget {
   final List<LibraryDocument> documents;
   final Map<String, DocumentStats> stats;
   final VoidCallback onMore;
-  final String actionLabel;
+  final String? actionLabel;
   final double top;
 
   @override
@@ -235,9 +236,9 @@ class _Disciplines extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SectionHeader(
-            title: 'Explorer par matière',
-            subtitle: 'Toutes les disciplines, du collège à l’université',
-            actionLabel: 'Tout explorer',
+            title: t('Explorer par matière'),
+            subtitle: t('Toutes les disciplines, du collège à l’université'),
+            actionLabel: t('Tout explorer'),
             onAction: () => context.push(Routes.explore),
           ),
           GridView(
@@ -262,7 +263,7 @@ class _Disciplines extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
             child: AppButton.secondary(
-              label: 'Toutes les matières',
+              label: t('Toutes les matières'),
               icon: Icons.grid_view_rounded,
               trailingIcon: Icons.arrow_forward_rounded,
               expand: true,
@@ -290,17 +291,17 @@ class _StudioInvitation extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Vous enseignez, vous étudiez ?',
+              t('Vous enseignez, vous étudiez ?'),
               style: context.text.labelLarge?.copyWith(color: colors.inkForeground.withValues(alpha: .7)),
             ),
             const SizedBox(height: 6),
             Text(
-              'Partagez vos cours, exercices, sujets et ouvrages avec tout le monde.',
-              style: AppTheme.serif(fontSize: 21, fontWeight: FontWeight.w600, color: colors.inkForeground, height: 1.25),
+              t('Partagez vos cours, exercices, sujets et ouvrages avec tout le monde.'),
+              style: AppTheme.display(fontSize: 21, fontWeight: FontWeight.w700, color: colors.inkForeground, height: 1.25),
             ),
             const SizedBox(height: 18),
             AppButton(
-              label: 'Ouvrir le Studio',
+              label: t('Ouvrir le Studio'),
               variant: AppButtonVariant.inverse,
               size: AppButtonSize.medium,
               icon: Icons.edit_document,

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:synerzam/core/presentation/widgets/feedback.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Ouvre un lien dans l'application adaptée : navigateur, YouTube, messagerie.
 Future<void> openExternal(BuildContext context, String url) async {
@@ -13,5 +14,5 @@ Future<void> openExternal(BuildContext context, String url) async {
       opened = false;
     }
   }
-  if (!opened && context.mounted) showMessage(context, 'Ce lien ne peut pas être ouvert.', isError: true);
+  if (!opened && context.mounted) showMessage(context, t('Ce lien ne peut pas être ouvert.'), isError: true);
 }

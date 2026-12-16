@@ -7,6 +7,7 @@ import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
 import 'package:synerzam/features/auth/presentation/widgets/profile_fields.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Première connexion avec Google : on complète le profil SynerZam.
 class CompleteProfileScreen extends ConsumerStatefulWidget {
@@ -37,7 +38,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
   }
 
   Future<void> _submit() async {
-    if (_role == null) return setState(() => _error = 'Choisissez votre profil');
+    if (_role == null) return setState(() => _error = t('Choisissez votre profil'));
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
@@ -67,7 +68,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
         automaticallyImplyLeading: false,
         actions: [
           AppButton.ghost(
-            label: 'Utiliser un autre compte',
+            label: t('Utiliser un autre compte'),
             size: AppButtonSize.small,
             icon: Icons.swap_horiz_rounded,
             onPressed: _busy ? null : () => ref.read(signOutProvider).call(),
@@ -79,10 +80,12 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          Text('Bienvenue !', style: context.text.headlineMedium),
+          Text(t('Bienvenue !'), style: context.text.headlineMedium),
           const SizedBox(height: 6),
           Text(
-            'Quelques informations pour terminer${_session?.email.isNotEmpty == true ? ' la création du compte ${_session!.email}' : ''}.',
+            _session?.email.isNotEmpty == true
+                ? t('Quelques informations pour terminer la création du compte {0}.', [_session!.email])
+                : t('Quelques informations pour terminer.'),
             style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
           ),
           const SizedBox(height: 24),
@@ -102,16 +105,16 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
           TextField(
             controller: _firstName,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Prénom'),
+            decoration: InputDecoration(labelText: t('Prénom')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _lastName,
             textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Nom'),
+            decoration: InputDecoration(labelText: t('Nom')),
           ),
           const SizedBox(height: 22),
-          Text('GENRE', style: context.text.labelSmall?.copyWith(color: colors.mutedForeground)),
+          Text(t('GENRE'), style: context.text.labelSmall?.copyWith(color: colors.mutedForeground)),
           const SizedBox(height: 10),
           GenderPicker(value: _gender, onChanged: (gender) => setState(() => _gender = gender)),
           const SizedBox(height: 24),
@@ -121,7 +124,7 @@ class _CompleteProfileScreenState extends ConsumerState<CompleteProfileScreen> {
               child: Text(_error!, textAlign: TextAlign.center, style: context.text.bodyMedium?.copyWith(color: colors.destructive)),
             ),
           AppButton(
-            label: 'Terminer',
+            label: t('Terminer'),
             trailingIcon: Icons.check_rounded,
             expand: true,
             loading: _busy,

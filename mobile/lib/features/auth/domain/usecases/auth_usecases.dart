@@ -1,6 +1,7 @@
 import 'package:synerzam/core/error/failure.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/domain/repositories/auth_repository.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
@@ -16,8 +17,8 @@ class SignInWithEmail {
   final AuthRepository _auth;
 
   Future<void> call({required String email, required String password}) {
-    if (!_email.hasMatch(email.trim())) throw const ValidationFailure('Adresse email invalide');
-    if (password.isEmpty) throw const ValidationFailure('Saisissez votre mot de passe');
+    if (!_email.hasMatch(email.trim())) throw ValidationFailure(t('Adresse email invalide'));
+    if (password.isEmpty) throw ValidationFailure(t('Saisissez votre mot de passe'));
     return _auth.signInWithEmail(email: email.trim(), password: password);
   }
 }
@@ -34,8 +35,8 @@ class Register {
   final AuthRepository _auth;
 
   Future<void> call(RegistrationData data) {
-    if (!_email.hasMatch(data.email.trim())) throw const ValidationFailure('Adresse email invalide');
-    if (data.password.length < 6) throw const ValidationFailure('Le mot de passe doit contenir au moins 6 caractères');
+    if (!_email.hasMatch(data.email.trim())) throw ValidationFailure(t('Adresse email invalide'));
+    if (data.password.length < 6) throw ValidationFailure(t('Le mot de passe doit contenir au moins 6 caractères'));
     _checkProfile(data.profile);
     return _auth.register(
       RegistrationData(email: data.email.trim(), password: data.password, profile: data.profile),
@@ -58,7 +59,7 @@ class SendPasswordReset {
   final AuthRepository _auth;
 
   Future<void> call(String email) {
-    if (!_email.hasMatch(email.trim())) throw const ValidationFailure('Adresse email invalide');
+    if (!_email.hasMatch(email.trim())) throw ValidationFailure(t('Adresse email invalide'));
     return _auth.sendPasswordReset(email.trim());
   }
 }
@@ -92,10 +93,10 @@ class GetUserProfile {
 }
 
 void _checkProfile(ProfileData profile) {
-  if (profile.firstName.trim().isEmpty) throw const ValidationFailure('Indiquez votre prénom');
-  if (profile.lastName.trim().isEmpty) throw const ValidationFailure('Indiquez votre nom');
-  if (profile.gender.isEmpty) throw const ValidationFailure('Sélectionnez votre genre');
+  if (profile.firstName.trim().isEmpty) throw ValidationFailure(t('Indiquez votre prénom'));
+  if (profile.lastName.trim().isEmpty) throw ValidationFailure(t('Indiquez votre nom'));
+  if (profile.gender.isEmpty) throw ValidationFailure(t('Sélectionnez votre genre'));
   if (profile.role != UserRole.teacher && profile.studyLevel.isEmpty) {
-    throw const ValidationFailure('Sélectionnez votre niveau');
+    throw ValidationFailure(t('Sélectionnez votre niveau'));
   }
 }

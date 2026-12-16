@@ -17,6 +17,7 @@ import 'package:synerzam/features/library/presentation/providers/library_provide
 import 'package:synerzam/features/library/presentation/providers/offline_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/media_widgets.dart';
 import 'package:video_player/video_player.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Lecteur plein écran : PDF, image, vidéo ou audio, dans l'application.
 class ReaderScreen extends ConsumerWidget {
@@ -54,7 +55,7 @@ class ReaderScreen extends ConsumerWidget {
     if (locked) {
       return Scaffold(
         appBar: AppBar(),
-        body: const EmptyState(icon: Icons.lock_outline_rounded, title: 'Document privé', message: 'Ouvrez la fiche du document et saisissez son code d’accès.'),
+        body: EmptyState(icon: Icons.lock_outline_rounded, title: t('Document privé'), message: t('Ouvrez la fiche du document et saisissez son code d’accès.')),
       );
     }
 
@@ -72,7 +73,7 @@ class ReaderScreen extends ConsumerWidget {
 
     final item = (media != null && mediaIndex >= 0 && mediaIndex < media.length) ? media[mediaIndex] : null;
     if (item == null) {
-      return Scaffold(appBar: AppBar(), body: const ErrorView(error: NotFoundFailure('Ce fichier est introuvable.')));
+      return Scaffold(appBar: AppBar(), body: ErrorView(error: NotFoundFailure(t('Ce fichier est introuvable.'))));
     }
 
     // Fichier enregistré pour la lecture hors ligne : il s'ouvre sans réseau.
@@ -186,7 +187,7 @@ class _PdfReaderState extends ConsumerState<_PdfReader> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Ouverture du document…', style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
+              Text(t('Ouverture du document…'), style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
               const SizedBox(height: 14),
               ClipRRect(
                 borderRadius: BorderRadius.circular(999),
@@ -205,7 +206,7 @@ class _PdfReaderState extends ConsumerState<_PdfReader> {
           padding: 12,
           onDocumentLoaded: (document) => setState(() => _pages = document.pagesCount),
           onPageChanged: (page) => setState(() => _page = page),
-          onDocumentError: (error) => setState(() => _error = const UnknownFailure('Ce PDF ne peut pas être affiché.')),
+          onDocumentError: (error) => setState(() => _error = UnknownFailure(t('Ce PDF ne peut pas être affiché.'))),
         ),
         if (_pages > 0)
           Positioned(
@@ -246,13 +247,13 @@ class _ImageReader extends StatelessWidget {
               ? Image.file(
                   File(localPath!),
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const ErrorView(error: UnknownFailure('Cette image ne peut pas être affichée.')),
+                  errorBuilder: (_, _, _) => ErrorView(error: UnknownFailure(t('Cette image ne peut pas être affichée.'))),
                 )
               : CachedNetworkImage(
             imageUrl: url,
             fit: BoxFit.contain,
             placeholder: (_, _) => const CircularProgressIndicator(),
-            errorWidget: (_, _, _) => const ErrorView(error: UnknownFailure('Cette image ne peut pas être affichée.')),
+            errorWidget: (_, _, _) => ErrorView(error: UnknownFailure(t('Cette image ne peut pas être affichée.'))),
           ),
         ),
       );
@@ -298,7 +299,7 @@ class _MediaPlayerState extends State<_MediaPlayer> {
       future: _ready,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const ErrorView(error: UnknownFailure('Ce média ne peut pas être lu.'));
+          return ErrorView(error: UnknownFailure(t('Ce média ne peut pas être lu.')));
         }
         if (snapshot.connectionState != ConnectionState.done) {
           return const BrandLoader();
@@ -412,15 +413,15 @@ class _ExternalFileState extends ConsumerState<_ExternalFile> {
             const SizedBox(height: 6),
             Text(
               widget.document.isDownloadable
-                  ? 'Ce format s’ouvre avec une application de votre appareil.'
-                  : 'L’auteur n’autorise pas le téléchargement de ce fichier.',
+                  ? t('Ce format s’ouvre avec une application de votre appareil.')
+                  : t('L’auteur n’autorise pas le téléchargement de ce fichier.'),
               textAlign: TextAlign.center,
               style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground),
             ),
             if (widget.document.isDownloadable) ...[
               const SizedBox(height: 22),
               AppButton(
-                label: widget.localPath != null ? 'Ouvrir' : 'Télécharger et ouvrir',
+                label: widget.localPath != null ? t('Ouvrir') : t('Télécharger et ouvrir'),
                 icon: Icons.open_in_new_rounded,
                 loading: _busy,
                 onPressed: _openWithDevice,
@@ -455,8 +456,8 @@ class _DownloadButtonState extends ConsumerState<_DownloadButton> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
-          content: const Text('Fichier enregistré sur l’appareil'),
-          action: SnackBarAction(label: 'Ouvrir', onPressed: () => downloads.open(path)),
+          content: Text(t('Fichier enregistré sur l’appareil')),
+          action: SnackBarAction(label: t('Ouvrir'), onPressed: () => downloads.open(path)),
         ));
     } catch (error) {
       if (mounted) showError(context, error);
@@ -469,7 +470,7 @@ class _DownloadButtonState extends ConsumerState<_DownloadButton> {
   Widget build(BuildContext context) {
     if (widget.item.source != MediaSource.upload) return const SizedBox.shrink();
     return IconButton(
-      tooltip: 'Télécharger',
+      tooltip: t('Télécharger'),
       onPressed: _busy ? null : _download,
       icon: _busy
           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))

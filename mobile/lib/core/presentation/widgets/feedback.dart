@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/error/failure.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Message bref en bas de l'écran.
 void showMessage(BuildContext context, String message, {bool isError = false}) {
@@ -51,7 +52,7 @@ Future<bool> confirmAction(
             children: [
               Expanded(
                 child: AppButton.secondary(
-                  label: 'Annuler',
+                  label: t('Annuler'),
                   size: AppButtonSize.medium,
                   expand: true,
                   onPressed: () => Navigator.pop(context, false),

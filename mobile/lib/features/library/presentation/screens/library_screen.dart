@@ -6,6 +6,7 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 import 'package:synerzam/features/library/domain/services/document_query.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_list_view.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Bibliothèque : tout le fonds sur un seul écran.
 ///
@@ -25,11 +26,11 @@ class LibraryScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Bibliothèque'),
+        title: Text(t('Bibliothèque')),
         actions: [
           AppIconButton(
             icon: Icons.download_for_offline_outlined,
-            tooltip: 'Documents hors ligne',
+            tooltip: t('Documents hors ligne'),
             onPressed: () => context.push(Routes.offline),
           ),
           const SizedBox(width: 12),

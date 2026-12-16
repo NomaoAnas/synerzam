@@ -21,6 +21,7 @@ import 'package:synerzam/features/studio/presentation/providers/studio_providers
 import 'package:synerzam/features/studio/presentation/widgets/book_fields.dart';
 import 'package:synerzam/features/studio/presentation/widgets/exam_fields.dart';
 import 'package:synerzam/features/studio/presentation/widgets/visibility_picker.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Modification d'un document : textes, diffusion, épreuve, fiche d'ouvrage.
 class EditDocumentScreen extends ConsumerWidget {
@@ -122,10 +123,10 @@ class _EditFormState extends ConsumerState<_EditForm> {
       showMessage(
         context,
         _visibility == document.visibility
-            ? 'Modifications enregistrées'
+            ? t('Modifications enregistrées')
             : switch (_visibility) {
-                DocumentVisibility.public => 'Document publié dans la bibliothèque',
-                DocumentVisibility.private => 'Document désormais accessible avec un code',
+                DocumentVisibility.public => t('Document publié dans la bibliothèque'),
+                DocumentVisibility.private => t('Document désormais accessible avec un code'),
               },
       );
       context.pop();
@@ -140,10 +141,12 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final document = widget.document;
     final confirmed = await confirmAction(
       context,
-      title: 'Supprimer ce document ?',
+      title: t('Supprimer ce document ?'),
       message:
-          '« ${document.title} » sera retiré de SynerZam${document.supportsCorrection ? ', avec sa correction' : ''}. Cette action est définitive.',
-      confirmLabel: 'Supprimer',
+          document.supportsCorrection
+              ? t('« {0} » sera retiré de SynerZam, avec sa correction. Cette action est définitive.', [document.title])
+              : t('« {0} » sera retiré de SynerZam. Cette action est définitive.', [document.title]),
+      confirmLabel: t('Supprimer'),
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -152,7 +155,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
       await ref.read(deleteDocumentProvider).call(document);
       _refresh();
       if (!mounted) return;
-      showMessage(context, 'Document supprimé');
+      showMessage(context, t('Document supprimé'));
       context.go(Routes.studio);
     } catch (error) {
       if (mounted) {
@@ -169,9 +172,9 @@ class _EditFormState extends ConsumerState<_EditForm> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Modifier'),
+        title: Text(t('Modifier')),
         actions: [
-          AppButton.ghost(label: 'Enregistrer', size: AppButtonSize.small, onPressed: _busy ? null : _save),
+          AppButton.ghost(label: t('Enregistrer'), size: AppButtonSize.small, onPressed: _busy ? null : _save),
           const SizedBox(width: 12),
         ],
       ),
@@ -192,7 +195,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
                       style: context.text.labelLarge,
                     ),
                     Text(
-                      '${document.discipline.label} · ${document.media.length} fichier${document.media.length > 1 ? 's' : ''}',
+                      '${document.discipline.label} · ${plural(document.media.length, 'fichier', 'fichiers')}',
                       style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                     ),
                   ],
@@ -205,7 +208,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
             controller: _title,
             textCapitalization: TextCapitalization.sentences,
             maxLength: 140,
-            decoration: const InputDecoration(labelText: 'Titre'),
+            decoration: InputDecoration(labelText: t('Titre')),
           ),
           const SizedBox(height: 4),
           TextField(
@@ -213,11 +216,11 @@ class _EditFormState extends ConsumerState<_EditForm> {
             textCapitalization: TextCapitalization.sentences,
             minLines: 3,
             maxLines: 8,
-            decoration: const InputDecoration(labelText: 'Description', alignLabelWithHint: true),
+            decoration: InputDecoration(labelText: t('Description'), alignLabelWithHint: true),
           ),
           if (document.isExam) ...[
             const SizedBox(height: 28),
-            Text('L’épreuve', style: context.text.titleMedium),
+            Text(t('L’épreuve'), style: context.text.titleMedium),
             const SizedBox(height: 14),
             ExamFields(
               type: _examType,
@@ -231,7 +234,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
           ],
           if (document.isBook) ...[
             const SizedBox(height: 28),
-            Text('L’ouvrage', style: context.text.titleMedium),
+            Text(t('L’ouvrage'), style: context.text.titleMedium),
             const SizedBox(height: 14),
             BookFields(
               type: _bookType,
@@ -243,7 +246,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
             ),
           ],
           const SizedBox(height: 28),
-          Text('Diffusion', style: context.text.titleMedium),
+          Text(t('Diffusion'), style: context.text.titleMedium),
           const SizedBox(height: 12),
           VisibilityPicker(value: _visibility, onChanged: (value) => setState(() => _visibility = value)),
           AnimatedSize(
@@ -268,7 +271,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: document.invitationCode == null
                         ? Text(
-                            'Un code d’accès sera créé à l’enregistrement.',
+                            t('Un code d’accès sera créé à l’enregistrement.'),
                             style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                           )
                         : Panel(
@@ -281,7 +284,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Code d’accès',
+                                        t('Code d’accès'),
                                         style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                                       ),
                                       Text(
@@ -292,10 +295,10 @@ class _EditFormState extends ConsumerState<_EditForm> {
                                   ),
                                 ),
                                 AppIconButton(
-                                  tooltip: 'Copier',
+                                  tooltip: t('Copier'),
                                   onPressed: () async {
                                     await Clipboard.setData(ClipboardData(text: document.invitationCode!));
-                                    if (context.mounted) showMessage(context, 'Code copié');
+                                    if (context.mounted) showMessage(context, t('Code copié'));
                                   },
                                   icon: Icons.copy_rounded,
                                 ),
@@ -308,11 +311,11 @@ class _EditFormState extends ConsumerState<_EditForm> {
               contentPadding: EdgeInsets.zero,
               value: _downloadable,
               onChanged: (value) => setState(() => _downloadable = value),
-              title: const Text('Autoriser le téléchargement'),
+              title: Text(t('Autoriser le téléchargement')),
             ),
           const SizedBox(height: 28),
           AppButton(
-            label: 'Enregistrer les modifications',
+            label: t('Enregistrer les modifications'),
             icon: Icons.check_rounded,
             expand: true,
             loading: _busy,
@@ -324,15 +327,15 @@ class _EditFormState extends ConsumerState<_EditForm> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Supprimer le document', style: context.text.titleSmall?.copyWith(color: colors.destructive)),
+                Text(t('Supprimer le document'), style: context.text.titleSmall?.copyWith(color: colors.destructive)),
                 const SizedBox(height: 4),
                 Text(
-                  'Il disparaît de la bibliothèque et des profils. Les liens partagés ne fonctionneront plus.',
+                  t('Il disparaît de la bibliothèque et des profils. Les liens partagés ne fonctionneront plus.'),
                   style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                 ),
                 const SizedBox(height: 12),
                 AppButton.danger(
-                  label: 'Supprimer',
+                  label: t('Supprimer'),
                   icon: Icons.delete_outline_rounded,
                   size: AppButtonSize.medium,
                   onPressed: _busy ? null : _delete,

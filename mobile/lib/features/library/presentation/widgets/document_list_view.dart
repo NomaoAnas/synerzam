@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/presentation/widgets/state_views.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
-import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/domain/services/document_query.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
 import 'package:synerzam/features/library/presentation/widgets/filter_sheet.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Liste filtrable du fonds, ou d'une partie : la bibliothèque, une matière.
 ///
@@ -204,7 +204,7 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
                 child: _query.hasFilters
                     ? AppButton.ghost(
                         // Petit écran, texte agrandi : le libellé court laisse la place au compte.
-                        label: MediaQuery.sizeOf(context).width < 360 ? 'Effacer' : 'Effacer les filtres',
+                        label: MediaQuery.sizeOf(context).width < 360 ? t('Effacer') : t('Effacer les filtres'),
                         size: AppButtonSize.small,
                         icon: Icons.close_rounded,
                         onPressed: () => setState(() => _query = _query.cleared()),
@@ -220,11 +220,11 @@ class _DocumentListViewState extends ConsumerState<DocumentListView> with Automa
           hasScrollBody: false,
           child: EmptyState(
             icon: Icons.filter_alt_off_outlined,
-            title: documents.isEmpty ? 'Rien pour l’instant' : 'Aucun résultat',
+            title: documents.isEmpty ? t('Rien pour l’instant') : t('Aucun résultat'),
             message: documents.isEmpty
-                ? 'Les documents partagés apparaîtront ici.'
-                : 'Essayez d’élargir vos filtres.',
-            actionLabel: _query.hasFilters ? 'Effacer les filtres' : null,
+                ? t('Les documents partagés apparaîtront ici.')
+                : t('Essayez d’élargir vos filtres.'),
+            actionLabel: _query.hasFilters ? t('Effacer les filtres') : null,
             onAction: _query.hasFilters ? () => setState(() => _query = _query.cleared()) : null,
           ),
         )
@@ -255,7 +255,7 @@ class _FilterButton extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       scale: .93,
-      semanticLabel: active ? 'Filtres, $count actifs' : 'Filtres',
+      semanticLabel: active ? t('Filtres, {0} actifs', [count]) : t('Filtres'),
       child: AnimatedContainer(
         duration: Motion.quick,
         height: 38,
@@ -270,7 +270,7 @@ class _FilterButton extends StatelessWidget {
           children: [
             Icon(Icons.tune_rounded, size: 17, color: foreground),
             const SizedBox(width: 6),
-            Text('Filtres', style: context.text.labelMedium?.copyWith(color: foreground, fontWeight: FontWeight.w700)),
+            Text(t('Filtres'), style: context.text.labelMedium?.copyWith(color: foreground, fontWeight: FontWeight.w700)),
             if (active) ...[
               const SizedBox(width: 7),
               TweenAnimationBuilder<double>(

@@ -8,6 +8,7 @@ import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Carte verticale d'un rayon : la page, puis le titre et la matière.
 class DocumentCard extends StatelessWidget {
@@ -140,7 +141,7 @@ class DocumentTile extends StatelessWidget {
                       Tag(label: document.format.label, icon: document.format.icon),
                       if (document.hasCorrection && document.supportsCorrection)
                         Tag(
-                          label: 'Corrigé',
+                          label: t('Corrigé'),
                           icon: Icons.check_rounded,
                           color: colors.success,
                           background: colors.success.withValues(alpha: .1),

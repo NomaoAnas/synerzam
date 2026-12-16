@@ -8,6 +8,7 @@ import 'package:synerzam/core/presentation/widgets/feedback.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/presentation/providers/session_providers.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Compte créé par email : un dernier pas avant de publier, comme sur le site.
 ///
@@ -56,7 +57,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
       if (!mounted || silent) return;
       final session = ref.read(sessionProvider).value;
       if (session is SignedIn && !session.emailVerified) {
-        showMessage(context, 'Pas encore confirmée : touchez le lien reçu par email.');
+        showMessage(context, t('Pas encore confirmée : touchez le lien reçu par email.'));
       }
     } catch (error) {
       if (mounted && !silent) showError(context, error);
@@ -70,7 +71,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
     try {
       await ref.read(sendEmailVerificationProvider).call();
       if (!mounted) return;
-      showMessage(context, 'Un nouveau lien vient de partir.');
+      showMessage(context, t('Un nouveau lien vient de partir.'));
       _startCooldown();
     } catch (error) {
       if (mounted) showError(context, error);
@@ -111,10 +112,10 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
               child: Icon(Icons.mark_email_unread_outlined, size: 30, color: colors.primary),
             ),
             const SizedBox(height: 20),
-            Text('Vérifiez votre adresse email', style: context.text.headlineSmall),
+            Text(t('Vérifiez votre adresse email'), style: context.text.headlineSmall),
             const SizedBox(height: 8),
             Text(
-              'Un dernier pas avant de publier : confirmez que cette adresse est bien la vôtre.',
+              t('Un dernier pas avant de publier : confirmez que cette adresse est bien la vôtre.'),
               style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground, height: 1.45),
             ),
             const SizedBox(height: 20),
@@ -123,9 +124,9 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
               child: Text.rich(
                 TextSpan(
                   children: [
-                    const TextSpan(text: 'Nous avons envoyé un lien à '),
+                    TextSpan(text: t('Nous avons envoyé un lien à ')),
                     TextSpan(text: email, style: const TextStyle(fontWeight: FontWeight.w700)),
-                    const TextSpan(text: '. Ouvrez-le, puis revenez ici. Pensez à regarder dans les courriers indésirables.'),
+                    TextSpan(text: t('. Ouvrez-le, puis revenez ici. Pensez à regarder dans les courriers indésirables.')),
                   ],
                 ),
                 style: context.text.bodyMedium?.copyWith(height: 1.5),
@@ -133,7 +134,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
             ),
             const SizedBox(height: 24),
             AppButton(
-              label: 'J’ai confirmé mon adresse',
+              label: t('J’ai confirmé mon adresse'),
               icon: Icons.check_rounded,
               expand: true,
               loading: _checking,
@@ -141,7 +142,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
             ),
             const SizedBox(height: 10),
             AppButton.secondary(
-              label: _cooldown > 0 ? 'Renvoyer le lien ($_cooldown s)' : 'Renvoyer le lien',
+              label: _cooldown > 0 ? t('Renvoyer le lien ({0} s)', [_cooldown]) : t('Renvoyer le lien'),
               icon: Icons.refresh_rounded,
               expand: true,
               loading: _sending,
@@ -149,7 +150,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> with Widg
             ),
             const SizedBox(height: 10),
             AppButton.ghost(
-              label: 'Se déconnecter',
+              label: t('Se déconnecter'),
               icon: Icons.logout_rounded,
               expand: true,
               onPressed: () => ref.read(signOutProvider).call(),

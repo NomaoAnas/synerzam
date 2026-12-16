@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 extension MediaItemLabels on MediaItem {
   IconData get icon {
@@ -15,23 +16,23 @@ extension MediaItemLabels on MediaItem {
   }
 
   String get kindLabel {
-    if (isYoutube) return 'Vidéo YouTube';
-    if (source == MediaSource.externalLink) return 'Lien externe';
-    if (isPdf) return 'Fichier PDF';
-    if (isImage) return 'Image';
-    if (format == DocumentFormat.video) return 'Vidéo';
-    if (format == DocumentFormat.audio) return 'Audio';
-    return 'Document';
+    if (isYoutube) return t('Vidéo YouTube');
+    if (source == MediaSource.externalLink) return t('Lien externe');
+    if (isPdf) return t('Fichier PDF');
+    if (isImage) return t('Image');
+    if (format == DocumentFormat.video) return t('Vidéo');
+    if (format == DocumentFormat.audio) return t('Audio');
+    return t('Document');
   }
 
   /// Verbe du bouton principal.
   String get actionLabel {
-    if (isYoutube || format == DocumentFormat.video) return 'Regarder';
-    if (format == DocumentFormat.audio) return 'Écouter';
-    if (source == MediaSource.externalLink) return 'Ouvrir le lien';
-    if (isImage) return 'Voir';
-    if (isPdf) return 'Lire le document';
-    return 'Ouvrir le document';
+    if (isYoutube || format == DocumentFormat.video) return t('Regarder');
+    if (format == DocumentFormat.audio) return t('Écouter');
+    if (source == MediaSource.externalLink) return t('Ouvrir le lien');
+    if (isImage) return t('Voir');
+    if (isPdf) return t('Lire le document');
+    return t('Ouvrir le document');
   }
 
   IconData get actionIcon {

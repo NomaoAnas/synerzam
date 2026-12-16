@@ -5,6 +5,7 @@ import 'package:synerzam/core/utils/youtube.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/studio/domain/entities/publication.dart';
 import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Code d'accès d'un document privé : huit caractères faciles à dicter.
 String generateInvitationCode([Random? random]) {
@@ -56,8 +57,8 @@ class PublishDocument {
     Future<List<MediaItem>> send(List<LocalFile> files, List<String> links, String prefix) async {
       final media = <MediaItem>[];
       for (final file in files) {
-        report('Envoi de « ${file.name} »');
-        final stored = await _storage.upload(file, onProgress: (fraction) => report('Envoi de « ${file.name} »', fraction));
+        report(t('Envoi de « {0} »', [file.name]));
+        final stored = await _storage.upload(file, onProgress: (fraction) => report(t('Envoi de « {0} »', [file.name]), fraction));
         done += 1;
         media.add(MediaItem(
           id: '${prefix}_upload_${stored.id}',
@@ -73,6 +74,7 @@ class PublishDocument {
           id: '${prefix}_${youtube ? 'youtube' : 'link'}_${DateTime.now().millisecondsSinceEpoch}_$index',
           source: youtube ? MediaSource.youtube : MediaSource.externalLink,
           url: link,
+          // Enregistré en français, comme sur le site.
           name: youtube ? 'Vidéo YouTube ${index + 1}' : 'Lien externe ${index + 1}',
           format: youtube ? DocumentFormat.video : DocumentFormat.link,
         ));
@@ -86,7 +88,7 @@ class PublishDocument {
     String? thumbnailUrl;
     final pdf = draft.files.where((file) => file.isPdf).firstOrNull;
     if (pdf != null) {
-      report('Préparation de la vignette');
+      report(t('Préparation de la vignette'));
       try {
         final page = await _thumbnails.firstPage(pdf);
         if (page != null) thumbnailUrl = (await _storage.upload(page)).url;
@@ -95,7 +97,7 @@ class PublishDocument {
       }
     }
 
-    report('Enregistrement');
+    report(t('Enregistrement'));
     final isPrivate = draft.visibility == DocumentVisibility.private;
     final id = await _publications.createDocument(NewDocument(
       kind: draft.kind,
@@ -133,26 +135,26 @@ class PublishDocument {
       );
     }
 
-    onProgress?.call(const PublishProgress('Publié', 1));
+    onProgress?.call(PublishProgress(t('Publié'), 1));
     return id;
   }
 
   void _validate(PublicationDraft draft) {
     if (draft.title.trim().length < 3) {
-      throw const ValidationFailure('Le titre doit contenir au moins 3 caractères');
+      throw ValidationFailure(t('Le titre doit contenir au moins 3 caractères'));
     }
     if (draft.files.isEmpty && draft.links.isEmpty) {
-      throw const ValidationFailure('Ajoutez au moins un fichier ou un lien');
+      throw ValidationFailure(t('Ajoutez au moins un fichier ou un lien'));
     }
     if (draft.kind == DocumentKind.exam && draft.exam == null) {
-      throw const ValidationFailure("Précisez l'épreuve et l'année du sujet");
+      throw ValidationFailure(t("Précisez l'épreuve et l'année du sujet"));
     }
     if (draft.kind == DocumentKind.book && draft.book == null) {
-      throw const ValidationFailure("Précisez le type d'ouvrage");
+      throw ValidationFailure(t("Précisez le type d'ouvrage"));
     }
     if (!draft.kind.supportsCorrection && draft.correction != null) {
       throw ValidationFailure(
-        draft.kind == DocumentKind.book ? "Un ouvrage n'a pas de correction" : "Un cours n'a pas de correction",
+        draft.kind == DocumentKind.book ? t("Un ouvrage n'a pas de correction") : t("Un cours n'a pas de correction"),
       );
     }
     if (needsSharingRights(draft.kind) && !draft.rightsConfirmed) {

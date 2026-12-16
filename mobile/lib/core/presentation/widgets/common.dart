@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 export 'package:synerzam/core/presentation/widgets/buttons.dart';
 
@@ -33,9 +34,9 @@ class SynerZamLogo extends StatelessWidget {
             SizedBox(width: size * .25),
             Text(
               'SynerZam',
-              style: AppTheme.serif(
+              style: AppTheme.display(
                 fontSize: size * .62,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 color: context.colors.foreground,
               ).copyWith(letterSpacing: -.3),
             ),
@@ -46,11 +47,12 @@ class SynerZamLogo extends StatelessWidget {
 
 /// Titre de section : une ligne, un sous-titre facultatif, un lien « Tout voir ».
 class SectionHeader extends StatelessWidget {
-  const SectionHeader({super.key, required this.title, this.subtitle, this.actionLabel = 'Tout voir', this.onAction});
+  const SectionHeader({super.key, required this.title, this.subtitle, this.actionLabel, this.onAction});
 
   final String title;
   final String? subtitle;
-  final String actionLabel;
+  /// Par défaut, « Tout voir ».
+  final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
@@ -77,7 +79,7 @@ class SectionHeader extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: AppButton.ghost(
-                label: actionLabel,
+                label: actionLabel ?? t('Tout voir'),
                 onPressed: onAction,
                 size: AppButtonSize.small,
                 trailingIcon: Icons.arrow_forward_rounded,

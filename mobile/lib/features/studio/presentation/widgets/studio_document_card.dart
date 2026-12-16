@@ -13,6 +13,7 @@ import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
 import 'package:synerzam/features/studio/presentation/providers/studio_providers.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Hauteur d'une carte du Studio dans une grille de deux colonnes : la page,
 /// les marges et la ligne d'actions (fixes), puis le titre et la date, qui
@@ -33,7 +34,7 @@ Future<DocumentKind?> pickDocumentKind(BuildContext context, {required String su
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Text('Que souhaitez-vous ajouter ?', style: context.text.titleLarge),
+              child: Text(t('Que souhaitez-vous ajouter ?'), style: context.text.titleLarge),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -92,10 +93,10 @@ class _KindChoice extends StatelessWidget {
                   children: [
                     Text(
                       switch (kind) {
-                        DocumentKind.course => 'Un cours',
-                        DocumentKind.exercise => 'Un exercice',
-                        DocumentKind.exam => 'Un sujet',
-                        DocumentKind.book => 'Un ouvrage',
+                        DocumentKind.course => t('Un cours'),
+                        DocumentKind.exercise => t('Un exercice'),
+                        DocumentKind.exam => t('Un sujet'),
+                        DocumentKind.book => t('Un ouvrage'),
                       },
                       style: context.text.titleSmall,
                     ),
@@ -143,14 +144,16 @@ class StudioDocumentCard extends ConsumerWidget {
           context.push(Routes.edit(document));
         case _CardAction.copyCode:
           await Clipboard.setData(ClipboardData(text: document.invitationCode ?? ''));
-          if (context.mounted) showMessage(context, 'Code d’accès copié');
+          if (context.mounted) showMessage(context, t('Code d’accès copié'));
         case _CardAction.delete:
           final confirmed = await confirmAction(
             context,
-            title: 'Supprimer ce document ?',
+            title: t('Supprimer ce document ?'),
             message:
-                '« ${document.title} » sera retiré de SynerZam${document.supportsCorrection ? ', avec sa correction' : ''}. Cette action est définitive.',
-            confirmLabel: 'Supprimer',
+                document.supportsCorrection
+              ? t('« {0} » sera retiré de SynerZam, avec sa correction. Cette action est définitive.', [document.title])
+              : t('« {0} » sera retiré de SynerZam. Cette action est définitive.', [document.title]),
+            confirmLabel: t('Supprimer'),
             destructive: true,
           );
           if (!confirmed) return;
@@ -158,7 +161,7 @@ class StudioDocumentCard extends ConsumerWidget {
             await ref.read(deleteDocumentProvider).call(document);
             ref.invalidate(myDocumentsProvider);
             ref.invalidate(libraryProvider);
-            if (context.mounted) showMessage(context, 'Document supprimé');
+            if (context.mounted) showMessage(context, t('Document supprimé'));
           } catch (error) {
             if (context.mounted) showError(context, error);
           }
@@ -233,20 +236,20 @@ class StudioDocumentCard extends ConsumerWidget {
                     ),
                   ),
                   PopupMenuButton<_CardAction>(
-                    tooltip: 'Actions',
+                    tooltip: t('Actions'),
                     icon: Icon(Icons.more_horiz_rounded, color: colors.mutedForeground),
                     onSelected: onAction,
                     itemBuilder: (context) => [
-                      const PopupMenuItem(value: _CardAction.open, child: Text('Voir la fiche')),
-                      const PopupMenuItem(
+                      PopupMenuItem(value: _CardAction.open, child: Text(t('Voir la fiche'))),
+                      PopupMenuItem(
                         value: _CardAction.edit,
-                        child: Text('Modifier ou changer la diffusion'),
+                        child: Text(t('Modifier ou changer la diffusion')),
                       ),
                       if (document.isPrivate && document.invitationCode != null)
-                        const PopupMenuItem(value: _CardAction.copyCode, child: Text('Copier le code d’accès')),
+                        PopupMenuItem(value: _CardAction.copyCode, child: Text(t('Copier le code d’accès'))),
                       PopupMenuItem(
                         value: _CardAction.delete,
-                        child: Text('Supprimer', style: TextStyle(color: context.colors.destructive)),
+                        child: Text(t('Supprimer'), style: TextStyle(color: context.colors.destructive)),
                       ),
                     ],
                   ),
