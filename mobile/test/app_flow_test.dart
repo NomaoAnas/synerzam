@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synerzam/app/shell.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
@@ -224,6 +225,20 @@ void main() {
     await tapAndSettle(tester, find.text('Sombre'));
     final context = tester.element(find.text('Apparence'.toUpperCase()));
     expect(Theme.of(context).brightness, Brightness.dark);
+  });
+
+  testWidgets('compte : l’anglais s’applique partout, sans quitter la page', (tester) async {
+    await pumpApp(tester);
+    addTearDown(() => setCurrentLanguage(AppLanguage.fr));
+    await tab(tester, 'Compte');
+
+    await tapAndSettle(tester, find.text('English'));
+    expect(find.text('APPEARANCE'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Library'), findsOneWidget);
+
+    await tapAndSettle(tester, find.text('Français'));
+    expect(find.text('Accueil'), findsOneWidget);
   });
 
   testWidgets('se déconnecter demande confirmation', (tester) async {

@@ -4,6 +4,7 @@ import 'package:appwrite/appwrite.dart';
 import 'package:synerzam/core/error/failure.dart';
 import 'package:synerzam/features/studio/domain/entities/publication.dart';
 import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Fichiers rangés dans le compartiment Appwrite du site.
 ///
@@ -29,7 +30,7 @@ class AppwriteFileStorage implements FileStorage {
     } else if (file.bytes != null) {
       input = InputFile.fromBytes(bytes: file.bytes!, filename: file.name, contentType: file.mimeType);
     } else {
-      throw const StorageFailure('Fichier illisible sur cet appareil.');
+      throw StorageFailure(t('Fichier illisible sur cet appareil.'));
     }
 
     try {
@@ -59,8 +60,8 @@ class AppwriteFileStorage implements FileStorage {
   }
 
   static String _message(AppwriteException error) => switch (error.type) {
-        'storage_file_size_exceeded' || 'storage_invalid_file_size' => 'Ce fichier dépasse la taille autorisée.',
-        'storage_file_type_unsupported' => "Ce type de fichier n'est pas accepté.",
+        'storage_file_size_exceeded' || 'storage_invalid_file_size' => t('Ce fichier dépasse la taille autorisée.'),
+        'storage_file_type_unsupported' => t("Ce type de fichier n'est pas accepté."),
         _ => const StorageFailure().message,
       };
 }

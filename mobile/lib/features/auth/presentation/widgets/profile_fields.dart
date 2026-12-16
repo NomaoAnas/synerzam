@@ -3,6 +3,7 @@ import 'package:synerzam/core/presentation/widgets/common.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
 import 'package:synerzam/features/auth/presentation/labels.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Choix du profil : enseignant, étudiant, élève.
 class RolePicker extends StatelessWidget {
@@ -44,7 +45,7 @@ class LevelPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('NIVEAU', style: context.text.labelSmall?.copyWith(color: context.colors.mutedForeground)),
+        Text(t('NIVEAU'), style: context.text.labelSmall?.copyWith(color: context.colors.mutedForeground)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,

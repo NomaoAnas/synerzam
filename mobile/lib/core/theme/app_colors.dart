@@ -51,10 +51,10 @@ class AppPalette {
 
   // Salle de lecture : bouleau, papier et noyer, comme le site.
   static final light = AppPalette(
-    background: hsl(40, 33, 99),
+    background: hsl(0, 0, 100),
     foreground: hsl(24, 20, 12),
     card: hsl(0, 0, 100),
-    surface: hsl(36, 36, 95),
+    surface: hsl(30, 14, 96),
     muted: hsl(35, 26, 94),
     mutedForeground: hsl(28, 10, 38),
     border: hsl(34, 22, 86),

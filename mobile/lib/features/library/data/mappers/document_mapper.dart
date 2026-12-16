@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:synerzam/core/utils/youtube.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/studio/domain/entities/publication.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Conversion entre les documents Firestore et les entités du domaine.
 ///
@@ -27,7 +28,7 @@ class DocumentMapper {
     return LibraryDocument(
       id: id,
       kind: kind,
-      title: _string(data['title'], fallback: 'Sans titre'),
+      title: _string(data['title'], fallback: t('Sans titre')),
       description: _string(data['description']),
       discipline: Discipline.fromValue(data['discipline'] as String?),
       format: DocumentFormat.fromValue(data['typeFile'] as String?),
@@ -38,7 +39,7 @@ class DocumentMapper {
       thumbnailUrl: _optional(data['mainImageUrl']),
       author: DocumentAuthor(
         id: _string(data['teacherId']),
-        name: _string(data['teacherName'], fallback: 'Membre'),
+        name: _string(data['teacherName'], fallback: t('Membre')),
         avatarUrl: _optional(data['teacherAvatar']),
       ),
       publishedAt: _date(data['publishedAt']) ?? _date(data['createdAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
@@ -54,7 +55,7 @@ class DocumentMapper {
 
   static Correction correctionFromFirestore(String id, Map<String, dynamic> data) => Correction(
         id: id,
-        title: _string(data['title'], fallback: 'Correction'),
+        title: _string(data['title'], fallback: t('Correction')),
         description: _string(data['description']),
         media: mediaFrom(data),
         isDownloadable: data['isDownloadable'] != false,
@@ -74,13 +75,13 @@ class DocumentMapper {
     final format = DocumentFormat.fromValue(data['typeFile'] as String?);
     return [
       for (final (index, url) in _strings(data['mediaUrls']).indexed)
-        MediaItem(id: 'file_$index', source: MediaSource.upload, url: url, name: 'Fichier ${index + 1}', format: format),
+        MediaItem(id: 'file_$index', source: MediaSource.upload, url: url, name: t('Fichier {0}', [index + 1]), format: format),
       for (final (index, url) in _strings(data['externalLinks']).indexed)
         MediaItem(
           id: 'link_$index',
           source: isYoutubeUrl(url) ? MediaSource.youtube : MediaSource.externalLink,
           url: url,
-          name: 'Lien externe ${index + 1}',
+          name: t('Lien externe {0}', [index + 1]),
           format: DocumentFormat.link,
         ),
       for (final (index, url) in _strings(data['youtubeLinks']).indexed)
@@ -88,7 +89,7 @@ class DocumentMapper {
           id: 'youtube_$index',
           source: MediaSource.youtube,
           url: url,
-          name: 'Vidéo YouTube ${index + 1}',
+          name: t('Vidéo YouTube {0}', [index + 1]),
           format: DocumentFormat.video,
         ),
     ];
@@ -102,7 +103,7 @@ class DocumentMapper {
           _ => MediaSource.upload,
         },
         url: _string(raw['url']),
-        name: _string(raw['name'], fallback: 'Fichier'),
+        name: _string(raw['name'], fallback: t('Fichier')),
         format: raw['type'] is String ? DocumentFormat.fromValue(raw['type'] as String) : null,
       );
 

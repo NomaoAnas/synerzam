@@ -3,6 +3,7 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 import 'package:synerzam/features/studio/domain/entities/publication.dart';
 import 'package:synerzam/features/studio/domain/repositories/studio_repositories.dart';
 import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 class GetMyDocuments {
   const GetMyDocuments(this._publications);
@@ -17,7 +18,7 @@ class UpdateDocument {
 
   Future<void> call(LibraryDocument document, DocumentChanges changes) {
     if (changes.title.trim().length < 3) {
-      throw const ValidationFailure('Le titre doit contenir au moins 3 caractères');
+      throw ValidationFailure(t('Le titre doit contenir au moins 3 caractères'));
     }
     // La déclaration de droits vaut aussi quand on modifie un ouvrage.
     final rightsConfirmed = document.rightsConfirmed || changes.rightsConfirmed;

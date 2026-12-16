@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Cadre des cinq onglets. Chaque onglet garde sa pile et sa position.
 class AppShell extends StatelessWidget {
@@ -11,12 +12,13 @@ class AppShell extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  static const destinations = [
-    NavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Accueil'),
-    NavItem(icon: Icons.local_library_outlined, selectedIcon: Icons.local_library_rounded, label: 'Bibliothèque'),
-    NavItem(icon: Icons.search_rounded, selectedIcon: Icons.manage_search_rounded, label: 'Rechercher'),
-    NavItem(icon: Icons.edit_note_rounded, selectedIcon: Icons.edit_document, label: 'Studio'),
-    NavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: 'Compte'),
+  // Un getter : les libellés suivent la langue choisie.
+  static List<NavItem> get destinations => [
+    NavItem(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: t('Accueil')),
+    NavItem(icon: Icons.local_library_outlined, selectedIcon: Icons.local_library_rounded, label: t('Bibliothèque')),
+    NavItem(icon: Icons.search_rounded, selectedIcon: Icons.manage_search_rounded, label: t('Rechercher')),
+    NavItem(icon: Icons.edit_note_rounded, selectedIcon: Icons.edit_document, label: t('Studio')),
+    NavItem(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: t('Compte')),
   ];
 
   @override

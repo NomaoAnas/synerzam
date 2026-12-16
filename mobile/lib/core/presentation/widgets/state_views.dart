@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/error/failure.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Écran ou bloc vide : dire ce qui manque, et proposer la suite.
 class EmptyState extends StatelessWidget {
@@ -81,9 +82,9 @@ class ErrorView extends StatelessWidget {
     final offline = error is NetworkFailure;
     return EmptyState(
       icon: offline ? Icons.wifi_off_rounded : Icons.error_outline_rounded,
-      title: offline ? 'Pas de connexion' : 'Chargement impossible',
+      title: offline ? t('Pas de connexion') : t('Chargement impossible'),
       message: describeError(error),
-      actionLabel: onRetry == null ? null : 'Réessayer',
+      actionLabel: onRetry == null ? null : t('Réessayer'),
       onAction: onRetry,
       compact: compact,
     );

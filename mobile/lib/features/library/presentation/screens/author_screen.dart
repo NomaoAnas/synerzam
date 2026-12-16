@@ -11,6 +11,7 @@ import 'package:synerzam/features/library/domain/entities/library_document.dart'
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Profil public d'un auteur et ses documents.
 class AuthorScreen extends ConsumerStatefulWidget {
@@ -32,7 +33,7 @@ class _AuthorScreenState extends ConsumerState<AuthorScreen> {
     final stats = ref.watch(libraryStatsProvider).value ?? const {};
     final colors = context.colors;
     final documents = documentsAsync.value ?? const <LibraryDocument>[];
-    final name = profile?.fullName ?? documents.firstOrNull?.author.name ?? 'Membre';
+    final name = profile?.fullName ?? documents.firstOrNull?.author.name ?? t('Membre');
     final shown = _kind == null ? documents : documents.where((document) => document.kind == _kind).toList();
 
     return Scaffold(
@@ -53,7 +54,7 @@ class _AuthorScreenState extends ConsumerState<AuthorScreen> {
                     [
                       if (profile != null) profile.role.label,
                       if (profile != null && profile.studyLevel.isNotEmpty) studyLevelLabel(profile.studyLevel),
-                      if (profile?.createdAt != null) 'membre depuis ${formatRelativeDate(profile!.createdAt!)}',
+                      if (profile?.createdAt != null) t('membre depuis {0}', [formatRelativeDate(profile!.createdAt!)]),
                     ].join(' · '),
                     style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground),
                   ),
@@ -88,12 +89,12 @@ class _AuthorScreenState extends ConsumerState<AuthorScreen> {
           else if (!documentsAsync.hasValue)
             const SliverToBoxAdapter(child: DocumentListSkeleton(count: 4))
           else if (documents.isEmpty)
-            const SliverFillRemaining(
+            SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyState(
                 icon: Icons.inventory_2_outlined,
-                title: 'Aucun document public',
-                message: 'Cet auteur n’a encore rien partagé publiquement.',
+                title: t('Aucun document public'),
+                message: t('Cet auteur n’a encore rien partagé publiquement.'),
               ),
             )
           else ...[
@@ -104,7 +105,7 @@ class _AuthorScreenState extends ConsumerState<AuthorScreen> {
                   options: [
                     for (final kind in <DocumentKind?>[null, ...DocumentKind.values])
                       if (kind == null || documents.any((document) => document.kind == kind))
-                        ChoiceOption(value: kind, label: kind?.plural ?? 'Tout'),
+                        ChoiceOption(value: kind, label: kind?.plural ?? t('Tout')),
                   ],
                   selected: _kind,
                   onChanged: (kind) => setState(() => _kind = kind),

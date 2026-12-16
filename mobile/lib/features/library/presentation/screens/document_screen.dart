@@ -23,6 +23,7 @@ import 'package:synerzam/features/library/presentation/widgets/document_thumb.da
 import 'package:synerzam/features/library/presentation/widgets/media_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/report_sheet.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Fiche d'un document : ce qu'il est, qui l'a partagé, et de quoi le lire.
 class DocumentScreen extends ConsumerStatefulWidget {
@@ -70,25 +71,25 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
       appBar: AppBar(
         actions: [
           AppIconButton(
-            tooltip: 'Partager',
+            tooltip: t('Partager'),
             icon: Icons.ios_share_rounded,
             onPressed: () => _share(document, isAuthor: isAuthor),
           ),
           if (isAuthor)
             AppIconButton(
-              tooltip: 'Modifier',
+              tooltip: t('Modifier'),
               icon: Icons.edit_outlined,
               onPressed: () => context.push(Routes.edit(document)),
             )
           else
             PopupMenuButton<void>(
-              tooltip: 'Plus',
+              tooltip: t('Plus'),
               icon: const Icon(Icons.more_vert_rounded),
               itemBuilder: (context) => [
                 PopupMenuItem(
                   onTap: () => _report(document),
-                  child: const Row(
-                    children: [Icon(Icons.flag_outlined, size: 20), SizedBox(width: 12), Text('Signaler')],
+                  child: Row(
+                    children: [Icon(Icons.flag_outlined, size: 20), SizedBox(width: 12), Text(t('Signaler'))],
                   ),
                 ),
               ],
@@ -135,7 +136,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: AppButton(
-                  label: primary?.actionLabel ?? 'Aucun fichier',
+                  label: primary?.actionLabel ?? t('Aucun fichier'),
                   icon: primary?.actionIcon ?? Icons.block_rounded,
                   trailingIcon: primary == null ? null : Icons.arrow_forward_rounded,
                   expand: true,
@@ -170,7 +171,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text('Télécharger', style: context.text.titleLarge),
+              child: Text(t('Télécharger'), style: context.text.titleLarge),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -203,9 +204,9 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
       messenger.showSnackBar(SnackBar(
-        content: const Text('Fichier enregistré sur l’appareil'),
+        content: Text(t('Fichier enregistré sur l’appareil')),
         action: SnackBarAction(
-          label: 'Ouvrir',
+          label: t('Ouvrir'),
           onPressed: () async {
             try {
               await downloads.open(path);
@@ -224,7 +225,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
 
   Future<void> _toggleLike(LibraryDocument document) async {
     final user = ref.read(currentUserProvider);
-    if (user == null) return _askToSignIn('Connectez-vous pour garder vos documents préférés.');
+    if (user == null) return _askToSignIn(t('Connectez-vous pour garder vos documents préférés.'));
     try {
       await ref.read(documentStatsProvider(document).notifier).toggleLike(user.id);
     } catch (error) {
@@ -234,7 +235,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
 
   Future<void> _report(LibraryDocument document) async {
     final user = ref.read(currentUserProvider);
-    if (user == null) return _askToSignIn('Connectez-vous pour signaler un document.');
+    if (user == null) return _askToSignIn(t('Connectez-vous pour signaler un document.'));
     final reason = await showReportSheet(context);
     if (reason == null || !mounted) return;
     try {
@@ -244,7 +245,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
             reporterName: user.fullName,
             reason: reason,
           );
-      if (mounted) showMessage(context, 'Merci, votre signalement a bien été transmis.');
+      if (mounted) showMessage(context, t('Merci, votre signalement a bien été transmis.'));
     } catch (error) {
       if (mounted) showError(context, error);
     }
@@ -258,7 +259,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
       DocumentKind.book => '/ouvrages/${document.id}',
     };
     final code = isAuthor && document.isPrivate && document.invitationCode != null
-        ? '\nCode d’accès : ${document.invitationCode}'
+        ? t('\nCode d’accès : {0}', [document.invitationCode])
         : '';
     SharePlus.instance.share(ShareParams(
       subject: document.title,
@@ -271,7 +272,7 @@ class _DocumentScreenState extends ConsumerState<DocumentScreen> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(message),
-        action: SnackBarAction(label: 'Se connecter', onPressed: () => context.push(Routes.login)),
+        action: SnackBarAction(label: t('Se connecter'), onPressed: () => context.push(Routes.login)),
       ));
   }
 }
@@ -309,11 +310,11 @@ class _DownloadButtonState extends State<_DownloadButton> {
     final colors = context.colors;
     final progress = widget.progress;
     return Tooltip(
-      message: 'Télécharger',
+      message: t('Télécharger'),
       child: Pressable(
         onTap: widget.onPressed,
         scale: .9,
-        semanticLabel: 'Télécharger',
+        semanticLabel: t('Télécharger'),
         builder: (context, pressed) => AnimatedContainer(
           duration: Motion.quick,
           width: 54,
@@ -438,21 +439,21 @@ class _DocumentBody extends ConsumerWidget {
         if (canSaveOffline(document)) _OfflineCard(document: document),
         if (document.description.trim().isNotEmpty)
           _Section(
-            title: 'À propos',
+            title: t('À propos'),
             child: Text(document.description.trim(), style: context.text.bodyLarge?.copyWith(height: 1.55)),
           ),
         if (exam != null)
           _Section(
-            title: 'L’épreuve',
+            title: t('L’épreuve'),
             child: Panel(
               color: colors.surface,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: Column(
                 children: [
-                  _InfoLine(label: 'Type', value: exam.type.label),
-                  if (exam.year > 0) _InfoLine(label: 'Année', value: '${exam.year}'),
-                  if (exam.session != null) _InfoLine(label: 'Session', value: exam.session!),
-                  if (exam.track != null) _InfoLine(label: 'Série', value: exam.track!, last: true),
+                  _InfoLine(label: t('Type'), value: exam.type.label),
+                  if (exam.year > 0) _InfoLine(label: t('Année'), value: '${exam.year}'),
+                  if (exam.session != null) _InfoLine(label: t('Session'), value: exam.session!),
+                  if (exam.track != null) _InfoLine(label: t('Série'), value: exam.track!, last: true),
                 ],
               ),
             ),
@@ -462,13 +463,13 @@ class _DocumentBody extends ConsumerWidget {
             builder: (context) {
               final book = document.book!;
               final rows = [
-                ('Type', book.type.label),
-                if (book.author != null) ('Auteur', book.author!),
-                if (book.publisher != null) ('Éditeur', book.publisher!),
-                if (book.year != null) ('Année', '${book.year}'),
+                (t('Type'), book.type.label),
+                if (book.author != null) (t('Auteur'), book.author!),
+                if (book.publisher != null) (t('Éditeur'), book.publisher!),
+                if (book.year != null) (t('Année'), '${book.year}'),
               ];
               return _Section(
-                title: 'L’ouvrage',
+                title: t('L’ouvrage'),
                 child: Panel(
                   color: colors.surface,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -484,7 +485,7 @@ class _DocumentBody extends ConsumerWidget {
           ),
         if (document.media.isNotEmpty)
           _Section(
-            title: document.media.length > 1 ? 'Contenu · ${document.media.length}' : 'Contenu',
+            title: document.media.length > 1 ? t('Contenu · {0}', [document.media.length]) : t('Contenu'),
             child: Column(
               children: [
                 for (final (index, item) in document.media.indexed)
@@ -494,14 +495,14 @@ class _DocumentBody extends ConsumerWidget {
           ),
         if (document.supportsCorrection)
           _Section(
-            title: document.isExam ? 'Corrigé' : 'Correction',
+            title: document.isExam ? t('Corrigé') : t('Correction'),
             child: _CorrectionBlock(document: document, onOpen: onOpen),
           ),
         if (otherByAuthor.isNotEmpty) ...[
           const SizedBox(height: 32),
           SectionHeader(
-            title: 'Du même auteur',
-            actionLabel: 'Voir le profil',
+            title: t('Du même auteur'),
+            actionLabel: t('Voir le profil'),
             onAction: () => context.push(Routes.author(document.author.id)),
           ),
           DocumentShelf(documents: otherByAuthor, stats: stats, cardWidth: 128),
@@ -509,7 +510,7 @@ class _DocumentBody extends ConsumerWidget {
         if (similar.isNotEmpty) ...[
           const SizedBox(height: 32),
           SectionHeader(
-            title: 'Dans la même matière',
+            title: t('Dans la même matière'),
             onAction: () => context.push(Routes.discipline(document.discipline)),
           ),
           DocumentShelf(documents: similar, stats: stats, cardWidth: 128),
@@ -536,7 +537,7 @@ class _OfflineCard extends ConsumerWidget {
     Future<void> save() async {
       try {
         await ref.read(offlineProvider.notifier).save(document);
-        if (context.mounted) showMessage(context, 'Enregistré : vous pourrez le lire sans connexion.');
+        if (context.mounted) showMessage(context, t('Enregistré : vous pourrez le lire sans connexion.'));
       } catch (error) {
         if (context.mounted) showError(context, error);
       }
@@ -544,27 +545,27 @@ class _OfflineCard extends ConsumerWidget {
 
     Future<void> remove() async {
       await ref.read(offlineProvider.notifier).remove(offlineKeyOf(document));
-      if (context.mounted) showMessage(context, 'Retiré de vos documents hors ligne.');
+      if (context.mounted) showMessage(context, t('Retiré de vos documents hors ligne.'));
     }
 
     final (icon, iconColor, title, detail) = switch ((saved, progress)) {
       (_, final double fraction) => (
           Icons.downloading_rounded,
           colors.primary,
-          'Enregistrement…',
-          fraction == 0 ? 'Préparation' : '${(fraction * 100).round()} %',
+          t('Enregistrement…'),
+          fraction == 0 ? t('Préparation') : '${(fraction * 100).round()} %',
         ),
       (final SavedDocument entry, _) => (
           Icons.offline_pin_rounded,
           colors.success,
-          'Disponible hors ligne',
-          'Sur ce téléphone · ${formatFileSize(entry.bytes)}',
+          t('Disponible hors ligne'),
+          t('Sur ce téléphone · {0}', [formatFileSize(entry.bytes)]),
         ),
       _ => (
           Icons.download_for_offline_outlined,
           colors.foreground,
-          'Lire sans connexion',
-          'Gardez ce document sur votre téléphone.',
+          t('Lire sans connexion'),
+          t('Gardez ce document sur votre téléphone.'),
         ),
     };
 
@@ -604,12 +605,12 @@ class _OfflineCard extends ConsumerWidget {
                 if (progress == null)
                   saved == null
                       ? AppButton.secondary(
-                          label: 'Enregistrer',
+                          label: t('Enregistrer'),
                           icon: Icons.download_rounded,
                           size: AppButtonSize.small,
                           onPressed: save,
                         )
-                      : AppButton.ghost(label: 'Retirer', size: AppButtonSize.small, onPressed: remove),
+                      : AppButton.ghost(label: t('Retirer'), size: AppButtonSize.small, onPressed: remove),
               ],
             ),
             if (progress != null) ...[
@@ -663,7 +664,7 @@ class _AuthorRow extends StatelessWidget {
                   Text(
                     [
                       if (sharedCount > 0) plural(sharedCount, 'document partagé', 'documents partagés'),
-                      'publié ${formatRelativeDate(document.publishedAt)}',
+                      t('publié {0}', [formatRelativeDate(document.publishedAt)]),
                     ].join(' · '),
                     maxLines: 2,
                     style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
@@ -724,11 +725,11 @@ class _StatsRow extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
           children: [
-            item(Icons.visibility_outlined, stats?.views, 'vues'),
+            item(Icons.visibility_outlined, stats?.views, t('vues')),
             Container(width: 1, height: 32, color: colors.border),
-            item(Icons.download_outlined, stats?.downloads, 'téléchargements'),
+            item(Icons.download_outlined, stats?.downloads, t('téléchargements')),
             Container(width: 1, height: 32, color: colors.border),
-            item(Icons.favorite_border_rounded, stats?.likes, 'j’aime'),
+            item(Icons.favorite_border_rounded, stats?.likes, t('j’aime')),
           ],
         ),
       ),
@@ -758,16 +759,16 @@ class _CorrectionBlock extends ConsumerWidget {
         );
 
     if (document.correctionIncluded) {
-      return note(Icons.check_circle_outline_rounded, 'La correction figure dans le document lui-même.', colors.success);
+      return note(Icons.check_circle_outline_rounded, t('La correction figure dans le document lui-même.'), colors.success);
     }
     if (!document.hasCorrection) {
-      return note(Icons.hourglass_empty_rounded, 'Pas encore de correction pour ce document.', colors.mutedForeground);
+      return note(Icons.hourglass_empty_rounded, t('Pas encore de correction pour ce document.'), colors.mutedForeground);
     }
 
     return ref.watch(correctionProvider(document)).when(
           data: (correction) {
             if (correction == null || correction.media.isEmpty) {
-              return note(Icons.help_outline_rounded, 'La correction n’est pas disponible.', colors.mutedForeground);
+              return note(Icons.help_outline_rounded, t('La correction n’est pas disponible.'), colors.mutedForeground);
             }
             return Column(
               children: [
@@ -776,7 +777,7 @@ class _CorrectionBlock extends ConsumerWidget {
               ],
             );
           },
-          error: (error, _) => note(Icons.error_outline_rounded, 'La correction n’a pas pu être chargée.', colors.destructive),
+          error: (error, _) => note(Icons.error_outline_rounded, t('La correction n’a pas pu être chargée.'), colors.destructive),
           loading: () => const SkeletonScope(child: Skeleton(height: 56, radius: Radii.md)),
         );
   }
@@ -852,7 +853,7 @@ class _PrivateGateState extends ConsumerState<_PrivateGate> {
     if (expected != null && _code.text.trim().toUpperCase() == expected) {
       ref.read(unlockedDocumentsProvider.notifier).unlock(widget.document.id);
     } else {
-      setState(() => _error = 'Code incorrect. Vérifiez-le auprès de l’auteur.');
+      setState(() => _error = t('Code incorrect. Vérifiez-le auprès de l’auteur.'));
     }
   }
 
@@ -866,10 +867,10 @@ class _PrivateGateState extends ConsumerState<_PrivateGate> {
         const SizedBox(height: 28),
         Icon(Icons.lock_outline_rounded, color: colors.mutedForeground),
         const SizedBox(height: 10),
-        Text('Document privé', textAlign: TextAlign.center, style: context.text.headlineSmall),
+        Text(t('Document privé'), textAlign: TextAlign.center, style: context.text.headlineSmall),
         const SizedBox(height: 8),
         Text(
-          '${widget.document.author.name} partage ce document sur invitation. Saisissez le code d’accès qu’il ou elle vous a transmis.',
+          t('{0} partage ce document sur invitation. Saisissez le code d’accès qu’il ou elle vous a transmis.', [widget.document.author.name]),
           textAlign: TextAlign.center,
           style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground),
         ),
@@ -883,11 +884,11 @@ class _PrivateGateState extends ConsumerState<_PrivateGate> {
           style: context.text.titleLarge?.copyWith(letterSpacing: 4),
           onChanged: (_) => setState(() => _error = null),
           onSubmitted: (_) => _submit(),
-          decoration: InputDecoration(hintText: 'CODE', counterText: '', errorText: _error),
+          decoration: InputDecoration(hintText: t('CODE'), counterText: '', errorText: _error),
         ),
         const SizedBox(height: 14),
         AppButton(
-          label: 'Ouvrir le document',
+          label: t('Ouvrir le document'),
           icon: Icons.lock_open_rounded,
           trailingIcon: Icons.arrow_forward_rounded,
           expand: true,

@@ -3,6 +3,7 @@ import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Fiche d'un ouvrage : type, auteur, éditeur, année.
 class BookFields extends StatelessWidget {
@@ -34,10 +35,10 @@ class BookFields extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text('TYPE', style: context.text.labelSmall?.copyWith(color: colors.mutedForeground)),
+            Text(t('TYPE'), style: context.text.labelSmall?.copyWith(color: colors.mutedForeground)),
             if (showTypeError) ...[
               const SizedBox(width: 8),
-              Text('Choisissez un type', style: context.text.bodySmall?.copyWith(color: colors.destructive)),
+              Text(t('Choisissez un type'), style: context.text.bodySmall?.copyWith(color: colors.destructive)),
             ],
           ],
         ),
@@ -69,9 +70,9 @@ class BookFields extends StatelessWidget {
         TextField(
           controller: author,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Auteur de l’ouvrage (facultatif)',
-            hintText: 'Victor Hugo, Larousse, votre nom…',
+          decoration: InputDecoration(
+            labelText: t('Auteur de l’ouvrage (facultatif)'),
+            hintText: t('Victor Hugo, Larousse, votre nom…'),
           ),
         ),
         const SizedBox(height: 12),
@@ -83,7 +84,7 @@ class BookFields extends StatelessWidget {
               child: TextField(
                 controller: publisher,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Éditeur (facultatif)'),
+                decoration: InputDecoration(labelText: t('Éditeur (facultatif)')),
               ),
             ),
             const SizedBox(width: 12),
@@ -92,7 +93,7 @@ class BookFields extends StatelessWidget {
               child: DropdownButtonFormField<int?>(
                 initialValue: year,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Année'),
+                decoration: InputDecoration(labelText: t('Année')),
                 items: [
                   const DropdownMenuItem<int?>(value: null, child: Text('—')),
                   for (var value = now; value >= now - 100; value--)
@@ -131,10 +132,10 @@ class SharingRightsCheck extends StatelessWidget {
         onChanged: (checked) => onChanged(checked ?? false),
         controlAffinity: ListTileControlAffinity.leading,
         contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-        title: Text('J’ai le droit de partager cet ouvrage', style: context.text.titleSmall),
+        title: Text(t('J’ai le droit de partager cet ouvrage'), style: context.text.titleSmall),
         subtitle: Text(
-          'Domaine public, licence libre, ou votre propre travail. N’y déposez pas un ouvrage protégé '
-          'par le droit d’auteur.',
+          t('Domaine public, licence libre, ou votre propre travail. N’y déposez pas un ouvrage protégé '
+          'par le droit d’auteur.'),
           style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
         ),
       ),

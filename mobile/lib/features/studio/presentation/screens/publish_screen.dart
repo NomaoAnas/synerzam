@@ -16,6 +16,7 @@ import 'package:synerzam/features/studio/domain/usecases/publish_document.dart';
 import 'package:synerzam/features/studio/presentation/widgets/book_fields.dart';
 import 'package:synerzam/features/studio/presentation/widgets/exam_fields.dart';
 import 'package:synerzam/features/studio/presentation/widgets/visibility_picker.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 enum _CorrectionMode { none, included, separate }
 
@@ -109,7 +110,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       // Certains téléphones ignorent le filtre du sélecteur : on vérifie encore.
       final accepted = files.where((file) => !_videoExtensions.contains(file.extension)).toList();
       if (accepted.length < files.length && mounted) {
-        showMessage(context, 'Les vidéos ne sont pas acceptées : partagez-les avec un lien YouTube.', isError: true);
+        showMessage(context, t('Les vidéos ne sont pas acceptées : partagez-les avec un lien YouTube.'), isError: true);
       }
       if (accepted.isNotEmpty) setState(() => target.addAll(accepted));
     } catch (error) {
@@ -131,17 +132,17 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   }
 
   String? _problem() {
-    if (_files.isEmpty && _links.isEmpty) return 'Ajoutez au moins un fichier ou un lien';
-    if (_discipline == null) return 'Choisissez une matière';
-    if (_isBook && _bookType == null) return 'Choisissez le type d’ouvrage';
+    if (_files.isEmpty && _links.isEmpty) return t('Ajoutez au moins un fichier ou un lien');
+    if (_discipline == null) return t('Choisissez une matière');
+    if (_isBook && _bookType == null) return t('Choisissez le type d’ouvrage');
     if (_supportsCorrection &&
         _correction == _CorrectionMode.separate &&
         _correctionFiles.isEmpty &&
         _correctionLinks.isEmpty) {
-      return 'Ajoutez le fichier ou le lien de la correction';
+      return t('Ajoutez le fichier ou le lien de la correction');
     }
     if (_needsRights && !_rightsConfirmed) {
-      return 'Cochez « J’ai le droit de partager cet ouvrage »';
+      return t('Cochez « J’ai le droit de partager cet ouvrage »');
     }
     return null;
   }
@@ -195,7 +196,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
 
     if (!mounted) return;
     FocusScope.of(context).unfocus();
-    setState(() => _progress = const PublishProgress('Préparation', 0));
+    setState(() => _progress = PublishProgress(t('Préparation'), 0));
     try {
       await ref.read(publishDocumentProvider).call(
             draft,
@@ -231,7 +232,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               ),
             ),
             title: Text(
-              'Document publié',
+              t('Document publié'),
               textAlign: TextAlign.center,
             ),
             content: Column(
@@ -239,9 +240,9 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
               children: [
                 Text(
                   switch (visibility) {
-                    DocumentVisibility.public => 'Il est désormais visible dans la bibliothèque SynerZam.',
+                    DocumentVisibility.public => t('Il est désormais visible dans la bibliothèque SynerZam.'),
                     DocumentVisibility.private =>
-                      'Il n’apparaît dans aucune liste : partagez ce code d’accès avec vos élèves.',
+                      t('Il n’apparaît dans aucune liste : partagez ce code d’accès avec vos élèves.'),
                   },
                   textAlign: TextAlign.center,
                   style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground),
@@ -255,12 +256,12 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   ),
                   const SizedBox(height: 6),
                   AppButton.ghost(
-                    label: 'Copier le code',
+                    label: t('Copier le code'),
                     icon: Icons.copy_rounded,
                     size: AppButtonSize.small,
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: code));
-                      if (context.mounted) showMessage(context, 'Code copié');
+                      if (context.mounted) showMessage(context, t('Code copié'));
                     },
                   ),
                 ],
@@ -269,7 +270,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             actions: [
               SizedBox(
                 width: double.infinity,
-                child: AppButton(label: 'Terminé', expand: true, onPressed: () => Navigator.pop(context)),
+                child: AppButton(label: t('Terminé'), expand: true, onPressed: () => Navigator.pop(context)),
               ),
             ],
           );
@@ -280,10 +281,10 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final title = switch (widget.kind) {
-      DocumentKind.course => 'Nouveau cours',
-      DocumentKind.exercise => 'Nouvel exercice',
-      DocumentKind.exam => 'Nouveau sujet',
-      DocumentKind.book => 'Nouvel ouvrage',
+      DocumentKind.course => t('Nouveau cours'),
+      DocumentKind.exercise => t('Nouvel exercice'),
+      DocumentKind.exam => t('Nouveau sujet'),
+      DocumentKind.book => t('Nouvel ouvrage'),
     };
     var step = 0;
 
@@ -294,7 +295,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
           Scaffold(
             appBar: AppBar(
               leading: Center(
-                child: AppIconButton(tooltip: 'Fermer', icon: Icons.close_rounded, onPressed: () => context.pop()),
+                child: AppIconButton(tooltip: t('Fermer'), icon: Icons.close_rounded, onPressed: () => context.pop()),
               ),
               title: Text(title),
             ),
@@ -307,8 +308,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                 children: [
                   FormStepHeader(
                     number: ++step,
-                    title: 'Contenu',
-                    subtitle: 'PDF, images, audio ou documents, et liens (YouTube, Drive…)',
+                    title: t('Contenu'),
+                    subtitle: t('PDF, images, audio ou documents, et liens (YouTube, Drive…)'),
                   ),
                   _FilesEditor(
                     files: _files,
@@ -321,20 +322,20 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     highlight: _submitted && _files.isEmpty && _links.isEmpty,
                   ),
                   const SizedBox(height: 32),
-                  FormStepHeader(number: ++step, title: 'Informations'),
+                  FormStepHeader(number: ++step, title: t('Informations')),
                   TextFormField(
                     controller: _title,
                     textCapitalization: TextCapitalization.sentences,
                     maxLength: 140,
                     decoration: InputDecoration(
-                      labelText: 'Titre',
+                      labelText: t('Titre'),
                       hintText: switch (widget.kind) {
-                        DocumentKind.exam => 'Devoir de mathématiques, 1er trimestre',
-                        DocumentKind.book => 'Dictionnaire des synonymes',
-                        _ => 'Les fonctions dérivées',
+                        DocumentKind.exam => t('Devoir de mathématiques, 1er trimestre'),
+                        DocumentKind.book => t('Dictionnaire des synonymes'),
+                        _ => t('Les fonctions dérivées'),
                       },
                     ),
-                    validator: (value) => (value ?? '').trim().length < 3 ? 'Au moins 3 caractères' : null,
+                    validator: (value) => (value ?? '').trim().length < 3 ? t('Au moins 3 caractères') : null,
                   ),
                   const SizedBox(height: 4),
                   TextFormField(
@@ -343,13 +344,13 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     minLines: 3,
                     maxLines: 6,
                     decoration: InputDecoration(
-                      labelText: 'Description (facultatif)',
-                      hintText: _isBook ? 'Édition, niveau, chapitres utiles…' : 'Niveau, chapitres abordés, conseils…',
+                      labelText: t('Description (facultatif)'),
+                      hintText: _isBook ? t('Édition, niveau, chapitres utiles…') : t('Niveau, chapitres abordés, conseils…'),
                       alignLabelWithHint: true,
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _Label('MATIÈRE', error: _submitted && _discipline == null ? 'Choisissez une matière' : null),
+                  _Label(t('MATIÈRE'), error: _submitted && _discipline == null ? t('Choisissez une matière') : null),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -365,7 +366,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  _Label('FORMAT', hint: _chosenFormat == null ? 'détecté automatiquement' : null),
+                  _Label(t('FORMAT'), hint: _chosenFormat == null ? t('détecté automatiquement') : null),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -383,7 +384,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   ),
                   if (_isExam) ...[
                     const SizedBox(height: 32),
-                    FormStepHeader(number: ++step, title: 'L’épreuve', subtitle: 'Pour retrouver le sujet par type et par année'),
+                    FormStepHeader(number: ++step, title: t('L’épreuve'), subtitle: t('Pour retrouver le sujet par type et par année')),
                     ExamFields(
                       type: _examType,
                       year: _year,
@@ -396,7 +397,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   ],
                   if (_isBook) ...[
                     const SizedBox(height: 32),
-                    FormStepHeader(number: ++step, title: 'L’ouvrage', subtitle: 'Pour le retrouver par type, auteur et édition'),
+                    FormStepHeader(number: ++step, title: t('L’ouvrage'), subtitle: t('Pour le retrouver par type, auteur et édition')),
                     BookFields(
                       type: _bookType,
                       onTypeChanged: (value) => setState(() => _bookType = value),
@@ -409,11 +410,11 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   ],
                   if (_supportsCorrection) ...[
                     const SizedBox(height: 32),
-                    FormStepHeader(number: ++step, title: _isExam ? 'Corrigé' : 'Correction'),
+                    FormStepHeader(number: ++step, title: _isExam ? t('Corrigé') : t('Correction')),
                     for (final (mode, label, detail) in [
-                      (_CorrectionMode.none, 'Pas de correction', 'Vous pourrez l’ajouter plus tard depuis le site.'),
-                      (_CorrectionMode.included, 'Incluse dans le document', 'La correction suit l’énoncé dans le même fichier.'),
-                      (_CorrectionMode.separate, 'Fichier à part', 'Envoyez la correction séparément.'),
+                      (_CorrectionMode.none, t('Pas de correction'), t('Vous pourrez l’ajouter plus tard depuis le site.')),
+                      (_CorrectionMode.included, t('Incluse dans le document'), t('La correction suit l’énoncé dans le même fichier.')),
+                      (_CorrectionMode.separate, t('Fichier à part'), t('Envoyez la correction séparément.')),
                     ])
                       _OptionTile(
                         label: label,
@@ -444,10 +445,10 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   const SizedBox(height: 32),
                   FormStepHeader(
                     number: ++step,
-                    title: 'Diffusion',
+                    title: t('Diffusion'),
                     subtitle: _isBook
-                        ? 'Un ouvrage protégé par le droit d’auteur se garde pour soi'
-                        : 'Vous pourrez la changer à tout moment',
+                        ? t('Un ouvrage protégé par le droit d’auteur se garde pour soi')
+                        : t('Vous pourrez la changer à tout moment'),
                   ),
                   VisibilityPicker(value: _visibility, onChanged: (value) => setState(() => _visibility = value)),
                   AnimatedSize(
@@ -465,8 +466,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                           ),
                   ),
                   _SwitchRow(
-                      title: 'Autoriser le téléchargement',
-                      detail: 'Sinon, le document se consulte uniquement en ligne.',
+                      title: t('Autoriser le téléchargement'),
+                      detail: t('Sinon, le document se consulte uniquement en ligne.'),
                       value: _downloadable,
                       onChanged: (value) => setState(() => _downloadable = value),
                     ),
@@ -480,7 +481,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                   child: AppButton(
-                    label: 'Publier',
+                    label: t('Publier'),
                     icon: Icons.publish_rounded,
                     trailingIcon: Icons.arrow_forward_rounded,
                     expand: true,
@@ -535,7 +536,7 @@ class _FilesEditor extends StatelessWidget {
         Pressable(
           onTap: onPick,
           scale: .97,
-          semanticLabel: 'Choisir des fichiers',
+          semanticLabel: t('Choisir des fichiers'),
           builder: (context, pressed) => AnimatedContainer(
             duration: Motion.quick,
             decoration: BoxDecoration(
@@ -563,10 +564,10 @@ class _FilesEditor extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(files.isEmpty ? 'Choisir des fichiers' : 'Ajouter d’autres fichiers', style: context.text.titleSmall),
+                  Text(files.isEmpty ? t('Choisir des fichiers') : t('Ajouter d’autres fichiers'), style: context.text.titleSmall),
                   const SizedBox(height: 2),
                   Text(
-                    'PDF, images, audio, Word, PowerPoint… · la première page d’un PDF sert de vignette',
+                    t('PDF, images, audio, Word, PowerPoint… · la première page d’un PDF sert de vignette'),
                     textAlign: TextAlign.center,
                     style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
                   ),
@@ -593,11 +594,11 @@ class _FilesEditor extends StatelessWidget {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => onAddLink(),
           decoration: InputDecoration(
-            hintText: 'Coller un lien (YouTube, Drive…)',
+            hintText: t('Coller un lien (YouTube, Drive…)'),
             prefixIcon: const Icon(Icons.link_rounded),
             suffixIcon: Padding(
               padding: const EdgeInsets.only(right: 4),
-              child: AppIconButton(tooltip: 'Ajouter le lien', size: 40, onPressed: onAddLink, icon: Icons.add_rounded),
+              child: AppIconButton(tooltip: t('Ajouter le lien'), size: 40, onPressed: onAddLink, icon: Icons.add_rounded),
             ),
           ),
         ),
@@ -607,7 +608,7 @@ class _FilesEditor extends StatelessWidget {
             child: _ItemRow(
               icon: isYoutubeUrl(link) ? Icons.smart_display_outlined : Icons.link_rounded,
               title: link,
-              subtitle: isYoutubeUrl(link) ? 'Vidéo YouTube' : 'Lien externe',
+              subtitle: isYoutubeUrl(link) ? t('Vidéo YouTube') : t('Lien externe'),
               onRemove: () => onRemoveLink(link),
             ),
           ),
@@ -647,7 +648,7 @@ class _ItemRow extends StatelessWidget {
               ],
             ),
           ),
-          AppIconButton(tooltip: 'Retirer', size: 38, onPressed: onRemove, icon: Icons.close_rounded),
+          AppIconButton(tooltip: t('Retirer'), size: 38, onPressed: onRemove, icon: Icons.close_rounded),
         ],
       ),
     );
@@ -738,7 +739,7 @@ class _ProgressOverlay extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Publication en cours', style: context.text.titleMedium),
+                    Text(t('Publication en cours'), style: context.text.titleMedium),
                     const SizedBox(height: 4),
                     Text(
                       progress.label,

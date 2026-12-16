@@ -6,6 +6,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:synerzam/core/error/failure.dart';
 import 'package:synerzam/features/library/domain/repositories/download_service.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Fichiers enregistrés dans le dossier de l'application : aucune permission
 /// de stockage n'est nécessaire, et ils restent consultables hors ligne.
@@ -26,7 +27,7 @@ class DioDownloadService implements DownloadService {
       );
       return Uint8List.fromList(response.data ?? const []);
     } on DioException catch (error) {
-      throw _failure(error, 'Le fichier n’a pas pu être chargé.');
+      throw _failure(error, t('Le fichier n’a pas pu être chargé.'));
     }
   }
 
@@ -49,7 +50,7 @@ class DioDownloadService implements DownloadService {
     } on DioException catch (error) {
       final file = File(path);
       if (file.existsSync()) await file.delete();
-      throw _failure(error, 'Le téléchargement a échoué. Réessayez.');
+      throw _failure(error, t('Le téléchargement a échoué. Réessayez.'));
     }
   }
 
@@ -66,9 +67,9 @@ class DioDownloadService implements DownloadService {
     final result = await OpenFilex.open(path);
     if (result.type == ResultType.done) return;
     throw ValidationFailure(switch (result.type) {
-      ResultType.noAppToOpen => 'Aucune application de cet appareil ne sait ouvrir ce fichier.',
-      ResultType.fileNotFound => 'Le fichier téléchargé est introuvable.',
-      _ => "Impossible d'ouvrir le fichier.",
+      ResultType.noAppToOpen => t('Aucune application de cet appareil ne sait ouvrir ce fichier.'),
+      ResultType.fileNotFound => t('Le fichier téléchargé est introuvable.'),
+      _ => t("Impossible d'ouvrir le fichier."),
     });
   }
 }

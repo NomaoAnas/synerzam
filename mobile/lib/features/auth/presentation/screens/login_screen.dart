@@ -12,6 +12,7 @@ import 'package:synerzam/features/auth/presentation/providers/session_providers.
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_thumb.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Connexion : email et mot de passe, ou Google.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -96,7 +97,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (email == null || !mounted) return;
     try {
       await ref.read(sendPasswordResetProvider).call(email);
-      if (mounted) showMessage(context, 'Un lien de réinitialisation a été envoyé à $email.');
+      if (mounted) showMessage(context, t('Un lien de réinitialisation a été envoyé à {0}.', [email]));
     } catch (error) {
       if (mounted) showError(context, error);
     }
@@ -125,7 +126,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                     child: AppIconButton(
-                      tooltip: 'Fermer',
+                      tooltip: t('Fermer'),
                       filled: true,
                       onPressed: () => context.canPop() ? context.pop() : context.go(Routes.home),
                       icon: Icons.close_rounded,
@@ -142,10 +143,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     const Align(alignment: Alignment.centerLeft, child: SynerZamLogo(size: 26)),
                     const SizedBox(height: 12),
-                    Text('Bon retour parmi nous', style: context.text.headlineMedium),
+                    Text(t('Bon retour parmi nous'), style: context.text.headlineMedium),
                     const SizedBox(height: 4),
                     Text(
-                      'Retrouvez vos documents et votre Studio.',
+                      t('Retrouvez vos documents et votre Studio.'),
                       style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
                     ),
                     const SizedBox(height: 20),
@@ -155,7 +156,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.email],
                       autocorrect: false,
-                      decoration: const InputDecoration(labelText: 'Adresse email', prefixIcon: Icon(Icons.mail_outline_rounded)),
+                      decoration: InputDecoration(labelText: t('Adresse email'), prefixIcon: Icon(Icons.mail_outline_rounded)),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -165,10 +166,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       autofillHints: const [AutofillHints.password],
                       onSubmitted: (_) => _signIn(),
                       decoration: InputDecoration(
-                        labelText: 'Mot de passe',
+                        labelText: t('Mot de passe'),
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Afficher' : 'Masquer',
+                          tooltip: _obscure ? t('Afficher') : t('Masquer'),
                           onPressed: () => setState(() => _obscure = !_obscure),
                           icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                         ),
@@ -179,7 +180,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: AppButton.ghost(
-                          label: 'Mot de passe oublié ?',
+                          label: t('Mot de passe oublié ?'),
                           size: AppButtonSize.small,
                           onPressed: _forgotPassword,
                         ),
@@ -211,7 +212,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             ),
                     ),
                     AppButton(
-                      label: 'Se connecter',
+                      label: t('Se connecter'),
                       trailingIcon: Icons.arrow_forward_rounded,
                       expand: true,
                       loading: _busy,
@@ -223,14 +224,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const Expanded(child: Divider()),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('ou', style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+                          child: Text(t('ou'), style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
                         ),
                         const Expanded(child: Divider()),
                       ],
                     ),
                     const SizedBox(height: 14),
                     AppButton.secondary(
-                      label: 'Continuer avec Google',
+                      label: t('Continuer avec Google'),
                       leading: const _GoogleMark(),
                       expand: true,
                       onPressed: _busy ? null : _google,
@@ -240,9 +241,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       alignment: WrapAlignment.center,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text('Pas encore de compte ?', style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
+                        Text(t('Pas encore de compte ?'), style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground)),
                         AppButton.ghost(
-                          label: 'Créer un compte',
+                          label: t('Créer un compte'),
                           size: AppButtonSize.small,
                           onPressed: () => context.pushReplacement(Routes.register),
                         ),
@@ -409,10 +410,10 @@ class _ResetSheetState extends State<_ResetSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Mot de passe oublié', style: context.text.titleLarge),
+            Text(t('Mot de passe oublié'), style: context.text.titleLarge),
             const SizedBox(height: 6),
             Text(
-              'Nous vous envoyons un lien pour en choisir un nouveau.',
+              t('Nous vous envoyons un lien pour en choisir un nouveau.'),
               style: context.text.bodyMedium?.copyWith(color: context.colors.mutedForeground),
             ),
             const SizedBox(height: 16),
@@ -420,11 +421,11 @@ class _ResetSheetState extends State<_ResetSheet> {
               controller: _email,
               autofocus: true,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Adresse email', prefixIcon: Icon(Icons.mail_outline_rounded)),
+              decoration: InputDecoration(labelText: t('Adresse email'), prefixIcon: Icon(Icons.mail_outline_rounded)),
             ),
             const SizedBox(height: 16),
             AppButton(
-              label: 'Envoyer le lien',
+              label: t('Envoyer le lien'),
               icon: Icons.send_rounded,
               expand: true,
               onPressed: () => Navigator.pop(context, _email.text.trim()),

@@ -3,6 +3,7 @@ import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Informations d'un sujet : type d'épreuve, année, session, série.
 class ExamFields extends StatelessWidget {
@@ -31,7 +32,7 @@ class ExamFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('TYPE D’ÉPREUVE', style: context.text.labelSmall?.copyWith(color: context.colors.mutedForeground)),
+        Text(t('TYPE D’ÉPREUVE'), style: context.text.labelSmall?.copyWith(color: context.colors.mutedForeground)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -47,7 +48,7 @@ class ExamFields extends StatelessWidget {
             Expanded(
               child: DropdownButtonFormField<int>(
                 initialValue: years.contains(year) ? year : years.first,
-                decoration: const InputDecoration(labelText: 'Année'),
+                decoration: InputDecoration(labelText: t('Année')),
                 items: [for (final value in years) DropdownMenuItem(value: value, child: Text('$value'))],
                 onChanged: (value) {
                   if (value != null) onYearChanged(value);
@@ -60,10 +61,10 @@ class ExamFields extends StatelessWidget {
               child: DropdownButtonFormField<String?>(
                 initialValue: session,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Session'),
+                decoration: InputDecoration(labelText: t('Session')),
                 items: [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Non précisée')),
-                  for (final value in examSessions) DropdownMenuItem(value: value, child: Text(value)),
+                  DropdownMenuItem<String?>(value: null, child: Text(t('Non précisée'))),
+                  for (final value in examSessions) DropdownMenuItem(value: value, child: Text(t(value))),
                 ],
                 onChanged: onSessionChanged,
               ),
@@ -74,7 +75,7 @@ class ExamFields extends StatelessWidget {
         TextField(
           controller: track,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Série ou section (facultatif)', hintText: 'Sciences expérimentales, D, C…'),
+          decoration: InputDecoration(labelText: t('Série ou section (facultatif)'), hintText: t('Sciences expérimentales, D, C…')),
         ),
       ],
     );

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Vignette d'un document, au format d'une page.
 ///
@@ -232,7 +233,7 @@ class _Badges extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: _Pill(
                   icon: Icons.check_rounded,
-                  label: small ? null : (document.isExam ? 'Corrigé' : 'Correction'),
+                  label: small ? null : (document.isExam ? t('Corrigé') : t('Correction')),
                   color: context.colors.success,
                 ),
               ),

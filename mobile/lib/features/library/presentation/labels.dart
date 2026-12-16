@@ -2,23 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/theme/app_colors.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/domain/services/document_query.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Libellés, icônes et couleurs du classement : ce que l'écran affiche.
 /// Le domaine, lui, ne manipule que les valeurs.
 
 extension DisciplineLabels on Discipline {
   String get label => switch (this) {
-        Discipline.mathematique => 'Mathématiques',
-        Discipline.physique => 'Physique',
-        Discipline.chimie => 'Chimie',
-        Discipline.biologie => 'Biologie',
-        Discipline.histoire => 'Histoire',
-        Discipline.geographie => 'Géographie',
-        Discipline.francais => 'Français',
-        Discipline.anglais => 'Anglais',
-        Discipline.philosophie => 'Philosophie',
-        Discipline.informatique => 'Informatique',
-        Discipline.autre => 'Autre',
+        Discipline.mathematique => t('Mathématiques'),
+        Discipline.physique => t('Physique'),
+        Discipline.chimie => t('Chimie'),
+        Discipline.biologie => t('Biologie'),
+        Discipline.histoire => t('Histoire'),
+        Discipline.geographie => t('Géographie'),
+        Discipline.francais => t('Français'),
+        Discipline.anglais => t('Anglais'),
+        Discipline.philosophie => t('Philosophie'),
+        Discipline.informatique => t('Informatique'),
+        Discipline.autre => t('Autre'),
       };
 
   IconData get icon => switch (this) {
@@ -56,31 +57,31 @@ extension DisciplineLabels on Discipline {
 
 extension BookTypeLabels on BookType {
   String get label => switch (this) {
-        BookType.livre => 'Livre ou manuel',
-        BookType.dictionnaire => 'Dictionnaire',
-        BookType.oeuvre => 'Roman ou œuvre',
-        BookType.memoire => 'Mémoire ou rapport',
-        BookType.modele => 'Modèle',
-        BookType.autre => 'Autre',
+        BookType.livre => t('Livre ou manuel'),
+        BookType.dictionnaire => t('Dictionnaire'),
+        BookType.oeuvre => t('Roman ou œuvre'),
+        BookType.memoire => t('Mémoire ou rapport'),
+        BookType.modele => t('Modèle'),
+        BookType.autre => t('Autre'),
       };
 
   /// Forme courte des badges.
   String get short => switch (this) {
-        BookType.livre => 'Livre',
-        BookType.dictionnaire => 'Dictionnaire',
-        BookType.oeuvre => 'Œuvre',
-        BookType.memoire => 'Mémoire',
-        BookType.modele => 'Modèle',
-        BookType.autre => 'Ouvrage',
+        BookType.livre => t('Livre'),
+        BookType.dictionnaire => t('Dictionnaire'),
+        BookType.oeuvre => t('Œuvre'),
+        BookType.memoire => t('Mémoire'),
+        BookType.modele => t('Modèle'),
+        BookType.autre => t('Ouvrage'),
       };
 
   String get description => switch (this) {
-        BookType.livre => 'Manuels scolaires, livres de cours, ouvrages de référence',
-        BookType.dictionnaire => 'Dictionnaires, lexiques, encyclopédies',
-        BookType.oeuvre => 'Romans, œuvres au programme, poésie, théâtre',
-        BookType.memoire => 'Mémoires, thèses, rapports de stage, exposés',
-        BookType.modele => 'Lettres types, plans et structures exemplaires',
-        BookType.autre => 'Tout autre document utile',
+        BookType.livre => t('Manuels scolaires, livres de cours, ouvrages de référence'),
+        BookType.dictionnaire => t('Dictionnaires, lexiques, encyclopédies'),
+        BookType.oeuvre => t('Romans, œuvres au programme, poésie, théâtre'),
+        BookType.memoire => t('Mémoires, thèses, rapports de stage, exposés'),
+        BookType.modele => t('Lettres types, plans et structures exemplaires'),
+        BookType.autre => t('Tout autre document utile'),
       };
 
   IconData get icon => switch (this) {
@@ -104,17 +105,17 @@ extension BookInfoLabels on BookInfo {
 
 extension DocumentKindLabels on DocumentKind {
   String get label => switch (this) {
-        DocumentKind.course => 'Cours',
-        DocumentKind.exercise => 'Exercice',
-        DocumentKind.exam => 'Sujet',
-        DocumentKind.book => 'Ouvrage',
+        DocumentKind.course => t('Cours'),
+        DocumentKind.exercise => t('Exercice'),
+        DocumentKind.exam => t('Sujet'),
+        DocumentKind.book => t('Ouvrage'),
       };
 
   String get plural => switch (this) {
-        DocumentKind.course => 'Cours',
-        DocumentKind.exercise => 'Exercices',
-        DocumentKind.exam => 'Sujets',
-        DocumentKind.book => 'Ouvrages',
+        DocumentKind.course => t('Cours@n'),
+        DocumentKind.exercise => t('Exercices'),
+        DocumentKind.exam => t('Sujets'),
+        DocumentKind.book => t('Ouvrages'),
       };
 
   /// Pour les décomptes : `('sujet', 'sujets')`.
@@ -126,10 +127,10 @@ extension DocumentKindLabels on DocumentKind {
       };
 
   String get tagline => switch (this) {
-        DocumentKind.course => 'Leçons, résumés et fiches de révision',
-        DocumentKind.exercise => "Séries d'exercices, souvent corrigées",
-        DocumentKind.exam => 'Devoirs, interrogations, examens, concours et bac',
-        DocumentKind.book => 'Livres, dictionnaires, œuvres, mémoires et modèles',
+        DocumentKind.course => t('Leçons, résumés et fiches de révision'),
+        DocumentKind.exercise => t("Séries d'exercices, souvent corrigées"),
+        DocumentKind.exam => t('Devoirs, interrogations, examens, concours et bac'),
+        DocumentKind.book => t('Livres, dictionnaires, œuvres, mémoires et modèles'),
       };
 
   IconData get icon => switch (this) {
@@ -148,12 +149,12 @@ extension DocumentKindLabels on DocumentKind {
 
 extension DocumentFormatLabels on DocumentFormat {
   String get label => switch (this) {
-        DocumentFormat.pdf => 'PDF',
-        DocumentFormat.document => 'Document',
-        DocumentFormat.video => 'Vidéo',
-        DocumentFormat.image => 'Image',
-        DocumentFormat.audio => 'Audio',
-        DocumentFormat.link => 'Lien',
+        DocumentFormat.pdf => t('PDF'),
+        DocumentFormat.document => t('Document'),
+        DocumentFormat.video => t('Vidéo'),
+        DocumentFormat.image => t('Image'),
+        DocumentFormat.audio => t('Audio'),
+        DocumentFormat.link => t('Lien'),
       };
 
   IconData get icon => switch (this) {
@@ -168,22 +169,22 @@ extension DocumentFormatLabels on DocumentFormat {
 
 extension ExamTypeLabels on ExamType {
   String get label => switch (this) {
-        ExamType.bac => 'Baccalauréat',
-        ExamType.brevet => 'Brevet · Concours de 9e',
-        ExamType.concours => 'Concours',
-        ExamType.examen => 'Examen',
-        ExamType.devoir => 'Devoir',
-        ExamType.interrogation => 'Interrogation',
+        ExamType.bac => t('Baccalauréat'),
+        ExamType.brevet => t('Brevet · Concours de 9e'),
+        ExamType.concours => t('Concours'),
+        ExamType.examen => t('Examen'),
+        ExamType.devoir => t('Devoir'),
+        ExamType.interrogation => t('Interrogation'),
       };
 
   /// Forme courte des badges : « Bac 2024 ».
   String get short => switch (this) {
-        ExamType.bac => 'Bac',
-        ExamType.brevet => 'Brevet',
-        ExamType.concours => 'Concours',
-        ExamType.examen => 'Examen',
-        ExamType.devoir => 'Devoir',
-        ExamType.interrogation => 'Interro',
+        ExamType.bac => t('Bac'),
+        ExamType.brevet => t('Brevet'),
+        ExamType.concours => t('Concours'),
+        ExamType.examen => t('Examen'),
+        ExamType.devoir => t('Devoir'),
+        ExamType.interrogation => t('Interro'),
       };
 }
 
@@ -197,10 +198,10 @@ extension ExamInfoLabels on ExamInfo {
 
 extension DocumentSortLabels on DocumentSort {
   String get label => switch (this) {
-        DocumentSort.recent => 'Plus récents',
-        DocumentSort.popular => 'Plus consultés',
-        DocumentSort.downloaded => 'Plus téléchargés',
-        DocumentSort.title => 'Titre (A → Z)',
+        DocumentSort.recent => t('Plus récents'),
+        DocumentSort.popular => t('Plus consultés'),
+        DocumentSort.downloaded => t('Plus téléchargés'),
+        DocumentSort.title => t('Titre (A → Z)'),
       };
 }
 
@@ -212,18 +213,18 @@ List<int> examYears() {
 
 extension DocumentVisibilityLabels on DocumentVisibility {
   String get label => switch (this) {
-        DocumentVisibility.public => 'Public',
-        DocumentVisibility.private => 'Privé',
+        DocumentVisibility.public => t('Public'),
+        DocumentVisibility.private => t('Privé'),
       };
 
   String get plural => switch (this) {
-        DocumentVisibility.public => 'Publics',
-        DocumentVisibility.private => 'Privés',
+        DocumentVisibility.public => t('Publics'),
+        DocumentVisibility.private => t('Privés'),
       };
 
   String get description => switch (this) {
-        DocumentVisibility.public => 'Dans la bibliothèque, pour tout le monde.',
-        DocumentVisibility.private => 'Absent des listes : il s’ouvre avec un code d’accès que vous partagez.',
+        DocumentVisibility.public => t('Dans la bibliothèque, pour tout le monde.'),
+        DocumentVisibility.private => t('Absent des listes : il s’ouvre avec un code d’accès que vous partagez.'),
       };
 
   IconData get icon => switch (this) {
@@ -233,6 +234,7 @@ extension DocumentVisibilityLabels on DocumentVisibility {
 }
 
 /// Motifs de signalement proposés au lecteur.
+/// Enregistrés en français, comme sur le site ; traduits à l'affichage.
 const reportReasons = [
   'Contenu inapproprié',
   'Violation de droits d’auteur',

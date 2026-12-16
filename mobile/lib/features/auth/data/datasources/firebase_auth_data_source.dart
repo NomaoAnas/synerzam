@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:synerzam/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:synerzam/features/auth/data/mappers/user_mapper.dart';
 import 'package:synerzam/features/auth/domain/entities/app_user.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Authentification Firebase et profils dans la collection `users`, comme le site.
 class FirebaseAuthDataSource implements AuthRemoteDataSource {
@@ -102,7 +103,7 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
   @override
   Future<void> completeProfile(ProfileData data) async {
     final account = _auth.currentUser;
-    if (account == null) throw StateError('Aucun compte connecté');
+    if (account == null) throw StateError(t('Aucun compte connecté'));
     await _users.doc(account.uid).set(UserMapper.newProfile(id: account.uid, email: account.email ?? '', profile: data));
     _profileChanged.add(null);
   }
@@ -113,7 +114,7 @@ class FirebaseAuthDataSource implements AuthRemoteDataSource {
   @override
   Future<void> sendEmailVerification() async {
     final account = _auth.currentUser;
-    if (account == null) throw StateError('Aucun compte connecté');
+    if (account == null) throw StateError(t('Aucun compte connecté'));
     await account.sendEmailVerification();
   }
 

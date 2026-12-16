@@ -2,6 +2,7 @@ import 'package:synerzam/core/error/failure.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/domain/repositories/download_service.dart';
 import 'package:synerzam/features/library/domain/repositories/library_repositories.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Télécharge un fichier d'un document, si l'auteur l'autorise, et le compte.
 class DownloadDocument {
@@ -12,10 +13,10 @@ class DownloadDocument {
 
   Future<String> call(LibraryDocument document, MediaItem file, {void Function(double fraction)? onProgress}) async {
     if (!document.isDownloadable) {
-      throw const PermissionFailure("L'auteur n'autorise pas le téléchargement de ce document.");
+      throw PermissionFailure(t("L'auteur n'autorise pas le téléchargement de ce document."));
     }
     if (file.source != MediaSource.upload) {
-      throw const ValidationFailure('Ce contenu est un lien : il se consulte en ligne.');
+      throw ValidationFailure(t('Ce contenu est un lien : il se consulte en ligne.'));
     }
     final path = await _downloads.download(url: file.url, fileName: fileNameFor(document, file), onProgress: onProgress);
     await _statistics.recordDownload(document);
@@ -29,7 +30,7 @@ class DownloadDocument {
   static String fileNameFor(LibraryDocument document, MediaItem file) {
     final original = file.name.trim();
     final hasExtension = RegExp(r'\.[A-Za-z0-9]{2,5}$').hasMatch(original);
-    final base = hasExtension ? original : (original.startsWith('Fichier') ? document.title : original);
+    final base = hasExtension ? original : ((original.startsWith('Fichier') || original.startsWith(t('Fichier'))) ? document.title : original);
     final safe = base.replaceAll(RegExp(r'[\\/:*?"<>|]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
     if (hasExtension) return safe;
     final extension = switch (file.format ?? document.format) {

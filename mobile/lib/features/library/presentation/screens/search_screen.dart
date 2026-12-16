@@ -7,13 +7,13 @@ import 'package:synerzam/app/routes.dart';
 import 'package:synerzam/core/presentation/widgets/common.dart';
 import 'package:synerzam/core/presentation/widgets/state_views.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
-import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/domain/services/document_query.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/history_providers.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_cards.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Recherche dans tout le fonds : titre, description, auteur.
 class SearchScreen extends ConsumerStatefulWidget {
@@ -95,7 +95,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   onTapOutside: (_) => _focus.unfocus(),
                   onSubmitted: (_) => _remember(),
                   decoration: InputDecoration(
-                    hintText: 'Un cours, un sujet, un auteur…',
+                    hintText: t('Un cours, un sujet, un auteur…'),
                     prefixIcon: const Padding(
                       padding: EdgeInsets.only(left: 6),
                       child: Icon(Icons.search_rounded),
@@ -119,7 +119,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             padding: const EdgeInsets.only(right: 4),
                             child: AppIconButton(
                               icon: Icons.close_rounded,
-                              tooltip: 'Effacer',
+                              tooltip: t('Effacer'),
                               size: 38,
                               onPressed: () {
                                 _controller.clear();
@@ -157,7 +157,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               for (final kind in <DocumentKind?>[null, ...DocumentKind.values])
                                 ChoiceOption(
                                   value: kind,
-                                  label: kind?.plural ?? 'Tout',
+                                  label: kind?.plural ?? t('Tout'),
                                   count: matches.where((document) => kind == null || document.kind == kind).length,
                                 ),
                             ],
@@ -171,8 +171,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           hasScrollBody: false,
                           child: EmptyState(
                             icon: Icons.search_off_rounded,
-                            title: 'Aucun résultat pour « $term »',
-                            message: 'Vérifiez l’orthographe ou essayez un mot plus général.',
+                            title: t('Aucun résultat pour « {0} »', [term]),
+                            message: t('Vérifiez l’orthographe ou essayez un mot plus général.'),
                           ),
                         )
                       else ...[
@@ -250,12 +250,12 @@ class _Suggestions extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'RECHERCHES RÉCENTES',
+                    t('RECHERCHES RÉCENTES'),
                     style: context.text.labelSmall?.copyWith(color: colors.mutedForeground),
                   ),
                 ),
                 AppButton.ghost(
-                  label: 'Effacer',
+                  label: t('Effacer'),
                   size: AppButtonSize.small,
                   onPressed: () => ref.read(searchHistoryProvider.notifier).clear(),
                 ),
@@ -272,7 +272,7 @@ class _Suggestions extends ConsumerWidget {
         ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text('MATIÈRES', style: context.text.labelSmall?.copyWith(color: colors.mutedForeground)),
+          child: Text(t('MATIÈRES'), style: context.text.labelSmall?.copyWith(color: colors.mutedForeground)),
         ),
         const SizedBox(height: 10),
         Padding(
@@ -299,7 +299,7 @@ class _Suggestions extends ConsumerWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final term in const ['Bac', 'Devoir', 'Interrogation', 'Concours', 'Corrigé'])
+              for (final term in ['Bac', t('Devoir'), t('Interrogation'), t('Concours'), t('Corrigé')])
                 ToggleChip(
                   icon: Icons.north_west_rounded,
                   label: term,
@@ -311,7 +311,7 @@ class _Suggestions extends ConsumerWidget {
         ),
         if (popular.isNotEmpty) ...[
           const SizedBox(height: 28),
-          const SectionHeader(title: 'Les plus consultés'),
+          SectionHeader(title: t('Les plus consultés')),
           for (final document in popular.take(6)) DocumentTile(document: document, stats: stats[document.id]),
         ],
       ],
@@ -344,7 +344,7 @@ class _RecentSearchRow extends StatelessWidget {
             Expanded(
               child: Text(term, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodyLarge),
             ),
-            AppIconButton(icon: Icons.close_rounded, tooltip: 'Oublier « $term »', size: 38, onPressed: onRemove),
+            AppIconButton(icon: Icons.close_rounded, tooltip: t('Oublier « {0} »', [term]), size: 38, onPressed: onRemove),
           ],
         ),
       ),

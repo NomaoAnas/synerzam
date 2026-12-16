@@ -3,9 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:synerzam/app/routes.dart';
 import 'package:synerzam/core/presentation/widgets/common.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
-import 'package:synerzam/core/utils/formatters.dart';
 import 'package:synerzam/features/library/domain/entities/library_document.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Haut de l'accueil, comme celui du site : ce qu'on trouve ici, la recherche
 /// d'abord, les matières les mieux fournies, puis les quatre familles de
@@ -16,8 +16,8 @@ class HomeHero extends StatelessWidget {
   /// `null` pendant le chargement.
   final List<LibraryDocument>? documents;
 
-  /// Le papier clair du site (#FDFBF8) ; en thème sombre, le fond de l'écran.
-  static const _paper = Color(0xFFFDFBF8);
+  /// Blanc franc ; en thème sombre, le fond de l'écran.
+  static const _paper = Color(0xFFFFFFFF);
 
   @override
   Widget build(BuildContext context) {
@@ -37,8 +37,8 @@ class HomeHero extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 children: [
-                  const TextSpan(text: 'Cours, exercices et sujets d’examen, '),
-                  TextSpan(text: 'partagés par des étudiants', style: TextStyle(color: colors.primary)),
+                  TextSpan(text: t('Cours, exercices et sujets d’examen, ')),
+                  TextSpan(text: t('partagés par des étudiants'), style: TextStyle(color: colors.primary)),
                 ],
               ),
               textAlign: TextAlign.center,
@@ -49,7 +49,7 @@ class HomeHero extends StatelessWidget {
           FadeSlideIn(
             index: 1,
             child: Text(
-              'Trouvez le document qu’il vous faut, lisez-le en ligne, et déposez les vôtres pour aider les suivants.',
+              t('Trouvez le document qu’il vous faut, lisez-le en ligne, et déposez les vôtres pour aider les suivants.'),
               textAlign: TextAlign.center,
               style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground, height: 1.4),
             ),
@@ -78,7 +78,7 @@ class _SearchBar extends StatelessWidget {
     return Pressable(
       onTap: () => context.go(Routes.search),
       scale: .98,
-      semanticLabel: 'Rechercher un document',
+      semanticLabel: t('Rechercher un document'),
       builder: (context, pressed) => AnimatedContainer(
         duration: Motion.quick,
         padding: const EdgeInsets.fromLTRB(18, 5, 5, 5),
@@ -94,7 +94,7 @@ class _SearchBar extends StatelessWidget {
             Expanded(
               // Une seule ligne, quelle que soit la taille de texte du téléphone.
               child: Text(
-                'Un chapitre, un sujet de bac, un auteur…',
+                t('Un chapitre, un sujet de bac, un auteur…'),
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
@@ -141,7 +141,7 @@ class _Popular extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Center(
-            child: Text('Populaires :', style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
+            child: Text(t('Populaires :'), style: context.text.bodySmall?.copyWith(color: colors.mutedForeground)),
           ),
           for (final discipline in popular.take(6)) ...[
             const SizedBox(width: 8),
@@ -257,7 +257,7 @@ class _KindTile extends StatelessWidget {
                   AnimatedSwitcher(
                     duration: Motion.medium,
                     child: Text(
-                      count == null ? '…' : (count > 0 ? plural(count, 'document', 'documents') : 'Parcourir'),
+                      count == null ? '…' : (count > 0 ? plural(count, 'document', 'documents') : t('Parcourir')),
                       key: ValueKey(count),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

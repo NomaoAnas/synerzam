@@ -84,9 +84,20 @@ class Radii {
 class AppTheme {
   const AppTheme._();
 
-  /// Titres de vignettes et grands titres : un empattement, comme une page imprimée.
+  /// Titres des vignettes de documents : un empattement, comme une page imprimée.
   static TextStyle serif({double? fontSize, FontWeight? fontWeight, Color? color, double? height}) =>
       TextStyle(fontFamily: 'SourceSerif4', fontSize: fontSize, fontWeight: fontWeight, color: color, height: height);
+
+  /// Titres d'écran et de section : la police du site (Source Sans 3), grasse
+  /// et resserrée, comme ses `font-display tracking-tight`.
+  static TextStyle display({double? fontSize, FontWeight? fontWeight, Color? color, double? height}) => TextStyle(
+        fontFamily: 'SourceSans3',
+        fontSize: fontSize,
+        fontWeight: fontWeight ?? FontWeight.w700,
+        color: color,
+        height: height,
+        letterSpacing: -.4,
+      );
 
   static ThemeData build({required Brightness brightness}) {
     final isDark = brightness == Brightness.dark;
@@ -128,9 +139,9 @@ class AppTheme {
     final base = ThemeData(brightness: brightness, useMaterial3: true, colorScheme: scheme, fontFamily: 'SourceSans3');
     final sans = base.textTheme.apply(fontFamily: 'SourceSans3');
     final textTheme = sans.copyWith(
-      displaySmall: serif(fontSize: 32, fontWeight: FontWeight.w600, height: 1.12),
-      headlineMedium: serif(fontSize: 27, fontWeight: FontWeight.w600, height: 1.15),
-      headlineSmall: serif(fontSize: 23, fontWeight: FontWeight.w600, height: 1.2),
+      displaySmall: display(fontSize: 31, height: 1.12),
+      headlineMedium: display(fontSize: 26, height: 1.15),
+      headlineSmall: display(fontSize: 22, height: 1.2),
       titleLarge: sans.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w700, height: 1.25, letterSpacing: -.2),
       titleMedium: sans.titleMedium?.copyWith(fontSize: 16.5, fontWeight: FontWeight.w700, height: 1.3),
       titleSmall: sans.titleSmall?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700, height: 1.3),

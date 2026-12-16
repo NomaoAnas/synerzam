@@ -12,6 +12,7 @@ import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/library/presentation/widgets/discipline_widgets.dart';
 import 'package:synerzam/features/library/presentation/widgets/document_list_view.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Explorer : toutes les matières, et les grandes familles de documents.
 class ExploreScreen extends ConsumerWidget {
@@ -23,7 +24,7 @@ class ExploreScreen extends ConsumerWidget {
     final colors = context.colors;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Explorer')),
+      appBar: AppBar(title: Text(t('Explorer'))),
       body: switch (library) {
         _ when library.hasValue => _body(context, library.requireValue),
         _ when library.hasError =>
@@ -58,11 +59,11 @@ class ExploreScreen extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: Text(
-            'Parcourez le fonds par matière, ou par type de document.',
+            t('Parcourez le fonds par matière, ou par type de document.'),
             style: context.text.bodyLarge?.copyWith(color: colors.mutedForeground),
           ),
         ),
-        const SectionHeader(title: 'Matières'),
+        SectionHeader(title: t('Matières')),
         GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -81,14 +82,14 @@ class ExploreScreen extends ConsumerWidget {
                 child: DisciplineTile(
                   discipline: discipline,
                   count: byDiscipline[discipline]?.length ?? 0,
-                  detail: byDiscipline[discipline] == null ? 'Aucun document' : kindBreakdown(byDiscipline[discipline]!),
+                  detail: byDiscipline[discipline] == null ? t('Aucun document') : kindBreakdown(byDiscipline[discipline]!),
                   onTap: () => context.push(Routes.discipline(discipline)),
                 ),
               ),
           ],
         ),
         const SizedBox(height: 32),
-        const SectionHeader(title: 'Types de documents'),
+        SectionHeader(title: t('Types de documents')),
         for (final kind in DocumentKind.values)
           Pressable(
             onTap: () => context.go(Routes.libraryOf(kind)),
@@ -206,7 +207,7 @@ class _DisciplineScreenState extends ConsumerState<DisciplineScreen> with Single
                               ),
                               if (documents != null)
                                 Text(
-                                  documents.isEmpty ? 'Aucun document pour l’instant' : kindBreakdown(documents),
+                                  documents.isEmpty ? t('Aucun document pour l’instant') : kindBreakdown(documents),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: context.text.bodySmall?.copyWith(color: colors.mutedForeground),
@@ -224,7 +225,7 @@ class _DisciplineScreenState extends ConsumerState<DisciplineScreen> with Single
               controller: _controller,
               isScrollable: true,
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              tabs: [for (final kind in _tabs) Tab(text: kind?.plural ?? 'Tout')],
+              tabs: [for (final kind in _tabs) Tab(text: kind?.plural ?? t('Tout'))],
             ),
           ),
         ],

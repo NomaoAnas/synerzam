@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('fr');
+  await initializeDateFormatting();
 
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);

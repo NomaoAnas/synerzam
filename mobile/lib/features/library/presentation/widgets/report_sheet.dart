@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:synerzam/core/presentation/widgets/buttons.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
 import 'package:synerzam/features/library/presentation/labels.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Motif de signalement choisi, précisé au besoin ; `null` si l'utilisateur renonce.
 Future<String?> showReportSheet(BuildContext context) => showModalBottomSheet<String>(
@@ -38,16 +39,16 @@ class _ReportSheetState extends State<_ReportSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Signaler ce document', style: context.text.titleLarge),
+            Text(t('Signaler ce document'), style: context.text.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Votre signalement reste anonyme pour l’auteur.',
+              t('Votre signalement reste anonyme pour l’auteur.'),
               style: context.text.bodyMedium?.copyWith(color: colors.mutedForeground),
             ),
             const SizedBox(height: 16),
             for (final reason in reportReasons)
               SelectableRow(
-                title: reason,
+                title: t(reason),
                 selected: _reason == reason,
                 onTap: () => setState(() => _reason = reason),
               ),
@@ -57,11 +58,11 @@ class _ReportSheetState extends State<_ReportSheet> {
               maxLines: 3,
               minLines: 2,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Précisions (facultatif)'),
+              decoration: InputDecoration(hintText: t('Précisions (facultatif)')),
             ),
             const SizedBox(height: 16),
             AppButton(
-              label: 'Envoyer le signalement',
+              label: t('Envoyer le signalement'),
               icon: Icons.flag_rounded,
               expand: true,
               onPressed: _reason == null

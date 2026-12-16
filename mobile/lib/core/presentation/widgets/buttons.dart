@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:synerzam/core/theme/app_theme.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /* ------------------------------------------------------------------
    Pression : tout ce qui se touche s'enfonce un peu, puis rebondit.
@@ -438,7 +439,7 @@ class _WaveDotsState extends State<WaveDots> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     final color = widget.color ?? context.colors.primary;
     return Semantics(
-      label: 'Chargement',
+      label: t('Chargement'),
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, _) => Row(
@@ -837,11 +838,11 @@ class _LikeButtonState extends State<LikeButton> with SingleTickerProviderStateM
     final colors = context.colors;
     final heart = colors.destructive;
     return Tooltip(
-      message: widget.liked ? 'Je n’aime plus' : 'J’aime',
+      message: widget.liked ? t('Je n’aime plus') : t('J’aime'),
       child: Pressable(
         onTap: widget.onPressed,
         scale: .85,
-        semanticLabel: widget.liked ? 'Je n’aime plus' : 'J’aime',
+        semanticLabel: widget.liked ? t('Je n’aime plus') : t('J’aime'),
         child: SizedBox(
           width: 50,
           height: 50,

@@ -15,6 +15,7 @@ import 'package:synerzam/features/library/presentation/labels.dart';
 import 'package:synerzam/features/library/presentation/providers/library_providers.dart';
 import 'package:synerzam/features/studio/presentation/providers/studio_providers.dart';
 import 'package:synerzam/features/studio/presentation/widgets/studio_document_card.dart';
+import 'package:synerzam/core/i18n/i18n.dart';
 
 /// Studio : l'espace de travail de l'auteur. Ses documents en cartes,
 /// publics ou accessibles avec un code, leur audience, et de quoi en ajouter.
@@ -46,15 +47,15 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
 
     if (user == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Studio')),
+        appBar: AppBar(title: Text(t('Studio'))),
         body: !session.hasValue
             ? const BrandLoader()
             : EmptyState(
                 icon: Icons.edit_document,
-                title: 'Votre espace de travail',
+                title: t('Votre espace de travail'),
                 message:
-                    'Connectez-vous pour partager vos cours, exercices et sujets.',
-                actionLabel: 'Se connecter',
+                    t('Connectez-vous pour partager vos cours, exercices et sujets.'),
+                actionLabel: t('Se connecter'),
                 onAction: () => context.push(Routes.login),
               ),
       );
@@ -64,7 +65,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
     final stats = ref.watch(myStatsProvider).value ?? const {};
 
     return Scaffold(
-      floatingActionButton: AppButton(label: 'Ajouter', icon: Icons.add_rounded, onPressed: _publish),
+      floatingActionButton: AppButton(label: t('Ajouter'), icon: Icons.add_rounded, onPressed: _publish),
       body: RefreshIndicator(
         onRefresh: () async {
           // Compteurs relus sur le serveur d'abord : le fournisseur, reconstruit
@@ -79,10 +80,10 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
             SliverAppBar(
               floating: true,
               snap: true,
-              title: const Text('Studio'),
+              title: Text(t('Studio')),
               actions: [
                 AppIconButton(
-                  tooltip: 'Mon profil public',
+                  tooltip: t('Mon profil public'),
                   onPressed: () => context.push(Routes.author(user.id)),
                   icon: Icons.badge_outlined,
                 ),
@@ -93,7 +94,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: Text(
-                  'Publiez vos cours, exercices, sujets et ouvrages.',
+                  t('Publiez vos cours, exercices, sujets et ouvrages.'),
                   style: context.text.bodyLarge?.copyWith(color: context.colors.mutedForeground),
                 ),
               ),
@@ -121,9 +122,9 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
           hasScrollBody: false,
           child: EmptyState(
             icon: Icons.post_add_rounded,
-            title: 'Aucun document pour l’instant',
-            message: 'Publiez votre premier cours, exercice ou sujet : il rejoindra la bibliothèque.',
-            actionLabel: 'Ajouter un document',
+            title: t('Aucun document pour l’instant'),
+            message: t('Publiez votre premier cours, exercice ou sujet : il rejoindra la bibliothèque.'),
+            actionLabel: t('Ajouter un document'),
             onAction: _publish,
           ),
         ),
@@ -150,9 +151,9 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
           ),
           delegate: SliverChildListDelegate([
             _Metric(icon: Icons.folder_copy_outlined, value: documents.length, label: 'documents'),
-            _Metric(icon: Icons.visibility_outlined, value: total((stats) => stats.views), label: 'vues'),
-            _Metric(icon: Icons.download_outlined, value: total((stats) => stats.downloads), label: 'téléchargements'),
-            _Metric(icon: Icons.favorite_border_rounded, value: total((stats) => stats.likes), label: 'j’aime'),
+            _Metric(icon: Icons.visibility_outlined, value: total((stats) => stats.views), label: t('vues')),
+            _Metric(icon: Icons.download_outlined, value: total((stats) => stats.downloads), label: t('téléchargements')),
+            _Metric(icon: Icons.favorite_border_rounded, value: total((stats) => stats.likes), label: t('j’aime')),
           ]),
         ),
       ),
@@ -164,7 +165,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
               for (final kind in <DocumentKind?>[null, ...DocumentKind.values])
                 ChoiceOption(
                   value: kind,
-                  label: kind?.plural ?? 'Tous',
+                  label: kind?.plural ?? t('Tous'),
                   count: documents
                       .where((document) => (kind == null || document.kind == kind) && matchesVisibility(document))
                       .length,
@@ -184,7 +185,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                 ChoiceOption(
                   value: visibility,
                   icon: visibility?.icon,
-                  label: visibility?.plural ?? 'Toutes diffusions',
+                  label: visibility?.plural ?? t('Toutes diffusions'),
                   count: documents
                       .where((document) =>
                           matchesKind(document) && (visibility == null || document.visibility == visibility))
@@ -201,8 +202,8 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
           child: EmptyState(
                   compact: true,
                   icon: _kind?.icon ?? Icons.inbox_outlined,
-                  title: 'Aucun document ne correspond',
-                  actionLabel: 'Ajouter',
+                  title: t('Aucun document ne correspond'),
+                  actionLabel: t('Ajouter'),
                   onAction: _kind == null ? _publish : () => _openPublish(_kind!),
                 ),
         )
@@ -229,7 +230,7 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
   Future<void> _publish() async {
     final kind = await pickDocumentKind(
       context,
-      subtitle: 'Vous choisirez ensuite de le publier, ou de le réserver à ceux qui ont le code.',
+      subtitle: t('Vous choisirez ensuite de le publier, ou de le réserver à ceux qui ont le code.'),
     );
     if (kind != null && mounted) await _openPublish(kind);
   }
