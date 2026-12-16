@@ -1,75 +1,52 @@
 # SynerZam
 
-Bibliothèque partagée de cours et d'exercices corrigés. Les enseignants et les élèves y déposent
-des documents — PDF, vidéos, liens — que les autres peuvent chercher, consulter et télécharger.
+Une bibliothèque partagée de cours, d'exercices corrigés et de sujets d'examen, sur le web et sur Android.
 
-## Périmètre du MVP
+Projet personnel, conçu et développé seul · [synerzam.vercel.app](https://synerzam.vercel.app)
 
-Le produit est volontairement resserré autour du partage de documents.
+![SynerZam](docs/screenshots/web-accueil.png)
 
-**Inclus** — authentification, publication de cours et d'exercices (avec correction), navigation et
-filtres par discipline et format, recherche, fiche document avec lecteur intégré et téléchargement,
-visibilité publique ou sur code d'accès, profil public d'auteur, tableau de bord personnel
-(mes documents, édition, suppression, compteurs), signalement.
+## Le problème
 
-**Reporté** — commentaires, messagerie, abonnements et notifications, statistiques avancées,
-tests / QCM. Le code correspondant est conservé sur la branche `feature/phase-2`.
+Les cours et les exercices corrigés circulent en PDF dans des groupes de discussion et des dossiers personnels. Ils se perdent vite, on ne sait pas lequel est à jour, et retrouver le sujet d'une année précise ou sa correction prend du temps.
 
-## Démarrer
+## La solution
 
-```sh
-npm install
-cp .env.example .env   # renseigner les clés Firebase et Appwrite
-npm run dev
-```
+Un seul endroit où enseignants et élèves déposent leurs documents, et où chacun peut les retrouver :
 
-| Commande | Effet |
-| --- | --- |
-| `npm run dev` | Serveur de développement |
-| `npm run build` | Build de production dans `dist/` |
-| `npm run preview` | Prévisualise le build |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest |
-| `npm run deploy:rules` | Déploie les règles Firestore |
+- cours, exercices avec leur correction, sujets d'examen par matière et par année ;
+- recherche et filtres par matière, format, type d'épreuve et année ;
+- lecture des PDF et des vidéos directement dans la fiche, téléchargement ;
+- documents publics ou privés, accessibles avec un code ;
+- un espace auteur pour publier, modifier et suivre l'audience de ses documents.
 
-## Pile technique
+Le site et l'application mobile partagent les mêmes données : un document publié depuis le téléphone apparaît sur le site, et inversement.
 
-Vite · React 18 · TypeScript · Tailwind CSS · shadcn/ui · Zustand · React Router
-Firebase (authentification, Firestore) · Appwrite (stockage des fichiers)
+## Aperçu
 
-## Système de design
+| | |
+|---|---|
+| ![Bibliothèque](docs/screenshots/web-bibliotheque.png) | ![Fiche document](docs/screenshots/web-document.png) |
+| La bibliothèque et ses filtres | Une fiche avec le lecteur PDF |
 
-Direction « bibliothèque chaleureuse » : papier chaud, encre profonde, accent terracotta.
-Typographie éditoriale — **Fraunces** pour les titres, **Inter** pour l'interface.
+### Application mobile
 
-**Toutes les couleurs passent par les jetons définis dans [`src/index.css`](src/index.css)**
-(`bg-primary`, `text-muted-foreground`, `bg-ink`, `text-discipline-physique`…). Aucune classe de
-couleur Tailwind brute — `purple-600`, `gray-700` — ne doit apparaître dans un composant : c'est ce
-qui rendait le thème impossible à faire évoluer et cassait le mode sombre.
+<p align="center">
+  <img src="docs/screenshots/app-accueil.png" alt="Accueil" width="200">
+  <img src="docs/screenshots/app-bibliotheque.png" alt="Bibliothèque" width="200">
+  <img src="docs/screenshots/app-document.png" alt="Fiche document" width="200">
+</p>
+<p align="center">Accueil · Bibliothèque · Fiche document</p>
 
-Briques communes :
+## Technologies
 
-- [`src/lib/content.ts`](src/lib/content.ts) — disciplines, types de fichier, formatage
-- [`src/components/common/`](src/components/common/) — en-têtes, états vides, squelettes, couverture
-- [`src/components/cards/ContentCard.tsx`](src/components/cards/ContentCard.tsx) — carte de document
-- [`src/components/detail/`](src/components/detail/) — en-tête et colonne d'actions d'une fiche
+- **Web** : React, TypeScript, Vite, Tailwind CSS, Zustand
+- **Mobile** : Flutter (Android)
+- **Backend** : Firebase (authentification, Firestore), Appwrite (stockage des fichiers)
+- **Déploiement** : Vercel
 
-## Structure
+Installation et détails techniques : [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md)
 
-```
-src/
-  components/   common · cards · detail · dashboard · filters · layout · modals · ui
-  hooks/        useContentFilters (filtres liés à l'URL) · useContentStats (compteurs groupés)
-  lib/          content.ts · documentActions.ts · utils.ts
-  pages/        Index · Courses · Exercises · CourseDetail · ExerciseDetail · SearchResults
-                Dashboard · Profile · Settings · Login · Register · pages légales
-  services/     firebase · appwrite · courseService · exerciseService · statisticsService
-                viewService · viewSyncService · reportService
-  store/        authStore · courseStore · exerciseStore  (Zustand)
-```
+## Auteur
 
-## Configuration
-
-Les variables d'environnement attendues sont listées dans `.env.example`. Voir aussi
-[`APPWRITE_SETUP.md`](APPWRITE_SETUP.md), [`FIRESTORE_RULES.md`](FIRESTORE_RULES.md) et
-[`FIREBASE_INDEXES.md`](FIREBASE_INDEXES.md).
+Hamissou Nomao Anas · [LinkedIn](https://www.linkedin.com/in/hamissou-anas) · [GitHub](https://github.com/BosseKing)
